@@ -2,3 +2,11 @@ target/
 *.class
 server/server-*.jar
 Nukkit-0.14.3.jar
+server/inner/
+server/logs/
+server/world/
+server/*.json
+server/eula.txt
+server/server.properties
+tools/__pycache__/
+tools/client-1.14.4-mappings.txt

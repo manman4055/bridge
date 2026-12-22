@@ -6,7 +6,7 @@ package net.bridge;
  * 权威来源：PrismarineJS/minecraft-data 的 data/pc/1.14/proto.yml（协议定义 + 包 ID switch）。
  */
 public final class JavaProtocol114 {
-    public static final int PROTOCOL_VERSION = 393;
+    public static final int PROTOCOL_VERSION = 498;
 
     // ---- toClient ----
     public static final int CLIENTBOUND_SpawnEntity = 0x00;
