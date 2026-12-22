@@ -1,0 +1,154 @@
+package net.bridge;
+
+/**
+ * Java 版 1.14（协议号 393）包 ID 常量表。
+ *
+ * 权威来源：PrismarineJS/minecraft-data 的 data/pc/1.14/proto.yml（协议定义 + 包 ID switch）。
+ */
+public final class JavaProtocol114 {
+    public static final int PROTOCOL_VERSION = 393;
+
+    // ---- toClient ----
+    public static final int CLIENTBOUND_SpawnEntity = 0x00;
+    public static final int CLIENTBOUND_SpawnEntityExperienceOrb = 0x01;
+    public static final int CLIENTBOUND_SpawnEntityWeather = 0x02;
+    public static final int CLIENTBOUND_SpawnEntityLiving = 0x03;
+    public static final int CLIENTBOUND_SpawnEntityPainting = 0x04;
+    public static final int CLIENTBOUND_NamedEntitySpawn = 0x05;
+    public static final int CLIENTBOUND_Animation = 0x06;
+    public static final int CLIENTBOUND_Statistics = 0x07;
+    public static final int CLIENTBOUND_BlockBreakAnimation = 0x08;
+    public static final int CLIENTBOUND_TileEntityData = 0x09;
+    public static final int CLIENTBOUND_BlockAction = 0x0a;
+    public static final int CLIENTBOUND_BlockChange = 0x0b;
+    public static final int CLIENTBOUND_BossBar = 0x0c;
+    public static final int CLIENTBOUND_Difficulty = 0x0d;
+    public static final int CLIENTBOUND_Chat = 0x0e;
+    public static final int CLIENTBOUND_MultiBlockChange = 0x0f;
+    public static final int CLIENTBOUND_TabComplete = 0x10;
+    public static final int CLIENTBOUND_DeclareCommands = 0x11;
+    public static final int CLIENTBOUND_Transaction = 0x12;
+    public static final int CLIENTBOUND_CloseWindow = 0x13;
+    public static final int CLIENTBOUND_WindowItems = 0x14;
+    public static final int CLIENTBOUND_CraftProgressBar = 0x15;
+    public static final int CLIENTBOUND_SetSlot = 0x16;
+    public static final int CLIENTBOUND_SetCooldown = 0x17;
+    public static final int CLIENTBOUND_CustomPayload = 0x18;
+    public static final int CLIENTBOUND_NamedSoundEffect = 0x19;
+    public static final int CLIENTBOUND_KickDisconnect = 0x1a;
+    public static final int CLIENTBOUND_EntityStatus = 0x1b;
+    public static final int CLIENTBOUND_Explosion = 0x1c;
+    public static final int CLIENTBOUND_UnloadChunk = 0x1d;
+    public static final int CLIENTBOUND_GameStateChange = 0x1e;
+    public static final int CLIENTBOUND_OpenHorseWindow = 0x1f;
+    public static final int CLIENTBOUND_KeepAlive = 0x20;
+    public static final int CLIENTBOUND_MapChunk = 0x21;
+    public static final int CLIENTBOUND_WorldEvent = 0x22;
+    public static final int CLIENTBOUND_WorldParticles = 0x23;
+    public static final int CLIENTBOUND_UpdateLight = 0x24;
+    public static final int CLIENTBOUND_Login = 0x25;
+    public static final int CLIENTBOUND_Map = 0x26;
+    public static final int CLIENTBOUND_TradeList = 0x27;
+    public static final int CLIENTBOUND_RelEntityMove = 0x28;
+    public static final int CLIENTBOUND_EntityMoveLook = 0x29;
+    public static final int CLIENTBOUND_EntityLook = 0x2a;
+    public static final int CLIENTBOUND_Entity = 0x2b;
+    public static final int CLIENTBOUND_VehicleMove = 0x2c;
+    public static final int CLIENTBOUND_OpenBook = 0x2d;
+    public static final int CLIENTBOUND_OpenWindow = 0x2e;
+    public static final int CLIENTBOUND_OpenSignEntity = 0x2f;
+    public static final int CLIENTBOUND_CraftRecipeResponse = 0x30;
+    public static final int CLIENTBOUND_Abilities = 0x31;
+    public static final int CLIENTBOUND_CombatEvent = 0x32;
+    public static final int CLIENTBOUND_PlayerInfo = 0x33;
+    public static final int CLIENTBOUND_FacePlayer = 0x34;
+    public static final int CLIENTBOUND_Position = 0x35;
+    public static final int CLIENTBOUND_UnlockRecipes = 0x36;
+    public static final int CLIENTBOUND_EntityDestroy = 0x37;
+    public static final int CLIENTBOUND_RemoveEntityEffect = 0x38;
+    public static final int CLIENTBOUND_ResourcePackSend = 0x39;
+    public static final int CLIENTBOUND_Respawn = 0x3a;
+    public static final int CLIENTBOUND_EntityHeadRotation = 0x3b;
+    public static final int CLIENTBOUND_SelectAdvancementTab = 0x3c;
+    public static final int CLIENTBOUND_WorldBorder = 0x3d;
+    public static final int CLIENTBOUND_Camera = 0x3e;
+    public static final int CLIENTBOUND_HeldItemSlot = 0x3f;
+    public static final int CLIENTBOUND_UpdateViewPosition = 0x40;
+    public static final int CLIENTBOUND_UpdateViewDistance = 0x41;
+    public static final int CLIENTBOUND_ScoreboardDisplayObjective = 0x42;
+    public static final int CLIENTBOUND_EntityMetadata = 0x43;
+    public static final int CLIENTBOUND_AttachEntity = 0x44;
+    public static final int CLIENTBOUND_EntityVelocity = 0x45;
+    public static final int CLIENTBOUND_EntityEquipment = 0x46;
+    public static final int CLIENTBOUND_Experience = 0x47;
+    public static final int CLIENTBOUND_UpdateHealth = 0x48;
+    public static final int CLIENTBOUND_ScoreboardObjective = 0x49;
+    public static final int CLIENTBOUND_SetPassengers = 0x4a;
+    public static final int CLIENTBOUND_Teams = 0x4b;
+    public static final int CLIENTBOUND_ScoreboardScore = 0x4c;
+    public static final int CLIENTBOUND_SpawnPosition = 0x4d;
+    public static final int CLIENTBOUND_UpdateTime = 0x4e;
+    public static final int CLIENTBOUND_Title = 0x4f;
+    public static final int CLIENTBOUND_EntitySoundEffect = 0x50;
+    public static final int CLIENTBOUND_SoundEffect = 0x51;
+    public static final int CLIENTBOUND_StopSound = 0x52;
+    public static final int CLIENTBOUND_PlayerlistHeader = 0x53;
+    public static final int CLIENTBOUND_NbtQueryResponse = 0x54;
+    public static final int CLIENTBOUND_Collect = 0x55;
+    public static final int CLIENTBOUND_EntityTeleport = 0x56;
+    public static final int CLIENTBOUND_Advancements = 0x57;
+    public static final int CLIENTBOUND_EntityUpdateAttributes = 0x58;
+    public static final int CLIENTBOUND_EntityEffect = 0x59;
+    public static final int CLIENTBOUND_DeclareRecipes = 0x5a;
+    public static final int CLIENTBOUND_Tags = 0x5b;
+
+    // ---- toServer ----
+    public static final int SERVERBOUND_TeleportConfirm = 0x00;
+    public static final int SERVERBOUND_QueryBlockNbt = 0x01;
+    public static final int SERVERBOUND_SetDifficulty = 0x02;
+    public static final int SERVERBOUND_Chat = 0x03;
+    public static final int SERVERBOUND_ClientCommand = 0x04;
+    public static final int SERVERBOUND_Settings = 0x05;
+    public static final int SERVERBOUND_TabComplete = 0x06;
+    public static final int SERVERBOUND_Transaction = 0x07;
+    public static final int SERVERBOUND_EnchantItem = 0x08;
+    public static final int SERVERBOUND_WindowClick = 0x09;
+    public static final int SERVERBOUND_CloseWindow = 0x0a;
+    public static final int SERVERBOUND_CustomPayload = 0x0b;
+    public static final int SERVERBOUND_EditBook = 0x0c;
+    public static final int SERVERBOUND_QueryEntityNbt = 0x0d;
+    public static final int SERVERBOUND_UseEntity = 0x0e;
+    public static final int SERVERBOUND_KeepAlive = 0x0f;
+    public static final int SERVERBOUND_LockDifficulty = 0x10;
+    public static final int SERVERBOUND_Position = 0x11;
+    public static final int SERVERBOUND_PositionLook = 0x12;
+    public static final int SERVERBOUND_Look = 0x13;
+    public static final int SERVERBOUND_Flying = 0x14;
+    public static final int SERVERBOUND_VehicleMove = 0x15;
+    public static final int SERVERBOUND_SteerBoat = 0x16;
+    public static final int SERVERBOUND_PickItem = 0x17;
+    public static final int SERVERBOUND_CraftRecipeRequest = 0x18;
+    public static final int SERVERBOUND_Abilities = 0x19;
+    public static final int SERVERBOUND_BlockDig = 0x1a;
+    public static final int SERVERBOUND_EntityAction = 0x1b;
+    public static final int SERVERBOUND_SteerVehicle = 0x1c;
+    public static final int SERVERBOUND_CraftingBookData = 0x1d;
+    public static final int SERVERBOUND_NameItem = 0x1e;
+    public static final int SERVERBOUND_ResourcePackReceive = 0x1f;
+    public static final int SERVERBOUND_AdvancementTab = 0x20;
+    public static final int SERVERBOUND_SelectTrade = 0x21;
+    public static final int SERVERBOUND_SetBeaconEffect = 0x22;
+    public static final int SERVERBOUND_HeldItemSlot = 0x23;
+    public static final int SERVERBOUND_UpdateCommandBlock = 0x24;
+    public static final int SERVERBOUND_UpdateCommandBlockMinecart = 0x25;
+    public static final int SERVERBOUND_SetCreativeSlot = 0x26;
+    public static final int SERVERBOUND_UpdateJigsawBlock = 0x27;
+    public static final int SERVERBOUND_UpdateStructureBlock = 0x28;
+    public static final int SERVERBOUND_UpdateSign = 0x29;
+    public static final int SERVERBOUND_ArmAnimation = 0x2a;
+    public static final int SERVERBOUND_Spectate = 0x2b;
+    public static final int SERVERBOUND_BlockPlace = 0x2c;
+    public static final int SERVERBOUND_UseItem = 0x2d;
+
+    private JavaProtocol114() {}
+}

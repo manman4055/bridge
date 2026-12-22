@@ -1,0 +1,7010 @@
+{
+"acacia_boat": {
+"bedrockId": 333,
+"java": "acacia_boat",
+"javaId": 833,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "改名映射 → boat"
+},
+"acacia_button": {
+"bedrockId": 143,
+"java": "acacia_button",
+"javaId": 263,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wooden_button"
+},
+"acacia_door": {
+"bedrockId": 324,
+"java": "acacia_door",
+"javaId": 511,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wooden_door"
+},
+"acacia_fence": {
+"bedrockId": 85,
+"java": "acacia_fence",
+"javaId": 185,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → fence"
+},
+"acacia_fence_gate": {
+"bedrockId": 187,
+"java": "acacia_fence_gate",
+"javaId": 220,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"acacia_leaves": {
+"bedrockId": 161,
+"java": "acacia_leaves",
+"javaId": 60,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"acacia_log": {
+"bedrockId": 162,
+"java": "acacia_log",
+"javaId": 36,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → acacia_wood"
+},
+"acacia_planks": {
+"bedrockId": 5,
+"java": "acacia_planks",
+"javaId": 17,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wood_planks"
+},
+"acacia_pressure_plate": {
+"bedrockId": 72,
+"java": "acacia_pressure_plate",
+"javaId": 170,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wooden_pressure_plate"
+},
+"acacia_sapling": {
+"bedrockId": 6,
+"java": "acacia_sapling",
+"javaId": 23,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "改名映射 → sapling"
+},
+"acacia_sign": {
+"bedrockId": 323,
+"java": "acacia_sign",
+"javaId": 593,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → sign"
+},
+"acacia_slab": {
+"bedrockId": 44,
+"java": "acacia_slab",
+"javaId": 119,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone_slab"
+},
+"acacia_stairs": {
+"bedrockId": 53,
+"java": "acacia_stairs",
+"javaId": 319,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → oak_wood_stairs"
+},
+"acacia_trapdoor": {
+"bedrockId": 96,
+"java": "acacia_trapdoor",
+"javaId": 197,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "改名映射 → trapdoor"
+},
+"acacia_wood": {
+"bedrockId": 162,
+"java": "acacia_wood",
+"javaId": 54,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"activator_rail": {
+"bedrockId": 126,
+"java": "activator_rail",
+"javaId": 279,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"allium": {
+"bedrockId": 38,
+"java": "allium",
+"javaId": 101,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → flower"
+},
+"andesite": {
+"bedrockId": 1,
+"java": "andesite",
+"javaId": 6,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone"
+},
+"andesite_slab": {
+"bedrockId": 44,
+"java": "andesite_slab",
+"javaId": 501,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_slab"
+},
+"andesite_stairs": {
+"bedrockId": 109,
+"java": "andesite_stairs",
+"javaId": 488,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_brick_stairs"
+},
+"andesite_wall": {
+"bedrockId": 139,
+"java": "andesite_wall",
+"javaId": 254,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → cobblestone_wall"
+},
+"anvil": {
+"bedrockId": 145,
+"java": "anvil",
+"javaId": 265,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"apple": {
+"bedrockId": 260,
+"java": "apple",
+"javaId": 524,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"armor_stand": {
+"bedrockId": 47,
+"java": "armor_stand",
+"javaId": 791,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → bookshelf"
+},
+"arrow": {
+"bedrockId": 262,
+"java": "arrow",
+"javaId": 526,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"azure_bluet": {
+"bedrockId": 38,
+"java": "azure_bluet",
+"javaId": 102,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "改名映射 → flower"
+},
+"baked_potato": {
+"bedrockId": 393,
+"java": "baked_potato",
+"javaId": 764,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"bamboo": {
+"bedrockId": 338,
+"java": "bamboo",
+"javaId": 614,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → sugar_cane"
+},
+"barrel": {
+"bedrockId": 54,
+"java": "barrel",
+"javaId": 864,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → chest"
+},
+"barrier": {
+"bedrockId": 49,
+"java": "barrier",
+"javaId": 297,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → obsidian"
+},
+"bat_spawn_egg": {
+"bedrockId": 383,
+"java": "bat_spawn_egg",
+"javaId": 697,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"beacon": {
+"bedrockId": 41,
+"java": "beacon",
+"javaId": 244,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "复用旧贴图 → block_of_gold"
+},
+"bedrock": {
+"bedrockId": 7,
+"java": "bedrock",
+"javaId": 25,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"beef": {
+"bedrockId": 364,
+"java": "beef",
+"javaId": 677,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同食物族 → steak"
+},
+"beetroot": {
+"bedrockId": 457,
+"java": "beetroot",
+"javaId": 820,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"beetroot_seeds": {
+"bedrockId": 458,
+"java": "beetroot_seeds",
+"javaId": 821,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"beetroot_soup": {
+"bedrockId": 459,
+"java": "beetroot_soup",
+"javaId": 822,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"bell": {
+"bedrockId": 265,
+"java": "bell",
+"javaId": 873,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → iron_ingot"
+},
+"birch_boat": {
+"bedrockId": 333,
+"java": "birch_boat",
+"javaId": 831,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → boat"
+},
+"birch_button": {
+"bedrockId": 143,
+"java": "birch_button",
+"javaId": 261,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wooden_button"
+},
+"birch_door": {
+"bedrockId": 324,
+"java": "birch_door",
+"javaId": 509,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wooden_door"
+},
+"birch_fence": {
+"bedrockId": 85,
+"java": "birch_fence",
+"javaId": 183,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → fence"
+},
+"birch_fence_gate": {
+"bedrockId": 184,
+"java": "birch_fence_gate",
+"javaId": 218,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"birch_leaves": {
+"bedrockId": 18,
+"java": "birch_leaves",
+"javaId": 58,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → leaves"
+},
+"birch_log": {
+"bedrockId": 17,
+"java": "birch_log",
+"javaId": 34,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wood"
+},
+"birch_planks": {
+"bedrockId": 5,
+"java": "birch_planks",
+"javaId": 15,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wood_planks"
+},
+"birch_pressure_plate": {
+"bedrockId": 72,
+"java": "birch_pressure_plate",
+"javaId": 168,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wooden_pressure_plate"
+},
+"birch_sapling": {
+"bedrockId": 6,
+"java": "birch_sapling",
+"javaId": 21,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → sapling"
+},
+"birch_sign": {
+"bedrockId": 323,
+"java": "birch_sign",
+"javaId": 591,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → sign"
+},
+"birch_slab": {
+"bedrockId": 44,
+"java": "birch_slab",
+"javaId": 117,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone_slab"
+},
+"birch_stairs": {
+"bedrockId": 135,
+"java": "birch_stairs",
+"javaId": 241,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → birch_wood_stairs"
+},
+"birch_trapdoor": {
+"bedrockId": 96,
+"java": "birch_trapdoor",
+"javaId": 195,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → trapdoor"
+},
+"birch_wood": {
+"bedrockId": 17,
+"java": "birch_wood",
+"javaId": 52,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wood"
+},
+"black_banner": {
+"bedrockId": 323,
+"java": "black_banner",
+"javaId": 816,
+"meta": 15,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → sign meta=15"
+},
+"black_bed": {
+"bedrockId": 355,
+"java": "black_bed",
+"javaId": 669,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → bed"
+},
+"black_carpet": {
+"bedrockId": 171,
+"java": "black_carpet",
+"javaId": 315,
+"meta": 15,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → carpet meta=15"
+},
+"black_concrete": {
+"bedrockId": 159,
+"java": "black_concrete",
+"javaId": 428,
+"meta": 15,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=15"
+},
+"black_concrete_powder": {
+"bedrockId": 159,
+"java": "black_concrete_powder",
+"javaId": 444,
+"meta": 15,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=15"
+},
+"black_dye": {
+"bedrockId": 351,
+"java": "black_dye",
+"javaId": 649,
+"meta": 15,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dye"
+},
+"black_glazed_terracotta": {
+"bedrockId": 159,
+"java": "black_glazed_terracotta",
+"javaId": 412,
+"meta": 15,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=15"
+},
+"black_shulker_box": {
+"bedrockId": 172,
+"java": "black_shulker_box",
+"javaId": 396,
+"meta": 15,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=15"
+},
+"black_stained_glass": {
+"bedrockId": 20,
+"java": "black_stained_glass",
+"javaId": 344,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → glass"
+},
+"black_stained_glass_pane": {
+"bedrockId": 102,
+"java": "black_stained_glass_pane",
+"javaId": 360,
+"meta": 15,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → glass_pane meta=15"
+},
+"black_terracotta": {
+"bedrockId": 172,
+"java": "black_terracotta",
+"javaId": 296,
+"meta": 15,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=15"
+},
+"black_wool": {
+"bedrockId": 35,
+"java": "black_wool",
+"javaId": 97,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"blast_furnace": {
+"bedrockId": 61,
+"java": "blast_furnace",
+"javaId": 866,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → furnace"
+},
+"blaze_powder": {
+"bedrockId": 377,
+"java": "blaze_powder",
+"javaId": 691,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"blaze_rod": {
+"bedrockId": 369,
+"java": "blaze_rod",
+"javaId": 683,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"blaze_spawn_egg": {
+"bedrockId": 383,
+"java": "blaze_spawn_egg",
+"javaId": 698,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"blue_banner": {
+"bedrockId": 323,
+"java": "blue_banner",
+"javaId": 812,
+"meta": 11,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → sign meta=11"
+},
+"blue_bed": {
+"bedrockId": 355,
+"java": "blue_bed",
+"javaId": 665,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → bed"
+},
+"blue_carpet": {
+"bedrockId": 171,
+"java": "blue_carpet",
+"javaId": 311,
+"meta": 11,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → carpet meta=11"
+},
+"blue_concrete": {
+"bedrockId": 159,
+"java": "blue_concrete",
+"javaId": 424,
+"meta": 11,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=11"
+},
+"blue_concrete_powder": {
+"bedrockId": 159,
+"java": "blue_concrete_powder",
+"javaId": 440,
+"meta": 11,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=11"
+},
+"blue_dye": {
+"bedrockId": 351,
+"java": "blue_dye",
+"javaId": 647,
+"meta": 11,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dye"
+},
+"blue_glazed_terracotta": {
+"bedrockId": 159,
+"java": "blue_glazed_terracotta",
+"javaId": 408,
+"meta": 11,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=11"
+},
+"blue_ice": {
+"bedrockId": 174,
+"java": "blue_ice",
+"javaId": 476,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → packed_ice"
+},
+"blue_orchid": {
+"bedrockId": 38,
+"java": "blue_orchid",
+"javaId": 100,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "改名映射 → flower"
+},
+"blue_shulker_box": {
+"bedrockId": 172,
+"java": "blue_shulker_box",
+"javaId": 392,
+"meta": 11,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=11"
+},
+"blue_stained_glass": {
+"bedrockId": 20,
+"java": "blue_stained_glass",
+"javaId": 340,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → glass"
+},
+"blue_stained_glass_pane": {
+"bedrockId": 102,
+"java": "blue_stained_glass_pane",
+"javaId": 356,
+"meta": 11,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → glass_pane meta=11"
+},
+"blue_terracotta": {
+"bedrockId": 172,
+"java": "blue_terracotta",
+"javaId": 292,
+"meta": 11,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=11"
+},
+"blue_wool": {
+"bedrockId": 35,
+"java": "blue_wool",
+"javaId": 93,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"bone": {
+"bedrockId": 352,
+"java": "bone",
+"javaId": 651,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"bone_block": {
+"bedrockId": 155,
+"java": "bone_block",
+"javaId": 377,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "复用旧贴图 → block_of_quartz"
+},
+"bone_meal": {
+"bedrockId": 352,
+"java": "bone_meal",
+"javaId": 646,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → bone"
+},
+"book": {
+"bedrockId": 340,
+"java": "book",
+"javaId": 616,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"bookshelf": {
+"bedrockId": 47,
+"java": "bookshelf",
+"javaId": 143,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"bow": {
+"bedrockId": 261,
+"java": "bow",
+"javaId": 525,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"bowl": {
+"bedrockId": 281,
+"java": "bowl",
+"javaId": 546,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"brain_coral": {
+"bedrockId": 35,
+"java": "brain_coral",
+"javaId": 457,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"brain_coral_block": {
+"bedrockId": 35,
+"java": "brain_coral_block",
+"javaId": 452,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"brain_coral_fan": {
+"bedrockId": 35,
+"java": "brain_coral_fan",
+"javaId": 467,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"bread": {
+"bedrockId": 297,
+"java": "bread",
+"javaId": 562,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"brewing_stand": {
+"bedrockId": 379,
+"java": "brewing_stand",
+"javaId": 693,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"brick": {
+"bedrockId": 336,
+"java": "brick",
+"javaId": 609,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"brick_slab": {
+"bedrockId": 44,
+"java": "brick_slab",
+"javaId": 127,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_slab"
+},
+"brick_stairs": {
+"bedrockId": 108,
+"java": "brick_stairs",
+"javaId": 222,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → brick_stairs"
+},
+"brick_wall": {
+"bedrockId": 139,
+"java": "brick_wall",
+"javaId": 247,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → cobblestone_wall"
+},
+"bricks": {
+"bedrockId": 45,
+"java": "bricks",
+"javaId": 141,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"brown_banner": {
+"bedrockId": 323,
+"java": "brown_banner",
+"javaId": 813,
+"meta": 12,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → sign meta=12"
+},
+"brown_bed": {
+"bedrockId": 355,
+"java": "brown_bed",
+"javaId": 666,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → bed"
+},
+"brown_carpet": {
+"bedrockId": 171,
+"java": "brown_carpet",
+"javaId": 312,
+"meta": 12,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → carpet meta=12"
+},
+"brown_concrete": {
+"bedrockId": 159,
+"java": "brown_concrete",
+"javaId": 425,
+"meta": 12,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=12"
+},
+"brown_concrete_powder": {
+"bedrockId": 159,
+"java": "brown_concrete_powder",
+"javaId": 441,
+"meta": 12,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=12"
+},
+"brown_dye": {
+"bedrockId": 351,
+"java": "brown_dye",
+"javaId": 648,
+"meta": 12,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dye"
+},
+"brown_glazed_terracotta": {
+"bedrockId": 159,
+"java": "brown_glazed_terracotta",
+"javaId": 409,
+"meta": 12,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=12"
+},
+"brown_mushroom": {
+"bedrockId": 39,
+"java": "brown_mushroom",
+"javaId": 111,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"brown_mushroom_block": {
+"bedrockId": 39,
+"java": "brown_mushroom_block",
+"javaId": 209,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → brown_mushroom"
+},
+"brown_shulker_box": {
+"bedrockId": 172,
+"java": "brown_shulker_box",
+"javaId": 393,
+"meta": 12,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=12"
+},
+"brown_stained_glass": {
+"bedrockId": 20,
+"java": "brown_stained_glass",
+"javaId": 341,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → glass"
+},
+"brown_stained_glass_pane": {
+"bedrockId": 102,
+"java": "brown_stained_glass_pane",
+"javaId": 357,
+"meta": 12,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → glass_pane meta=12"
+},
+"brown_terracotta": {
+"bedrockId": 172,
+"java": "brown_terracotta",
+"javaId": 293,
+"meta": 12,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=12"
+},
+"brown_wool": {
+"bedrockId": 35,
+"java": "brown_wool",
+"javaId": 94,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"bubble_coral": {
+"bedrockId": 35,
+"java": "bubble_coral",
+"javaId": 458,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"bubble_coral_block": {
+"bedrockId": 35,
+"java": "bubble_coral_block",
+"javaId": 453,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"bubble_coral_fan": {
+"bedrockId": 35,
+"java": "bubble_coral_fan",
+"javaId": 468,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"bucket": {
+"bedrockId": 325,
+"java": "bucket",
+"javaId": 595,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"cactus": {
+"bedrockId": 81,
+"java": "cactus",
+"javaId": 178,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"cake": {
+"bedrockId": 354,
+"java": "cake",
+"javaId": 653,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"campfire": {
+"bedrockId": 50,
+"java": "campfire",
+"javaId": 876,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → torch"
+},
+"carrot": {
+"bedrockId": 391,
+"java": "carrot",
+"javaId": 762,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"carrot_on_a_stick": {
+"bedrockId": 346,
+"java": "carrot_on_a_stick",
+"javaId": 774,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → fishing_rod"
+},
+"cartography_table": {
+"bedrockId": 58,
+"java": "cartography_table",
+"javaId": 867,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → crafting_table"
+},
+"carved_pumpkin": {
+"bedrockId": 86,
+"java": "carved_pumpkin",
+"javaId": 188,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → pumpkin"
+},
+"cat_spawn_egg": {
+"bedrockId": 383,
+"java": "cat_spawn_egg",
+"javaId": 699,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → spawn_egg"
+},
+"cauldron": {
+"bedrockId": 380,
+"java": "cauldron",
+"javaId": 694,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"cave_spider_spawn_egg": {
+"bedrockId": 383,
+"java": "cave_spider_spawn_egg",
+"javaId": 700,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"chain_command_block": {
+"bedrockId": 248,
+"java": "chain_command_block",
+"javaId": 373,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → update_game_block"
+},
+"chainmail_boots": {
+"bedrockId": 309,
+"java": "chainmail_boots",
+"javaId": 570,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → iron_boots"
+},
+"chainmail_chestplate": {
+"bedrockId": 307,
+"java": "chainmail_chestplate",
+"javaId": 568,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → iron_chestplate"
+},
+"chainmail_helmet": {
+"bedrockId": 306,
+"java": "chainmail_helmet",
+"javaId": 567,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → iron_helmet"
+},
+"chainmail_leggings": {
+"bedrockId": 308,
+"java": "chainmail_leggings",
+"javaId": 569,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → iron_leggings"
+},
+"charcoal": {
+"bedrockId": 263,
+"java": "charcoal",
+"javaId": 528,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → coal"
+},
+"chest": {
+"bedrockId": 54,
+"java": "chest",
+"javaId": 155,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"chest_minecart": {
+"bedrockId": 328,
+"java": "chest_minecart",
+"javaId": 618,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → minecart"
+},
+"chicken": {
+"bedrockId": 365,
+"java": "chicken",
+"javaId": 679,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同食物族 → raw_chicken"
+},
+"chicken_spawn_egg": {
+"bedrockId": 383,
+"java": "chicken_spawn_egg",
+"javaId": 701,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"chipped_anvil": {
+"bedrockId": 145,
+"java": "chipped_anvil",
+"javaId": 266,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "改名映射 → anvil"
+},
+"chiseled_quartz_block": {
+"bedrockId": 155,
+"java": "chiseled_quartz_block",
+"javaId": 275,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "改名映射 → block_of_quartz"
+},
+"chiseled_red_sandstone": {
+"bedrockId": 24,
+"java": "chiseled_red_sandstone",
+"javaId": 369,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "改名映射 → sandstone"
+},
+"chiseled_sandstone": {
+"bedrockId": 24,
+"java": "chiseled_sandstone",
+"javaId": 69,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "改名映射 → sandstone"
+},
+"chiseled_stone_bricks": {
+"bedrockId": 98,
+"java": "chiseled_stone_bricks",
+"javaId": 208,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone_brick"
+},
+"chorus_flower": {
+"bedrockId": 155,
+"java": "chorus_flower",
+"javaId": 149,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "复用旧贴图 → block_of_quartz"
+},
+"chorus_fruit": {
+"bedrockId": 260,
+"java": "chorus_fruit",
+"javaId": 818,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → apple"
+},
+"chorus_plant": {
+"bedrockId": 155,
+"java": "chorus_plant",
+"javaId": 148,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "复用旧贴图 → block_of_quartz"
+},
+"clay": {
+"bedrockId": 337,
+"java": "clay",
+"javaId": 179,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"clay_ball": {
+"bedrockId": 337,
+"java": "clay_ball",
+"javaId": 610,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → clay"
+},
+"clock": {
+"bedrockId": 347,
+"java": "clock",
+"javaId": 623,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"coal": {
+"bedrockId": 263,
+"java": "coal",
+"javaId": 527,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"coal_block": {
+"bedrockId": 173,
+"java": "coal_block",
+"javaId": 317,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → block_of_coal"
+},
+"coal_ore": {
+"bedrockId": 16,
+"java": "coal_ore",
+"javaId": 31,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"coarse_dirt": {
+"bedrockId": 3,
+"java": "coarse_dirt",
+"javaId": 10,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "改名映射 → dirt"
+},
+"cobblestone": {
+"bedrockId": 4,
+"java": "cobblestone",
+"javaId": 12,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"cobblestone_slab": {
+"bedrockId": 44,
+"java": "cobblestone_slab",
+"javaId": 126,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone_slab"
+},
+"cobblestone_stairs": {
+"bedrockId": 67,
+"java": "cobblestone_stairs",
+"javaId": 163,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"cobblestone_wall": {
+"bedrockId": 139,
+"java": "cobblestone_wall",
+"javaId": 245,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"cobweb": {
+"bedrockId": 30,
+"java": "cobweb",
+"javaId": 75,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"cocoa_beans": {
+"bedrockId": 127,
+"java": "cocoa_beans",
+"javaId": 634,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → cocoa"
+},
+"cod": {
+"bedrockId": 349,
+"java": "cod",
+"javaId": 625,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同食物族 → raw_fish"
+},
+"cod_bucket": {
+"bedrockId": 349,
+"java": "cod_bucket",
+"javaId": 607,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → raw_fish"
+},
+"cod_spawn_egg": {
+"bedrockId": 383,
+"java": "cod_spawn_egg",
+"javaId": 702,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"command_block": {
+"bedrockId": 248,
+"java": "command_block",
+"javaId": 243,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → update_game_block"
+},
+"command_block_minecart": {
+"bedrockId": 328,
+"java": "command_block_minecart",
+"javaId": 798,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → minecart"
+},
+"comparator": {
+"bedrockId": 356,
+"java": "comparator",
+"javaId": 514,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → redstone_repeater"
+},
+"compass": {
+"bedrockId": 345,
+"java": "compass",
+"javaId": 621,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"composter": {
+"bedrockId": 58,
+"java": "composter",
+"javaId": 517,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → crafting_table"
+},
+"conduit": {
+"bedrockId": 41,
+"java": "conduit",
+"javaId": 477,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "复用旧贴图 → block_of_gold"
+},
+"cooked_beef": {
+"bedrockId": 364,
+"java": "cooked_beef",
+"javaId": 678,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同食物族 → steak"
+},
+"cooked_chicken": {
+"bedrockId": 366,
+"java": "cooked_chicken",
+"javaId": 680,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"cooked_cod": {
+"bedrockId": 350,
+"java": "cooked_cod",
+"javaId": 629,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同食物族 → cooked_fish"
+},
+"cooked_mutton": {
+"bedrockId": 320,
+"java": "cooked_mutton",
+"javaId": 800,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同食物族 → cooked_porkchop"
+},
+"cooked_porkchop": {
+"bedrockId": 320,
+"java": "cooked_porkchop",
+"javaId": 585,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → cooked_porkchop"
+},
+"cooked_rabbit": {
+"bedrockId": 412,
+"java": "cooked_rabbit",
+"javaId": 787,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → cooked_rabbit"
+},
+"cooked_salmon": {
+"bedrockId": 350,
+"java": "cooked_salmon",
+"javaId": 630,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同食物族 → cooked_fish"
+},
+"cookie": {
+"bedrockId": 357,
+"java": "cookie",
+"javaId": 670,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"cornflower": {
+"bedrockId": 37,
+"java": "cornflower",
+"javaId": 108,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dandelion"
+},
+"cow_spawn_egg": {
+"bedrockId": 383,
+"java": "cow_spawn_egg",
+"javaId": 703,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"cracked_stone_bricks": {
+"bedrockId": 98,
+"java": "cracked_stone_bricks",
+"javaId": 207,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone_brick"
+},
+"crafting_table": {
+"bedrockId": 58,
+"java": "crafting_table",
+"javaId": 158,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"creeper_banner_pattern": {
+"bedrockId": 340,
+"java": "creeper_banner_pattern",
+"javaId": 860,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → book"
+},
+"creeper_head": {
+"bedrockId": 397,
+"java": "creeper_head",
+"javaId": 772,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → mob_head"
+},
+"creeper_spawn_egg": {
+"bedrockId": 383,
+"java": "creeper_spawn_egg",
+"javaId": 704,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"crossbow": {
+"bedrockId": 261,
+"java": "crossbow",
+"javaId": 856,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → bow"
+},
+"cut_red_sandstone": {
+"bedrockId": 24,
+"java": "cut_red_sandstone",
+"javaId": 370,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → sandstone"
+},
+"cut_red_sandstone_slab": {
+"bedrockId": 44,
+"java": "cut_red_sandstone_slab",
+"javaId": 132,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_slab"
+},
+"cut_sandstone": {
+"bedrockId": 24,
+"java": "cut_sandstone",
+"javaId": 70,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → sandstone"
+},
+"cut_sandstone_slab": {
+"bedrockId": 44,
+"java": "cut_sandstone_slab",
+"javaId": 124,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_slab"
+},
+"cyan_banner": {
+"bedrockId": 323,
+"java": "cyan_banner",
+"javaId": 810,
+"meta": 9,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → sign meta=9"
+},
+"cyan_bed": {
+"bedrockId": 355,
+"java": "cyan_bed",
+"javaId": 663,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → bed"
+},
+"cyan_carpet": {
+"bedrockId": 171,
+"java": "cyan_carpet",
+"javaId": 309,
+"meta": 9,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → carpet meta=9"
+},
+"cyan_concrete": {
+"bedrockId": 159,
+"java": "cyan_concrete",
+"javaId": 422,
+"meta": 9,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=9"
+},
+"cyan_concrete_powder": {
+"bedrockId": 159,
+"java": "cyan_concrete_powder",
+"javaId": 438,
+"meta": 9,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=9"
+},
+"cyan_dye": {
+"bedrockId": 351,
+"java": "cyan_dye",
+"javaId": 637,
+"meta": 9,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dye"
+},
+"cyan_glazed_terracotta": {
+"bedrockId": 159,
+"java": "cyan_glazed_terracotta",
+"javaId": 406,
+"meta": 9,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=9"
+},
+"cyan_shulker_box": {
+"bedrockId": 172,
+"java": "cyan_shulker_box",
+"javaId": 390,
+"meta": 9,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=9"
+},
+"cyan_stained_glass": {
+"bedrockId": 20,
+"java": "cyan_stained_glass",
+"javaId": 338,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → glass"
+},
+"cyan_stained_glass_pane": {
+"bedrockId": 102,
+"java": "cyan_stained_glass_pane",
+"javaId": 354,
+"meta": 9,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → glass_pane meta=9"
+},
+"cyan_terracotta": {
+"bedrockId": 172,
+"java": "cyan_terracotta",
+"javaId": 290,
+"meta": 9,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=9"
+},
+"cyan_wool": {
+"bedrockId": 35,
+"java": "cyan_wool",
+"javaId": 91,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"damaged_anvil": {
+"bedrockId": 145,
+"java": "damaged_anvil",
+"javaId": 267,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → anvil"
+},
+"dandelion": {
+"bedrockId": 37,
+"java": "dandelion",
+"javaId": 98,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"dark_oak_boat": {
+"bedrockId": 333,
+"java": "dark_oak_boat",
+"javaId": 834,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "改名映射 → boat"
+},
+"dark_oak_button": {
+"bedrockId": 143,
+"java": "dark_oak_button",
+"javaId": 264,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wooden_button"
+},
+"dark_oak_door": {
+"bedrockId": 324,
+"java": "dark_oak_door",
+"javaId": 512,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wooden_door"
+},
+"dark_oak_fence": {
+"bedrockId": 85,
+"java": "dark_oak_fence",
+"javaId": 186,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → fence"
+},
+"dark_oak_fence_gate": {
+"bedrockId": 186,
+"java": "dark_oak_fence_gate",
+"javaId": 221,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"dark_oak_leaves": {
+"bedrockId": 161,
+"java": "dark_oak_leaves",
+"javaId": 61,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → acacia_leaves"
+},
+"dark_oak_log": {
+"bedrockId": 162,
+"java": "dark_oak_log",
+"javaId": 37,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "复用旧贴图 → acacia_wood"
+},
+"dark_oak_planks": {
+"bedrockId": 5,
+"java": "dark_oak_planks",
+"javaId": 18,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wood_planks"
+},
+"dark_oak_pressure_plate": {
+"bedrockId": 72,
+"java": "dark_oak_pressure_plate",
+"javaId": 171,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wooden_pressure_plate"
+},
+"dark_oak_sapling": {
+"bedrockId": 6,
+"java": "dark_oak_sapling",
+"javaId": 24,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "改名映射 → sapling"
+},
+"dark_oak_sign": {
+"bedrockId": 323,
+"java": "dark_oak_sign",
+"javaId": 594,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → sign"
+},
+"dark_oak_slab": {
+"bedrockId": 44,
+"java": "dark_oak_slab",
+"javaId": 120,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone_slab"
+},
+"dark_oak_stairs": {
+"bedrockId": 164,
+"java": "dark_oak_stairs",
+"javaId": 320,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → dark_oak_wood_stairs"
+},
+"dark_oak_trapdoor": {
+"bedrockId": 96,
+"java": "dark_oak_trapdoor",
+"javaId": 198,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "改名映射 → trapdoor"
+},
+"dark_oak_wood": {
+"bedrockId": 162,
+"java": "dark_oak_wood",
+"javaId": 55,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "复用旧贴图 → acacia_wood"
+},
+"dark_prismarine": {
+"bedrockId": 22,
+"java": "dark_prismarine",
+"javaId": 363,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → lapis_lazuli_block"
+},
+"dark_prismarine_slab": {
+"bedrockId": 44,
+"java": "dark_prismarine_slab",
+"javaId": 136,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → stone_slab"
+},
+"dark_prismarine_stairs": {
+"bedrockId": 108,
+"java": "dark_prismarine_stairs",
+"javaId": 366,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → brick_stairs"
+},
+"daylight_detector": {
+"bedrockId": 151,
+"java": "daylight_detector",
+"javaId": 271,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → daylight_sensor"
+},
+"dead_brain_coral": {
+"bedrockId": 39,
+"java": "dead_brain_coral",
+"javaId": 461,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → brown_mushroom"
+},
+"dead_brain_coral_block": {
+"bedrockId": 35,
+"java": "dead_brain_coral_block",
+"javaId": 447,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"dead_brain_coral_fan": {
+"bedrockId": 35,
+"java": "dead_brain_coral_fan",
+"javaId": 472,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"dead_bubble_coral": {
+"bedrockId": 39,
+"java": "dead_bubble_coral",
+"javaId": 462,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → brown_mushroom"
+},
+"dead_bubble_coral_block": {
+"bedrockId": 35,
+"java": "dead_bubble_coral_block",
+"javaId": 448,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"dead_bubble_coral_fan": {
+"bedrockId": 35,
+"java": "dead_bubble_coral_fan",
+"javaId": 473,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"dead_bush": {
+"bedrockId": 32,
+"java": "dead_bush",
+"javaId": 78,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"dead_fire_coral": {
+"bedrockId": 39,
+"java": "dead_fire_coral",
+"javaId": 463,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → brown_mushroom"
+},
+"dead_fire_coral_block": {
+"bedrockId": 35,
+"java": "dead_fire_coral_block",
+"javaId": 449,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"dead_fire_coral_fan": {
+"bedrockId": 35,
+"java": "dead_fire_coral_fan",
+"javaId": 474,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"dead_horn_coral": {
+"bedrockId": 39,
+"java": "dead_horn_coral",
+"javaId": 464,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → brown_mushroom"
+},
+"dead_horn_coral_block": {
+"bedrockId": 35,
+"java": "dead_horn_coral_block",
+"javaId": 450,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"dead_horn_coral_fan": {
+"bedrockId": 35,
+"java": "dead_horn_coral_fan",
+"javaId": 475,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"dead_tube_coral": {
+"bedrockId": 39,
+"java": "dead_tube_coral",
+"javaId": 465,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → brown_mushroom"
+},
+"dead_tube_coral_block": {
+"bedrockId": 35,
+"java": "dead_tube_coral_block",
+"javaId": 446,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"dead_tube_coral_fan": {
+"bedrockId": 35,
+"java": "dead_tube_coral_fan",
+"javaId": 471,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"debug_stick": {
+"bedrockId": 280,
+"java": "debug_stick",
+"javaId": 839,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → stick"
+},
+"detector_rail": {
+"bedrockId": 28,
+"java": "detector_rail",
+"javaId": 73,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"diamond": {
+"bedrockId": 264,
+"java": "diamond",
+"javaId": 529,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → diamond"
+},
+"diamond_axe": {
+"bedrockId": 279,
+"java": "diamond_axe",
+"javaId": 544,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"diamond_block": {
+"bedrockId": 57,
+"java": "diamond_block",
+"javaId": 157,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → block_of_diamond"
+},
+"diamond_boots": {
+"bedrockId": 313,
+"java": "diamond_boots",
+"javaId": 578,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"diamond_chestplate": {
+"bedrockId": 311,
+"java": "diamond_chestplate",
+"javaId": 576,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"diamond_helmet": {
+"bedrockId": 310,
+"java": "diamond_helmet",
+"javaId": 575,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"diamond_hoe": {
+"bedrockId": 293,
+"java": "diamond_hoe",
+"javaId": 558,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"diamond_horse_armor": {
+"bedrockId": 307,
+"java": "diamond_horse_armor",
+"javaId": 794,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → iron_chestplate"
+},
+"diamond_leggings": {
+"bedrockId": 312,
+"java": "diamond_leggings",
+"javaId": 577,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"diamond_ore": {
+"bedrockId": 56,
+"java": "diamond_ore",
+"javaId": 156,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"diamond_pickaxe": {
+"bedrockId": 278,
+"java": "diamond_pickaxe",
+"javaId": 543,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"diamond_shovel": {
+"bedrockId": 277,
+"java": "diamond_shovel",
+"javaId": 542,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"diamond_sword": {
+"bedrockId": 276,
+"java": "diamond_sword",
+"javaId": 541,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"diorite": {
+"bedrockId": 1,
+"java": "diorite",
+"javaId": 4,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone"
+},
+"diorite_slab": {
+"bedrockId": 44,
+"java": "diorite_slab",
+"javaId": 504,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_slab"
+},
+"diorite_stairs": {
+"bedrockId": 109,
+"java": "diorite_stairs",
+"javaId": 491,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_brick_stairs"
+},
+"diorite_wall": {
+"bedrockId": 139,
+"java": "diorite_wall",
+"javaId": 258,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → cobblestone_wall"
+},
+"dirt": {
+"bedrockId": 3,
+"java": "dirt",
+"javaId": 9,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"dispenser": {
+"bedrockId": 23,
+"java": "dispenser",
+"javaId": 67,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"dolphin_spawn_egg": {
+"bedrockId": 383,
+"java": "dolphin_spawn_egg",
+"javaId": 705,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"donkey_spawn_egg": {
+"bedrockId": 383,
+"java": "donkey_spawn_egg",
+"javaId": 706,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"dragon_breath": {
+"bedrockId": 384,
+"java": "dragon_breath",
+"javaId": 823,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → bottle_o'_enchanting"
+},
+"dragon_egg": {
+"bedrockId": 121,
+"java": "dragon_egg",
+"javaId": 233,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → end_stone"
+},
+"dragon_head": {
+"bedrockId": 397,
+"java": "dragon_head",
+"javaId": 773,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → mob_head"
+},
+"dried_kelp": {
+"bedrockId": 338,
+"java": "dried_kelp",
+"javaId": 674,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → sugar_cane"
+},
+"dried_kelp_block": {
+"bedrockId": 170,
+"java": "dried_kelp_block",
+"javaId": 613,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → hay_bale"
+},
+"dropper": {
+"bedrockId": 23,
+"java": "dropper",
+"javaId": 280,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → dispenser"
+},
+"drowned_spawn_egg": {
+"bedrockId": 383,
+"java": "drowned_spawn_egg",
+"javaId": 707,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"egg": {
+"bedrockId": 344,
+"java": "egg",
+"javaId": 620,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"elder_guardian_spawn_egg": {
+"bedrockId": 383,
+"java": "elder_guardian_spawn_egg",
+"javaId": 708,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"elytra": {
+"bedrockId": 299,
+"java": "elytra",
+"javaId": 829,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → leather_tunic"
+},
+"emerald": {
+"bedrockId": 388,
+"java": "emerald",
+"javaId": 759,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → emerald"
+},
+"emerald_block": {
+"bedrockId": 133,
+"java": "emerald_block",
+"javaId": 239,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → block_of_emerald"
+},
+"emerald_ore": {
+"bedrockId": 129,
+"java": "emerald_ore",
+"javaId": 236,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"enchanted_book": {
+"bedrockId": 403,
+"java": "enchanted_book",
+"javaId": 779,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"enchanted_golden_apple": {
+"bedrockId": 322,
+"java": "enchanted_golden_apple",
+"javaId": 588,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → golden_apple"
+},
+"enchanting_table": {
+"bedrockId": 116,
+"java": "enchanting_table",
+"javaId": 229,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → enchantment_table"
+},
+"end_crystal": {
+"bedrockId": 20,
+"java": "end_crystal",
+"javaId": 817,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → glass"
+},
+"end_portal_frame": {
+"bedrockId": 120,
+"java": "end_portal_frame",
+"javaId": 230,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"end_rod": {
+"bedrockId": 120,
+"java": "end_rod",
+"javaId": 147,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → end_portal_frame"
+},
+"end_stone": {
+"bedrockId": 121,
+"java": "end_stone",
+"javaId": 231,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"end_stone_brick_slab": {
+"bedrockId": 44,
+"java": "end_stone_brick_slab",
+"javaId": 497,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_slab"
+},
+"end_stone_brick_stairs": {
+"bedrockId": 109,
+"java": "end_stone_brick_stairs",
+"javaId": 483,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_brick_stairs"
+},
+"end_stone_brick_wall": {
+"bedrockId": 139,
+"java": "end_stone_brick_wall",
+"javaId": 257,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → cobblestone_wall"
+},
+"end_stone_bricks": {
+"bedrockId": 121,
+"java": "end_stone_bricks",
+"javaId": 232,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → end_stone"
+},
+"ender_chest": {
+"bedrockId": 54,
+"java": "ender_chest",
+"javaId": 237,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "复用旧贴图 → chest"
+},
+"ender_eye": {
+"bedrockId": 374,
+"java": "ender_eye",
+"javaId": 695,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → glass_bottle"
+},
+"ender_pearl": {
+"bedrockId": 374,
+"java": "ender_pearl",
+"javaId": 682,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → glass_bottle"
+},
+"enderman_spawn_egg": {
+"bedrockId": 383,
+"java": "enderman_spawn_egg",
+"javaId": 709,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"endermite_spawn_egg": {
+"bedrockId": 383,
+"java": "endermite_spawn_egg",
+"javaId": 710,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"evoker_spawn_egg": {
+"bedrockId": 383,
+"java": "evoker_spawn_egg",
+"javaId": 711,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"experience_bottle": {
+"bedrockId": 384,
+"java": "experience_bottle",
+"javaId": 755,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → bottle_o'_enchanting"
+},
+"farmland": {
+"bedrockId": 60,
+"java": "farmland",
+"javaId": 159,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"feather": {
+"bedrockId": 288,
+"java": "feather",
+"javaId": 553,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"fermented_spider_eye": {
+"bedrockId": 376,
+"java": "fermented_spider_eye",
+"javaId": 690,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"fern": {
+"bedrockId": 31,
+"java": "fern",
+"javaId": 77,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → tall_grass"
+},
+"filled_map": {
+"bedrockId": 345,
+"java": "filled_map",
+"javaId": 671,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → compass"
+},
+"fire_charge": {
+"bedrockId": 51,
+"java": "fire_charge",
+"javaId": 756,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → fire"
+},
+"fire_coral": {
+"bedrockId": 35,
+"java": "fire_coral",
+"javaId": 459,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"fire_coral_block": {
+"bedrockId": 35,
+"java": "fire_coral_block",
+"javaId": 454,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"fire_coral_fan": {
+"bedrockId": 35,
+"java": "fire_coral_fan",
+"javaId": 469,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"firework_rocket": {
+"bedrockId": 262,
+"java": "firework_rocket",
+"javaId": 777,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → arrow"
+},
+"firework_star": {
+"bedrockId": 266,
+"java": "firework_star",
+"javaId": 778,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → gold_ingot"
+},
+"fishing_rod": {
+"bedrockId": 346,
+"java": "fishing_rod",
+"javaId": 622,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"fletching_table": {
+"bedrockId": 58,
+"java": "fletching_table",
+"javaId": 868,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → crafting_table"
+},
+"flint": {
+"bedrockId": 318,
+"java": "flint",
+"javaId": 583,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"flint_and_steel": {
+"bedrockId": 259,
+"java": "flint_and_steel",
+"javaId": 523,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"flower_banner_pattern": {
+"bedrockId": 340,
+"java": "flower_banner_pattern",
+"javaId": 859,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → book"
+},
+"flower_pot": {
+"bedrockId": 390,
+"java": "flower_pot",
+"javaId": 761,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"fox_spawn_egg": {
+"bedrockId": 383,
+"java": "fox_spawn_egg",
+"javaId": 712,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → spawn_egg"
+},
+"furnace": {
+"bedrockId": 61,
+"java": "furnace",
+"javaId": 160,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"furnace_minecart": {
+"bedrockId": 328,
+"java": "furnace_minecart",
+"javaId": 619,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → minecart"
+},
+"ghast_spawn_egg": {
+"bedrockId": 383,
+"java": "ghast_spawn_egg",
+"javaId": 713,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"ghast_tear": {
+"bedrockId": 370,
+"java": "ghast_tear",
+"javaId": 684,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"glass": {
+"bedrockId": 20,
+"java": "glass",
+"javaId": 64,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"glass_bottle": {
+"bedrockId": 374,
+"java": "glass_bottle",
+"javaId": 688,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"glass_pane": {
+"bedrockId": 102,
+"java": "glass_pane",
+"javaId": 213,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"glistering_melon_slice": {
+"bedrockId": 360,
+"java": "glistering_melon_slice",
+"javaId": 696,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → melon"
+},
+"globe_banner_pattern": {
+"bedrockId": 340,
+"java": "globe_banner_pattern",
+"javaId": 863,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → book"
+},
+"glowstone": {
+"bedrockId": 89,
+"java": "glowstone",
+"javaId": 191,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"glowstone_dust": {
+"bedrockId": 348,
+"java": "glowstone_dust",
+"javaId": 624,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"gold_block": {
+"bedrockId": 41,
+"java": "gold_block",
+"javaId": 113,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → block_of_gold"
+},
+"gold_ingot": {
+"bedrockId": 266,
+"java": "gold_ingot",
+"javaId": 531,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"gold_nugget": {
+"bedrockId": 371,
+"java": "gold_nugget",
+"javaId": 685,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"gold_ore": {
+"bedrockId": 14,
+"java": "gold_ore",
+"javaId": 29,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"golden_apple": {
+"bedrockId": 322,
+"java": "golden_apple",
+"javaId": 587,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"golden_axe": {
+"bedrockId": 286,
+"java": "golden_axe",
+"javaId": 551,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同材质族 → gold_axe"
+},
+"golden_boots": {
+"bedrockId": 317,
+"java": "golden_boots",
+"javaId": 582,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"golden_carrot": {
+"bedrockId": 396,
+"java": "golden_carrot",
+"javaId": 767,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"golden_chestplate": {
+"bedrockId": 315,
+"java": "golden_chestplate",
+"javaId": 580,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"golden_helmet": {
+"bedrockId": 314,
+"java": "golden_helmet",
+"javaId": 579,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"golden_hoe": {
+"bedrockId": 294,
+"java": "golden_hoe",
+"javaId": 559,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同材质族 → gold_hoe"
+},
+"golden_horse_armor": {
+"bedrockId": 307,
+"java": "golden_horse_armor",
+"javaId": 793,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → iron_chestplate"
+},
+"golden_leggings": {
+"bedrockId": 316,
+"java": "golden_leggings",
+"javaId": 581,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"golden_pickaxe": {
+"bedrockId": 285,
+"java": "golden_pickaxe",
+"javaId": 550,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同材质族 → gold_pickaxe"
+},
+"golden_shovel": {
+"bedrockId": 284,
+"java": "golden_shovel",
+"javaId": 549,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同材质族 → gold_shovel"
+},
+"golden_sword": {
+"bedrockId": 283,
+"java": "golden_sword",
+"javaId": 548,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同材质族 → gold_sword"
+},
+"granite": {
+"bedrockId": 1,
+"java": "granite",
+"javaId": 2,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone"
+},
+"granite_slab": {
+"bedrockId": 44,
+"java": "granite_slab",
+"javaId": 500,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_slab"
+},
+"granite_stairs": {
+"bedrockId": 109,
+"java": "granite_stairs",
+"javaId": 487,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_brick_stairs"
+},
+"granite_wall": {
+"bedrockId": 139,
+"java": "granite_wall",
+"javaId": 251,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → cobblestone_wall"
+},
+"grass": {
+"bedrockId": 295,
+"java": "grass",
+"javaId": 76,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → seeds"
+},
+"grass_block": {
+"bedrockId": 2,
+"java": "grass_block",
+"javaId": 8,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"grass_path": {
+"bedrockId": 198,
+"java": "grass_path",
+"javaId": 322,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"gravel": {
+"bedrockId": 13,
+"java": "gravel",
+"javaId": 28,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"gray_banner": {
+"bedrockId": 323,
+"java": "gray_banner",
+"javaId": 808,
+"meta": 7,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → sign meta=7"
+},
+"gray_bed": {
+"bedrockId": 355,
+"java": "gray_bed",
+"javaId": 661,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → bed"
+},
+"gray_carpet": {
+"bedrockId": 171,
+"java": "gray_carpet",
+"javaId": 307,
+"meta": 7,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → carpet meta=7"
+},
+"gray_concrete": {
+"bedrockId": 159,
+"java": "gray_concrete",
+"javaId": 420,
+"meta": 7,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=7"
+},
+"gray_concrete_powder": {
+"bedrockId": 159,
+"java": "gray_concrete_powder",
+"javaId": 436,
+"meta": 7,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=7"
+},
+"gray_dye": {
+"bedrockId": 351,
+"java": "gray_dye",
+"javaId": 639,
+"meta": 7,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dye"
+},
+"gray_glazed_terracotta": {
+"bedrockId": 159,
+"java": "gray_glazed_terracotta",
+"javaId": 404,
+"meta": 7,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=7"
+},
+"gray_shulker_box": {
+"bedrockId": 172,
+"java": "gray_shulker_box",
+"javaId": 388,
+"meta": 7,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=7"
+},
+"gray_stained_glass": {
+"bedrockId": 20,
+"java": "gray_stained_glass",
+"javaId": 336,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → glass"
+},
+"gray_stained_glass_pane": {
+"bedrockId": 102,
+"java": "gray_stained_glass_pane",
+"javaId": 352,
+"meta": 7,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → glass_pane meta=7"
+},
+"gray_terracotta": {
+"bedrockId": 172,
+"java": "gray_terracotta",
+"javaId": 288,
+"meta": 7,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=7"
+},
+"gray_wool": {
+"bedrockId": 35,
+"java": "gray_wool",
+"javaId": 89,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"green_banner": {
+"bedrockId": 323,
+"java": "green_banner",
+"javaId": 814,
+"meta": 13,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → sign meta=13"
+},
+"green_bed": {
+"bedrockId": 355,
+"java": "green_bed",
+"javaId": 667,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → bed"
+},
+"green_carpet": {
+"bedrockId": 171,
+"java": "green_carpet",
+"javaId": 313,
+"meta": 13,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → carpet meta=13"
+},
+"green_concrete": {
+"bedrockId": 159,
+"java": "green_concrete",
+"javaId": 426,
+"meta": 13,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=13"
+},
+"green_concrete_powder": {
+"bedrockId": 159,
+"java": "green_concrete_powder",
+"javaId": 442,
+"meta": 13,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=13"
+},
+"green_dye": {
+"bedrockId": 351,
+"java": "green_dye",
+"javaId": 633,
+"meta": 13,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dye"
+},
+"green_glazed_terracotta": {
+"bedrockId": 159,
+"java": "green_glazed_terracotta",
+"javaId": 410,
+"meta": 13,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=13"
+},
+"green_shulker_box": {
+"bedrockId": 172,
+"java": "green_shulker_box",
+"javaId": 394,
+"meta": 13,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=13"
+},
+"green_stained_glass": {
+"bedrockId": 20,
+"java": "green_stained_glass",
+"javaId": 342,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → glass"
+},
+"green_stained_glass_pane": {
+"bedrockId": 102,
+"java": "green_stained_glass_pane",
+"javaId": 358,
+"meta": 13,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → glass_pane meta=13"
+},
+"green_terracotta": {
+"bedrockId": 172,
+"java": "green_terracotta",
+"javaId": 294,
+"meta": 13,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=13"
+},
+"green_wool": {
+"bedrockId": 35,
+"java": "green_wool",
+"javaId": 95,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"grindstone": {
+"bedrockId": 245,
+"java": "grindstone",
+"javaId": 869,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stonecutter"
+},
+"guardian_spawn_egg": {
+"bedrockId": 383,
+"java": "guardian_spawn_egg",
+"javaId": 714,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"gunpowder": {
+"bedrockId": 289,
+"java": "gunpowder",
+"javaId": 554,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"hay_block": {
+"bedrockId": 170,
+"java": "hay_block",
+"javaId": 299,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → hay_bale"
+},
+"heart_of_the_sea": {
+"bedrockId": 264,
+"java": "heart_of_the_sea",
+"javaId": 855,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → diamond"
+},
+"heavy_weighted_pressure_plate": {
+"bedrockId": 147,
+"java": "heavy_weighted_pressure_plate",
+"javaId": 270,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → weighted_pressure_plate"
+},
+"hopper": {
+"bedrockId": 54,
+"java": "hopper",
+"javaId": 274,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "复用旧贴图 → chest"
+},
+"hopper_minecart": {
+"bedrockId": 328,
+"java": "hopper_minecart",
+"javaId": 783,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → minecart"
+},
+"horn_coral": {
+"bedrockId": 35,
+"java": "horn_coral",
+"javaId": 460,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"horn_coral_block": {
+"bedrockId": 35,
+"java": "horn_coral_block",
+"javaId": 455,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"horn_coral_fan": {
+"bedrockId": 35,
+"java": "horn_coral_fan",
+"javaId": 470,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"horse_spawn_egg": {
+"bedrockId": 383,
+"java": "horse_spawn_egg",
+"javaId": 715,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"husk_spawn_egg": {
+"bedrockId": 383,
+"java": "husk_spawn_egg",
+"javaId": 716,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"ice": {
+"bedrockId": 79,
+"java": "ice",
+"javaId": 176,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"infested_chiseled_stone_bricks": {
+"bedrockId": 97,
+"java": "infested_chiseled_stone_bricks",
+"javaId": 204,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → monster_egg"
+},
+"infested_cobblestone": {
+"bedrockId": 97,
+"java": "infested_cobblestone",
+"javaId": 200,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → monster_egg"
+},
+"infested_cracked_stone_bricks": {
+"bedrockId": 97,
+"java": "infested_cracked_stone_bricks",
+"javaId": 203,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → monster_egg"
+},
+"infested_mossy_stone_bricks": {
+"bedrockId": 97,
+"java": "infested_mossy_stone_bricks",
+"javaId": 202,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → monster_egg"
+},
+"infested_stone": {
+"bedrockId": 97,
+"java": "infested_stone",
+"javaId": 199,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → monster_egg"
+},
+"infested_stone_bricks": {
+"bedrockId": 97,
+"java": "infested_stone_bricks",
+"javaId": 201,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → monster_egg"
+},
+"ink_sac": {
+"bedrockId": 22,
+"java": "ink_sac",
+"javaId": 631,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → lapis_lazuli_block"
+},
+"iron_axe": {
+"bedrockId": 258,
+"java": "iron_axe",
+"javaId": 522,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"iron_bars": {
+"bedrockId": 101,
+"java": "iron_bars",
+"javaId": 212,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"iron_block": {
+"bedrockId": 42,
+"java": "iron_block",
+"javaId": 114,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → block_of_iron"
+},
+"iron_boots": {
+"bedrockId": 309,
+"java": "iron_boots",
+"javaId": 574,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"iron_chestplate": {
+"bedrockId": 307,
+"java": "iron_chestplate",
+"javaId": 572,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"iron_door": {
+"bedrockId": 330,
+"java": "iron_door",
+"javaId": 506,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"iron_helmet": {
+"bedrockId": 306,
+"java": "iron_helmet",
+"javaId": 571,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"iron_hoe": {
+"bedrockId": 292,
+"java": "iron_hoe",
+"javaId": 557,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"iron_horse_armor": {
+"bedrockId": 307,
+"java": "iron_horse_armor",
+"javaId": 792,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → iron_chestplate"
+},
+"iron_ingot": {
+"bedrockId": 265,
+"java": "iron_ingot",
+"javaId": 530,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"iron_leggings": {
+"bedrockId": 308,
+"java": "iron_leggings",
+"javaId": 573,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"iron_nugget": {
+"bedrockId": 265,
+"java": "iron_nugget",
+"javaId": 837,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → iron_ingot"
+},
+"iron_ore": {
+"bedrockId": 15,
+"java": "iron_ore",
+"javaId": 30,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"iron_pickaxe": {
+"bedrockId": 257,
+"java": "iron_pickaxe",
+"javaId": 521,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"iron_shovel": {
+"bedrockId": 256,
+"java": "iron_shovel",
+"javaId": 520,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"iron_sword": {
+"bedrockId": 267,
+"java": "iron_sword",
+"javaId": 532,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"iron_trapdoor": {
+"bedrockId": 167,
+"java": "iron_trapdoor",
+"javaId": 298,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"item_frame": {
+"bedrockId": 199,
+"java": "item_frame",
+"javaId": 760,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"jack_o_lantern": {
+"bedrockId": 91,
+"java": "jack_o_lantern",
+"javaId": 192,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → jack_o'lantern"
+},
+"jigsaw": {
+"bedrockId": 58,
+"java": "jigsaw",
+"javaId": 516,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → crafting_table"
+},
+"jukebox": {
+"bedrockId": 25,
+"java": "jukebox",
+"javaId": 180,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → note_block"
+},
+"jungle_boat": {
+"bedrockId": 333,
+"java": "jungle_boat",
+"javaId": 832,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "改名映射 → boat"
+},
+"jungle_button": {
+"bedrockId": 143,
+"java": "jungle_button",
+"javaId": 262,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wooden_button"
+},
+"jungle_door": {
+"bedrockId": 324,
+"java": "jungle_door",
+"javaId": 510,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wooden_door"
+},
+"jungle_fence": {
+"bedrockId": 85,
+"java": "jungle_fence",
+"javaId": 184,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → fence"
+},
+"jungle_fence_gate": {
+"bedrockId": 185,
+"java": "jungle_fence_gate",
+"javaId": 219,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"jungle_leaves": {
+"bedrockId": 18,
+"java": "jungle_leaves",
+"javaId": 59,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → leaves"
+},
+"jungle_log": {
+"bedrockId": 17,
+"java": "jungle_log",
+"javaId": 35,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wood"
+},
+"jungle_planks": {
+"bedrockId": 5,
+"java": "jungle_planks",
+"javaId": 16,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wood_planks"
+},
+"jungle_pressure_plate": {
+"bedrockId": 72,
+"java": "jungle_pressure_plate",
+"javaId": 169,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wooden_pressure_plate"
+},
+"jungle_sapling": {
+"bedrockId": 6,
+"java": "jungle_sapling",
+"javaId": 22,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "改名映射 → sapling"
+},
+"jungle_sign": {
+"bedrockId": 323,
+"java": "jungle_sign",
+"javaId": 592,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → sign"
+},
+"jungle_slab": {
+"bedrockId": 44,
+"java": "jungle_slab",
+"javaId": 118,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone_slab"
+},
+"jungle_stairs": {
+"bedrockId": 136,
+"java": "jungle_stairs",
+"javaId": 242,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → jungle_wood_stairs"
+},
+"jungle_trapdoor": {
+"bedrockId": 96,
+"java": "jungle_trapdoor",
+"javaId": 196,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "改名映射 → trapdoor"
+},
+"jungle_wood": {
+"bedrockId": 17,
+"java": "jungle_wood",
+"javaId": 53,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wood"
+},
+"kelp": {
+"bedrockId": 106,
+"java": "kelp",
+"javaId": 612,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → vines"
+},
+"knowledge_book": {
+"bedrockId": 340,
+"java": "knowledge_book",
+"javaId": 838,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → book"
+},
+"ladder": {
+"bedrockId": 65,
+"java": "ladder",
+"javaId": 161,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"lantern": {
+"bedrockId": 50,
+"java": "lantern",
+"javaId": 874,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → torch"
+},
+"lapis_block": {
+"bedrockId": 22,
+"java": "lapis_block",
+"javaId": 66,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → lapis_lazuli_block"
+},
+"lapis_lazuli": {
+"bedrockId": 22,
+"java": "lapis_lazuli",
+"javaId": 635,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → lapis_lazuli_block"
+},
+"lapis_ore": {
+"bedrockId": 21,
+"java": "lapis_ore",
+"javaId": 65,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → lapis_lazuli_ore"
+},
+"large_fern": {
+"bedrockId": 31,
+"java": "large_fern",
+"javaId": 328,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → tall_grass"
+},
+"lava_bucket": {
+"bedrockId": 10,
+"java": "lava_bucket",
+"javaId": 597,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → lava"
+},
+"lead": {
+"bedrockId": 287,
+"java": "lead",
+"javaId": 796,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → string"
+},
+"leather": {
+"bedrockId": 334,
+"java": "leather",
+"javaId": 603,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"leather_boots": {
+"bedrockId": 301,
+"java": "leather_boots",
+"javaId": 566,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"leather_chestplate": {
+"bedrockId": 299,
+"java": "leather_chestplate",
+"javaId": 564,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → leather_tunic"
+},
+"leather_helmet": {
+"bedrockId": 298,
+"java": "leather_helmet",
+"javaId": 563,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → leather_cap"
+},
+"leather_horse_armor": {
+"bedrockId": 299,
+"java": "leather_horse_armor",
+"javaId": 795,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → leather_tunic"
+},
+"leather_leggings": {
+"bedrockId": 300,
+"java": "leather_leggings",
+"javaId": 565,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → leather_pants"
+},
+"lectern": {
+"bedrockId": 47,
+"java": "lectern",
+"javaId": 870,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → bookshelf"
+},
+"lever": {
+"bedrockId": 69,
+"java": "lever",
+"javaId": 164,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"light_blue_banner": {
+"bedrockId": 323,
+"java": "light_blue_banner",
+"javaId": 804,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → sign meta=3"
+},
+"light_blue_bed": {
+"bedrockId": 355,
+"java": "light_blue_bed",
+"javaId": 657,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → bed"
+},
+"light_blue_carpet": {
+"bedrockId": 171,
+"java": "light_blue_carpet",
+"javaId": 303,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → carpet meta=3"
+},
+"light_blue_concrete": {
+"bedrockId": 159,
+"java": "light_blue_concrete",
+"javaId": 416,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=3"
+},
+"light_blue_concrete_powder": {
+"bedrockId": 159,
+"java": "light_blue_concrete_powder",
+"javaId": 432,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=3"
+},
+"light_blue_dye": {
+"bedrockId": 351,
+"java": "light_blue_dye",
+"javaId": 643,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dye"
+},
+"light_blue_glazed_terracotta": {
+"bedrockId": 159,
+"java": "light_blue_glazed_terracotta",
+"javaId": 400,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=3"
+},
+"light_blue_shulker_box": {
+"bedrockId": 172,
+"java": "light_blue_shulker_box",
+"javaId": 384,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=3"
+},
+"light_blue_stained_glass": {
+"bedrockId": 20,
+"java": "light_blue_stained_glass",
+"javaId": 332,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → glass"
+},
+"light_blue_stained_glass_pane": {
+"bedrockId": 102,
+"java": "light_blue_stained_glass_pane",
+"javaId": 348,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → glass_pane meta=3"
+},
+"light_blue_terracotta": {
+"bedrockId": 172,
+"java": "light_blue_terracotta",
+"javaId": 284,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=3"
+},
+"light_blue_wool": {
+"bedrockId": 35,
+"java": "light_blue_wool",
+"javaId": 85,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"light_gray_banner": {
+"bedrockId": 323,
+"java": "light_gray_banner",
+"javaId": 809,
+"meta": 8,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → sign meta=8"
+},
+"light_gray_bed": {
+"bedrockId": 355,
+"java": "light_gray_bed",
+"javaId": 662,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → bed"
+},
+"light_gray_carpet": {
+"bedrockId": 171,
+"java": "light_gray_carpet",
+"javaId": 308,
+"meta": 8,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → carpet meta=8"
+},
+"light_gray_concrete": {
+"bedrockId": 159,
+"java": "light_gray_concrete",
+"javaId": 421,
+"meta": 8,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=8"
+},
+"light_gray_concrete_powder": {
+"bedrockId": 159,
+"java": "light_gray_concrete_powder",
+"javaId": 437,
+"meta": 8,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=8"
+},
+"light_gray_dye": {
+"bedrockId": 351,
+"java": "light_gray_dye",
+"javaId": 638,
+"meta": 8,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dye"
+},
+"light_gray_glazed_terracotta": {
+"bedrockId": 159,
+"java": "light_gray_glazed_terracotta",
+"javaId": 405,
+"meta": 8,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=8"
+},
+"light_gray_shulker_box": {
+"bedrockId": 172,
+"java": "light_gray_shulker_box",
+"javaId": 389,
+"meta": 8,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=8"
+},
+"light_gray_stained_glass": {
+"bedrockId": 20,
+"java": "light_gray_stained_glass",
+"javaId": 337,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → glass"
+},
+"light_gray_stained_glass_pane": {
+"bedrockId": 102,
+"java": "light_gray_stained_glass_pane",
+"javaId": 353,
+"meta": 8,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → glass_pane meta=8"
+},
+"light_gray_terracotta": {
+"bedrockId": 172,
+"java": "light_gray_terracotta",
+"javaId": 289,
+"meta": 8,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=8"
+},
+"light_gray_wool": {
+"bedrockId": 35,
+"java": "light_gray_wool",
+"javaId": 90,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"light_weighted_pressure_plate": {
+"bedrockId": 147,
+"java": "light_weighted_pressure_plate",
+"javaId": 269,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "复用旧贴图 → weighted_pressure_plate"
+},
+"lilac": {
+"bedrockId": 175,
+"java": "lilac",
+"javaId": 324,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → sunflower"
+},
+"lily_of_the_valley": {
+"bedrockId": 37,
+"java": "lily_of_the_valley",
+"javaId": 109,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dandelion"
+},
+"lily_pad": {
+"bedrockId": 111,
+"java": "lily_pad",
+"javaId": 225,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"lime_banner": {
+"bedrockId": 323,
+"java": "lime_banner",
+"javaId": 806,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → sign meta=5"
+},
+"lime_bed": {
+"bedrockId": 355,
+"java": "lime_bed",
+"javaId": 659,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → bed"
+},
+"lime_carpet": {
+"bedrockId": 171,
+"java": "lime_carpet",
+"javaId": 305,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → carpet meta=5"
+},
+"lime_concrete": {
+"bedrockId": 159,
+"java": "lime_concrete",
+"javaId": 418,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=5"
+},
+"lime_concrete_powder": {
+"bedrockId": 159,
+"java": "lime_concrete_powder",
+"javaId": 434,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=5"
+},
+"lime_dye": {
+"bedrockId": 351,
+"java": "lime_dye",
+"javaId": 641,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dye"
+},
+"lime_glazed_terracotta": {
+"bedrockId": 159,
+"java": "lime_glazed_terracotta",
+"javaId": 402,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=5"
+},
+"lime_shulker_box": {
+"bedrockId": 172,
+"java": "lime_shulker_box",
+"javaId": 386,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=5"
+},
+"lime_stained_glass": {
+"bedrockId": 20,
+"java": "lime_stained_glass",
+"javaId": 334,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → glass"
+},
+"lime_stained_glass_pane": {
+"bedrockId": 102,
+"java": "lime_stained_glass_pane",
+"javaId": 350,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → glass_pane meta=5"
+},
+"lime_terracotta": {
+"bedrockId": 172,
+"java": "lime_terracotta",
+"javaId": 286,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=5"
+},
+"lime_wool": {
+"bedrockId": 35,
+"java": "lime_wool",
+"javaId": 87,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"lingering_potion": {
+"bedrockId": 373,
+"java": "lingering_potion",
+"javaId": 827,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → potion"
+},
+"llama_spawn_egg": {
+"bedrockId": 383,
+"java": "llama_spawn_egg",
+"javaId": 717,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"loom": {
+"bedrockId": 58,
+"java": "loom",
+"javaId": 858,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → crafting_table"
+},
+"magenta_banner": {
+"bedrockId": 323,
+"java": "magenta_banner",
+"javaId": 803,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → sign meta=2"
+},
+"magenta_bed": {
+"bedrockId": 355,
+"java": "magenta_bed",
+"javaId": 656,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → bed"
+},
+"magenta_carpet": {
+"bedrockId": 171,
+"java": "magenta_carpet",
+"javaId": 302,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → carpet meta=2"
+},
+"magenta_concrete": {
+"bedrockId": 159,
+"java": "magenta_concrete",
+"javaId": 415,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=2"
+},
+"magenta_concrete_powder": {
+"bedrockId": 159,
+"java": "magenta_concrete_powder",
+"javaId": 431,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=2"
+},
+"magenta_dye": {
+"bedrockId": 351,
+"java": "magenta_dye",
+"javaId": 644,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dye"
+},
+"magenta_glazed_terracotta": {
+"bedrockId": 159,
+"java": "magenta_glazed_terracotta",
+"javaId": 399,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=2"
+},
+"magenta_shulker_box": {
+"bedrockId": 172,
+"java": "magenta_shulker_box",
+"javaId": 383,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=2"
+},
+"magenta_stained_glass": {
+"bedrockId": 20,
+"java": "magenta_stained_glass",
+"javaId": 331,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → glass"
+},
+"magenta_stained_glass_pane": {
+"bedrockId": 102,
+"java": "magenta_stained_glass_pane",
+"javaId": 347,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → glass_pane meta=2"
+},
+"magenta_terracotta": {
+"bedrockId": 172,
+"java": "magenta_terracotta",
+"javaId": 283,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=2"
+},
+"magenta_wool": {
+"bedrockId": 35,
+"java": "magenta_wool",
+"javaId": 84,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"magma_block": {
+"bedrockId": 87,
+"java": "magma_block",
+"javaId": 374,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "复用旧贴图 → netherrack"
+},
+"magma_cream": {
+"bedrockId": 378,
+"java": "magma_cream",
+"javaId": 692,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"magma_cube_spawn_egg": {
+"bedrockId": 383,
+"java": "magma_cube_spawn_egg",
+"javaId": 718,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"map": {
+"bedrockId": 345,
+"java": "map",
+"javaId": 766,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → compass"
+},
+"melon": {
+"bedrockId": 360,
+"java": "melon",
+"javaId": 214,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"melon_seeds": {
+"bedrockId": 362,
+"java": "melon_seeds",
+"javaId": 676,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"melon_slice": {
+"bedrockId": 360,
+"java": "melon_slice",
+"javaId": 673,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同食物族 → melon"
+},
+"milk_bucket": {
+"bedrockId": 325,
+"java": "milk_bucket",
+"javaId": 604,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → bucket"
+},
+"minecart": {
+"bedrockId": 328,
+"java": "minecart",
+"javaId": 598,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"mojang_banner_pattern": {
+"bedrockId": 340,
+"java": "mojang_banner_pattern",
+"javaId": 862,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → book"
+},
+"mooshroom_spawn_egg": {
+"bedrockId": 383,
+"java": "mooshroom_spawn_egg",
+"javaId": 719,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"mossy_cobblestone": {
+"bedrockId": 4,
+"java": "mossy_cobblestone",
+"javaId": 144,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → cobblestone"
+},
+"mossy_cobblestone_slab": {
+"bedrockId": 44,
+"java": "mossy_cobblestone_slab",
+"javaId": 496,
+"meta": 3,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_slab"
+},
+"mossy_cobblestone_stairs": {
+"bedrockId": 67,
+"java": "mossy_cobblestone_stairs",
+"javaId": 482,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → cobblestone_stairs"
+},
+"mossy_cobblestone_wall": {
+"bedrockId": 139,
+"java": "mossy_cobblestone_wall",
+"javaId": 246,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → cobblestone_wall"
+},
+"mossy_stone_brick_slab": {
+"bedrockId": 44,
+"java": "mossy_stone_brick_slab",
+"javaId": 494,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_slab"
+},
+"mossy_stone_brick_stairs": {
+"bedrockId": 109,
+"java": "mossy_stone_brick_stairs",
+"javaId": 480,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_brick_stairs"
+},
+"mossy_stone_brick_wall": {
+"bedrockId": 139,
+"java": "mossy_stone_brick_wall",
+"javaId": 250,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → cobblestone_wall"
+},
+"mossy_stone_bricks": {
+"bedrockId": 98,
+"java": "mossy_stone_bricks",
+"javaId": 206,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone_brick"
+},
+"mule_spawn_egg": {
+"bedrockId": 383,
+"java": "mule_spawn_egg",
+"javaId": 720,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"mushroom_stem": {
+"bedrockId": 39,
+"java": "mushroom_stem",
+"javaId": 211,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → brown_mushroom"
+},
+"mushroom_stew": {
+"bedrockId": 282,
+"java": "mushroom_stew",
+"javaId": 547,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"music_disc_11": {
+"bedrockId": 261,
+"java": "music_disc_11",
+"javaId": 850,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → bow"
+},
+"music_disc_13": {
+"bedrockId": 261,
+"java": "music_disc_13",
+"javaId": 840,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → bow"
+},
+"music_disc_blocks": {
+"bedrockId": 261,
+"java": "music_disc_blocks",
+"javaId": 842,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → bow"
+},
+"music_disc_cat": {
+"bedrockId": 261,
+"java": "music_disc_cat",
+"javaId": 841,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → bow"
+},
+"music_disc_chirp": {
+"bedrockId": 261,
+"java": "music_disc_chirp",
+"javaId": 843,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → bow"
+},
+"music_disc_far": {
+"bedrockId": 261,
+"java": "music_disc_far",
+"javaId": 844,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → bow"
+},
+"music_disc_mall": {
+"bedrockId": 261,
+"java": "music_disc_mall",
+"javaId": 845,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → bow"
+},
+"music_disc_mellohi": {
+"bedrockId": 261,
+"java": "music_disc_mellohi",
+"javaId": 846,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → bow"
+},
+"music_disc_stal": {
+"bedrockId": 261,
+"java": "music_disc_stal",
+"javaId": 847,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → bow"
+},
+"music_disc_strad": {
+"bedrockId": 261,
+"java": "music_disc_strad",
+"javaId": 848,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → bow"
+},
+"music_disc_wait": {
+"bedrockId": 261,
+"java": "music_disc_wait",
+"javaId": 851,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → bow"
+},
+"music_disc_ward": {
+"bedrockId": 261,
+"java": "music_disc_ward",
+"javaId": 849,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → bow"
+},
+"mutton": {
+"bedrockId": 363,
+"java": "mutton",
+"javaId": 799,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同食物族 → raw_beef"
+},
+"mycelium": {
+"bedrockId": 110,
+"java": "mycelium",
+"javaId": 224,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"name_tag": {
+"bedrockId": 340,
+"java": "name_tag",
+"javaId": 797,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → book"
+},
+"nautilus_shell": {
+"bedrockId": 337,
+"java": "nautilus_shell",
+"javaId": 854,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → clay"
+},
+"nether_brick": {
+"bedrockId": 405,
+"java": "nether_brick",
+"javaId": 780,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"nether_brick_fence": {
+"bedrockId": 113,
+"java": "nether_brick_fence",
+"javaId": 227,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"nether_brick_slab": {
+"bedrockId": 44,
+"java": "nether_brick_slab",
+"javaId": 129,
+"meta": 6,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone_slab"
+},
+"nether_brick_stairs": {
+"bedrockId": 114,
+"java": "nether_brick_stairs",
+"javaId": 228,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"nether_brick_wall": {
+"bedrockId": 113,
+"java": "nether_brick_wall",
+"javaId": 253,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → nether_brick_fence"
+},
+"nether_bricks": {
+"bedrockId": 405,
+"java": "nether_bricks",
+"javaId": 226,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → nether_brick"
+},
+"nether_quartz_ore": {
+"bedrockId": 153,
+"java": "nether_quartz_ore",
+"javaId": 273,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"nether_star": {
+"bedrockId": 322,
+"java": "nether_star",
+"javaId": 775,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → golden_apple"
+},
+"nether_wart": {
+"bedrockId": 372,
+"java": "nether_wart",
+"javaId": 686,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"nether_wart_block": {
+"bedrockId": 372,
+"java": "nether_wart_block",
+"javaId": 375,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → nether_wart"
+},
+"netherrack": {
+"bedrockId": 87,
+"java": "netherrack",
+"javaId": 189,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"note_block": {
+"bedrockId": 25,
+"java": "note_block",
+"javaId": 71,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"oak_boat": {
+"bedrockId": 333,
+"java": "oak_boat",
+"javaId": 602,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → boat"
+},
+"oak_button": {
+"bedrockId": 143,
+"java": "oak_button",
+"javaId": 259,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wooden_button"
+},
+"oak_door": {
+"bedrockId": 324,
+"java": "oak_door",
+"javaId": 507,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wooden_door"
+},
+"oak_fence": {
+"bedrockId": 85,
+"java": "oak_fence",
+"javaId": 181,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → fence"
+},
+"oak_fence_gate": {
+"bedrockId": 107,
+"java": "oak_fence_gate",
+"javaId": 216,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → fence_gate"
+},
+"oak_leaves": {
+"bedrockId": 18,
+"java": "oak_leaves",
+"javaId": 56,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → leaves"
+},
+"oak_log": {
+"bedrockId": 17,
+"java": "oak_log",
+"javaId": 32,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wood"
+},
+"oak_planks": {
+"bedrockId": 5,
+"java": "oak_planks",
+"javaId": 13,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wood_planks"
+},
+"oak_pressure_plate": {
+"bedrockId": 72,
+"java": "oak_pressure_plate",
+"javaId": 166,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wooden_pressure_plate"
+},
+"oak_sapling": {
+"bedrockId": 6,
+"java": "oak_sapling",
+"javaId": 19,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → sapling"
+},
+"oak_sign": {
+"bedrockId": 323,
+"java": "oak_sign",
+"javaId": 589,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → sign"
+},
+"oak_slab": {
+"bedrockId": 44,
+"java": "oak_slab",
+"javaId": 115,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone_slab"
+},
+"oak_stairs": {
+"bedrockId": 53,
+"java": "oak_stairs",
+"javaId": 154,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → oak_wood_stairs"
+},
+"oak_trapdoor": {
+"bedrockId": 96,
+"java": "oak_trapdoor",
+"javaId": 193,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → trapdoor"
+},
+"oak_wood": {
+"bedrockId": 17,
+"java": "oak_wood",
+"javaId": 50,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wood"
+},
+"observer": {
+"bedrockId": 248,
+"java": "observer",
+"javaId": 379,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → update_game_block"
+},
+"obsidian": {
+"bedrockId": 49,
+"java": "obsidian",
+"javaId": 145,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"ocelot_spawn_egg": {
+"bedrockId": 383,
+"java": "ocelot_spawn_egg",
+"javaId": 721,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"orange_banner": {
+"bedrockId": 323,
+"java": "orange_banner",
+"javaId": 802,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → sign meta=1"
+},
+"orange_bed": {
+"bedrockId": 355,
+"java": "orange_bed",
+"javaId": 655,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → bed"
+},
+"orange_carpet": {
+"bedrockId": 171,
+"java": "orange_carpet",
+"javaId": 301,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → carpet meta=1"
+},
+"orange_concrete": {
+"bedrockId": 159,
+"java": "orange_concrete",
+"javaId": 414,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=1"
+},
+"orange_concrete_powder": {
+"bedrockId": 159,
+"java": "orange_concrete_powder",
+"javaId": 430,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=1"
+},
+"orange_dye": {
+"bedrockId": 351,
+"java": "orange_dye",
+"javaId": 645,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dye"
+},
+"orange_glazed_terracotta": {
+"bedrockId": 159,
+"java": "orange_glazed_terracotta",
+"javaId": 398,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=1"
+},
+"orange_shulker_box": {
+"bedrockId": 172,
+"java": "orange_shulker_box",
+"javaId": 382,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=1"
+},
+"orange_stained_glass": {
+"bedrockId": 20,
+"java": "orange_stained_glass",
+"javaId": 330,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → glass"
+},
+"orange_stained_glass_pane": {
+"bedrockId": 102,
+"java": "orange_stained_glass_pane",
+"javaId": 346,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → glass_pane meta=1"
+},
+"orange_terracotta": {
+"bedrockId": 172,
+"java": "orange_terracotta",
+"javaId": 282,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=1"
+},
+"orange_tulip": {
+"bedrockId": 38,
+"java": "orange_tulip",
+"javaId": 104,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "改名映射 → flower"
+},
+"orange_wool": {
+"bedrockId": 35,
+"java": "orange_wool",
+"javaId": 83,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"oxeye_daisy": {
+"bedrockId": 38,
+"java": "oxeye_daisy",
+"javaId": 107,
+"meta": 8,
+"mode": "DOWNGRADE",
+"note": "改名映射 → flower"
+},
+"packed_ice": {
+"bedrockId": 174,
+"java": "packed_ice",
+"javaId": 318,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"painting": {
+"bedrockId": 321,
+"java": "painting",
+"javaId": 586,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"panda_spawn_egg": {
+"bedrockId": 383,
+"java": "panda_spawn_egg",
+"javaId": 722,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → spawn_egg"
+},
+"paper": {
+"bedrockId": 339,
+"java": "paper",
+"javaId": 615,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"parrot_spawn_egg": {
+"bedrockId": 383,
+"java": "parrot_spawn_egg",
+"javaId": 723,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"peony": {
+"bedrockId": 175,
+"java": "peony",
+"javaId": 326,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → sunflower"
+},
+"petrified_oak_slab": {
+"bedrockId": 44,
+"java": "petrified_oak_slab",
+"javaId": 125,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone_slab"
+},
+"phantom_membrane": {
+"bedrockId": 334,
+"java": "phantom_membrane",
+"javaId": 853,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → leather"
+},
+"phantom_spawn_egg": {
+"bedrockId": 383,
+"java": "phantom_spawn_egg",
+"javaId": 724,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"pig_spawn_egg": {
+"bedrockId": 383,
+"java": "pig_spawn_egg",
+"javaId": 725,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"pillager_spawn_egg": {
+"bedrockId": 383,
+"java": "pillager_spawn_egg",
+"javaId": 726,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → spawn_egg"
+},
+"pink_banner": {
+"bedrockId": 323,
+"java": "pink_banner",
+"javaId": 807,
+"meta": 6,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → sign meta=6"
+},
+"pink_bed": {
+"bedrockId": 355,
+"java": "pink_bed",
+"javaId": 660,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → bed"
+},
+"pink_carpet": {
+"bedrockId": 171,
+"java": "pink_carpet",
+"javaId": 306,
+"meta": 6,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → carpet meta=6"
+},
+"pink_concrete": {
+"bedrockId": 159,
+"java": "pink_concrete",
+"javaId": 419,
+"meta": 6,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=6"
+},
+"pink_concrete_powder": {
+"bedrockId": 159,
+"java": "pink_concrete_powder",
+"javaId": 435,
+"meta": 6,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=6"
+},
+"pink_dye": {
+"bedrockId": 351,
+"java": "pink_dye",
+"javaId": 640,
+"meta": 6,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dye"
+},
+"pink_glazed_terracotta": {
+"bedrockId": 159,
+"java": "pink_glazed_terracotta",
+"javaId": 403,
+"meta": 6,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=6"
+},
+"pink_shulker_box": {
+"bedrockId": 172,
+"java": "pink_shulker_box",
+"javaId": 387,
+"meta": 6,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=6"
+},
+"pink_stained_glass": {
+"bedrockId": 20,
+"java": "pink_stained_glass",
+"javaId": 335,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → glass"
+},
+"pink_stained_glass_pane": {
+"bedrockId": 102,
+"java": "pink_stained_glass_pane",
+"javaId": 351,
+"meta": 6,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → glass_pane meta=6"
+},
+"pink_terracotta": {
+"bedrockId": 172,
+"java": "pink_terracotta",
+"javaId": 287,
+"meta": 6,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=6"
+},
+"pink_tulip": {
+"bedrockId": 38,
+"java": "pink_tulip",
+"javaId": 106,
+"meta": 7,
+"mode": "DOWNGRADE",
+"note": "改名映射 → flower"
+},
+"pink_wool": {
+"bedrockId": 35,
+"java": "pink_wool",
+"javaId": 88,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"piston": {
+"bedrockId": 248,
+"java": "piston",
+"javaId": 81,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → update_game_block"
+},
+"player_head": {
+"bedrockId": 397,
+"java": "player_head",
+"javaId": 770,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → mob_head"
+},
+"podzol": {
+"bedrockId": 243,
+"java": "podzol",
+"javaId": 11,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"poisonous_potato": {
+"bedrockId": 394,
+"java": "poisonous_potato",
+"javaId": 765,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"polar_bear_spawn_egg": {
+"bedrockId": 383,
+"java": "polar_bear_spawn_egg",
+"javaId": 727,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"polished_andesite": {
+"bedrockId": 1,
+"java": "polished_andesite",
+"javaId": 7,
+"meta": 6,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone"
+},
+"polished_andesite_slab": {
+"bedrockId": 44,
+"java": "polished_andesite_slab",
+"javaId": 503,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_slab"
+},
+"polished_andesite_stairs": {
+"bedrockId": 109,
+"java": "polished_andesite_stairs",
+"javaId": 490,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_brick_stairs"
+},
+"polished_diorite": {
+"bedrockId": 1,
+"java": "polished_diorite",
+"javaId": 5,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone"
+},
+"polished_diorite_slab": {
+"bedrockId": 44,
+"java": "polished_diorite_slab",
+"javaId": 495,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_slab"
+},
+"polished_diorite_stairs": {
+"bedrockId": 109,
+"java": "polished_diorite_stairs",
+"javaId": 481,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_brick_stairs"
+},
+"polished_granite": {
+"bedrockId": 1,
+"java": "polished_granite",
+"javaId": 3,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone"
+},
+"polished_granite_slab": {
+"bedrockId": 44,
+"java": "polished_granite_slab",
+"javaId": 492,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_slab"
+},
+"polished_granite_stairs": {
+"bedrockId": 109,
+"java": "polished_granite_stairs",
+"javaId": 478,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_brick_stairs"
+},
+"popped_chorus_fruit": {
+"bedrockId": 393,
+"java": "popped_chorus_fruit",
+"javaId": 819,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → baked_potato"
+},
+"poppy": {
+"bedrockId": 38,
+"java": "poppy",
+"javaId": 99,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → flower"
+},
+"porkchop": {
+"bedrockId": 319,
+"java": "porkchop",
+"javaId": 584,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同食物族 → raw_porkchop"
+},
+"potato": {
+"bedrockId": 392,
+"java": "potato",
+"javaId": 763,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"potion": {
+"bedrockId": 373,
+"java": "potion",
+"javaId": 687,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"powered_rail": {
+"bedrockId": 27,
+"java": "powered_rail",
+"javaId": 72,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"prismarine": {
+"bedrockId": 22,
+"java": "prismarine",
+"javaId": 361,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → lapis_lazuli_block"
+},
+"prismarine_brick_slab": {
+"bedrockId": 44,
+"java": "prismarine_brick_slab",
+"javaId": 135,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → stone_slab"
+},
+"prismarine_brick_stairs": {
+"bedrockId": 108,
+"java": "prismarine_brick_stairs",
+"javaId": 365,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → brick_stairs"
+},
+"prismarine_bricks": {
+"bedrockId": 22,
+"java": "prismarine_bricks",
+"javaId": 362,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → lapis_lazuli_block"
+},
+"prismarine_crystals": {
+"bedrockId": 22,
+"java": "prismarine_crystals",
+"javaId": 785,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → lapis_lazuli_block"
+},
+"prismarine_shard": {
+"bedrockId": 22,
+"java": "prismarine_shard",
+"javaId": 784,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → lapis_lazuli_block"
+},
+"prismarine_slab": {
+"bedrockId": 44,
+"java": "prismarine_slab",
+"javaId": 134,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_slab"
+},
+"prismarine_stairs": {
+"bedrockId": 108,
+"java": "prismarine_stairs",
+"javaId": 364,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → brick_stairs"
+},
+"prismarine_wall": {
+"bedrockId": 139,
+"java": "prismarine_wall",
+"javaId": 248,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → cobblestone_wall"
+},
+"pufferfish": {
+"bedrockId": 349,
+"java": "pufferfish",
+"javaId": 628,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同食物族 → raw_fish"
+},
+"pufferfish_bucket": {
+"bedrockId": 349,
+"java": "pufferfish_bucket",
+"javaId": 605,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → raw_fish"
+},
+"pufferfish_spawn_egg": {
+"bedrockId": 383,
+"java": "pufferfish_spawn_egg",
+"javaId": 728,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"pumpkin": {
+"bedrockId": 86,
+"java": "pumpkin",
+"javaId": 187,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"pumpkin_pie": {
+"bedrockId": 400,
+"java": "pumpkin_pie",
+"javaId": 776,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"pumpkin_seeds": {
+"bedrockId": 361,
+"java": "pumpkin_seeds",
+"javaId": 675,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"purple_banner": {
+"bedrockId": 323,
+"java": "purple_banner",
+"javaId": 811,
+"meta": 10,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → sign meta=10"
+},
+"purple_bed": {
+"bedrockId": 355,
+"java": "purple_bed",
+"javaId": 664,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → bed"
+},
+"purple_carpet": {
+"bedrockId": 171,
+"java": "purple_carpet",
+"javaId": 310,
+"meta": 10,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → carpet meta=10"
+},
+"purple_concrete": {
+"bedrockId": 159,
+"java": "purple_concrete",
+"javaId": 423,
+"meta": 10,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=10"
+},
+"purple_concrete_powder": {
+"bedrockId": 159,
+"java": "purple_concrete_powder",
+"javaId": 439,
+"meta": 10,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=10"
+},
+"purple_dye": {
+"bedrockId": 351,
+"java": "purple_dye",
+"javaId": 636,
+"meta": 10,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dye"
+},
+"purple_glazed_terracotta": {
+"bedrockId": 159,
+"java": "purple_glazed_terracotta",
+"javaId": 407,
+"meta": 10,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=10"
+},
+"purple_shulker_box": {
+"bedrockId": 172,
+"java": "purple_shulker_box",
+"javaId": 391,
+"meta": 10,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=10"
+},
+"purple_stained_glass": {
+"bedrockId": 20,
+"java": "purple_stained_glass",
+"javaId": 339,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → glass"
+},
+"purple_stained_glass_pane": {
+"bedrockId": 102,
+"java": "purple_stained_glass_pane",
+"javaId": 355,
+"meta": 10,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → glass_pane meta=10"
+},
+"purple_terracotta": {
+"bedrockId": 172,
+"java": "purple_terracotta",
+"javaId": 291,
+"meta": 10,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=10"
+},
+"purple_wool": {
+"bedrockId": 35,
+"java": "purple_wool",
+"javaId": 92,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"purpur_block": {
+"bedrockId": 155,
+"java": "purpur_block",
+"javaId": 150,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "复用旧贴图 → block_of_quartz"
+},
+"purpur_pillar": {
+"bedrockId": 155,
+"java": "purpur_pillar",
+"javaId": 151,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "复用旧贴图 → block_of_quartz"
+},
+"purpur_slab": {
+"bedrockId": 44,
+"java": "purpur_slab",
+"javaId": 133,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone_slab"
+},
+"purpur_stairs": {
+"bedrockId": 156,
+"java": "purpur_stairs",
+"javaId": 152,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → quartz_stairs"
+},
+"quartz": {
+"bedrockId": 406,
+"java": "quartz",
+"javaId": 781,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → nether_quartz"
+},
+"quartz_block": {
+"bedrockId": 155,
+"java": "quartz_block",
+"javaId": 276,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → block_of_quartz"
+},
+"quartz_pillar": {
+"bedrockId": 155,
+"java": "quartz_pillar",
+"javaId": 277,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → block_of_quartz"
+},
+"quartz_slab": {
+"bedrockId": 44,
+"java": "quartz_slab",
+"javaId": 130,
+"meta": 7,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone_slab"
+},
+"quartz_stairs": {
+"bedrockId": 156,
+"java": "quartz_stairs",
+"javaId": 278,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"rabbit": {
+"bedrockId": 411,
+"java": "rabbit",
+"javaId": 786,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同食物族 → raw_rabbit"
+},
+"rabbit_foot": {
+"bedrockId": 415,
+"java": "rabbit_foot",
+"javaId": 789,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → rabbit_hide"
+},
+"rabbit_hide": {
+"bedrockId": 415,
+"java": "rabbit_hide",
+"javaId": 790,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"rabbit_spawn_egg": {
+"bedrockId": 383,
+"java": "rabbit_spawn_egg",
+"javaId": 729,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"rabbit_stew": {
+"bedrockId": 413,
+"java": "rabbit_stew",
+"javaId": 788,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"rail": {
+"bedrockId": 66,
+"java": "rail",
+"javaId": 162,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"ravager_spawn_egg": {
+"bedrockId": 383,
+"java": "ravager_spawn_egg",
+"javaId": 730,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → spawn_egg"
+},
+"red_banner": {
+"bedrockId": 323,
+"java": "red_banner",
+"javaId": 815,
+"meta": 14,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → sign meta=14"
+},
+"red_bed": {
+"bedrockId": 355,
+"java": "red_bed",
+"javaId": 668,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → bed"
+},
+"red_carpet": {
+"bedrockId": 171,
+"java": "red_carpet",
+"javaId": 314,
+"meta": 14,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → carpet meta=14"
+},
+"red_concrete": {
+"bedrockId": 159,
+"java": "red_concrete",
+"javaId": 427,
+"meta": 14,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=14"
+},
+"red_concrete_powder": {
+"bedrockId": 159,
+"java": "red_concrete_powder",
+"javaId": 443,
+"meta": 14,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=14"
+},
+"red_dye": {
+"bedrockId": 351,
+"java": "red_dye",
+"javaId": 632,
+"meta": 14,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dye"
+},
+"red_glazed_terracotta": {
+"bedrockId": 159,
+"java": "red_glazed_terracotta",
+"javaId": 411,
+"meta": 14,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=14"
+},
+"red_mushroom": {
+"bedrockId": 40,
+"java": "red_mushroom",
+"javaId": 112,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"red_mushroom_block": {
+"bedrockId": 40,
+"java": "red_mushroom_block",
+"javaId": 210,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → red_mushroom"
+},
+"red_nether_brick_slab": {
+"bedrockId": 44,
+"java": "red_nether_brick_slab",
+"javaId": 502,
+"meta": 6,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_slab"
+},
+"red_nether_brick_stairs": {
+"bedrockId": 114,
+"java": "red_nether_brick_stairs",
+"javaId": 489,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → nether_brick_stairs"
+},
+"red_nether_brick_wall": {
+"bedrockId": 113,
+"java": "red_nether_brick_wall",
+"javaId": 255,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → nether_brick_fence"
+},
+"red_nether_bricks": {
+"bedrockId": 405,
+"java": "red_nether_bricks",
+"javaId": 376,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → nether_brick"
+},
+"red_sand": {
+"bedrockId": 12,
+"java": "red_sand",
+"javaId": 27,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "改名映射 → sand"
+},
+"red_sandstone": {
+"bedrockId": 24,
+"java": "red_sandstone",
+"javaId": 368,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → sandstone"
+},
+"red_sandstone_slab": {
+"bedrockId": 44,
+"java": "red_sandstone_slab",
+"javaId": 131,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → stone_slab"
+},
+"red_sandstone_stairs": {
+"bedrockId": 128,
+"java": "red_sandstone_stairs",
+"javaId": 371,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → sandstone_stairs"
+},
+"red_sandstone_wall": {
+"bedrockId": 139,
+"java": "red_sandstone_wall",
+"javaId": 249,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → cobblestone_wall"
+},
+"red_shulker_box": {
+"bedrockId": 172,
+"java": "red_shulker_box",
+"javaId": 395,
+"meta": 14,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=14"
+},
+"red_stained_glass": {
+"bedrockId": 20,
+"java": "red_stained_glass",
+"javaId": 343,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → glass"
+},
+"red_stained_glass_pane": {
+"bedrockId": 102,
+"java": "red_stained_glass_pane",
+"javaId": 359,
+"meta": 14,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → glass_pane meta=14"
+},
+"red_terracotta": {
+"bedrockId": 172,
+"java": "red_terracotta",
+"javaId": 295,
+"meta": 14,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=14"
+},
+"red_tulip": {
+"bedrockId": 38,
+"java": "red_tulip",
+"javaId": 103,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "改名映射 → flower"
+},
+"red_wool": {
+"bedrockId": 35,
+"java": "red_wool",
+"javaId": 96,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"redstone": {
+"bedrockId": 331,
+"java": "redstone",
+"javaId": 600,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"redstone_block": {
+"bedrockId": 152,
+"java": "redstone_block",
+"javaId": 272,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → block_of_redstone"
+},
+"redstone_lamp": {
+"bedrockId": 122,
+"java": "redstone_lamp",
+"javaId": 234,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"redstone_ore": {
+"bedrockId": 73,
+"java": "redstone_ore",
+"javaId": 172,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"redstone_torch": {
+"bedrockId": 75,
+"java": "redstone_torch",
+"javaId": 173,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"repeater": {
+"bedrockId": 356,
+"java": "repeater",
+"javaId": 513,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → redstone_repeater"
+},
+"repeating_command_block": {
+"bedrockId": 248,
+"java": "repeating_command_block",
+"javaId": 372,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → update_game_block"
+},
+"rose_bush": {
+"bedrockId": 175,
+"java": "rose_bush",
+"javaId": 325,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → sunflower"
+},
+"rotten_flesh": {
+"bedrockId": 367,
+"java": "rotten_flesh",
+"javaId": 681,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"saddle": {
+"bedrockId": 329,
+"java": "saddle",
+"javaId": 599,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → saddle"
+},
+"salmon": {
+"bedrockId": 349,
+"java": "salmon",
+"javaId": 626,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同食物族 → raw_fish"
+},
+"salmon_bucket": {
+"bedrockId": 349,
+"java": "salmon_bucket",
+"javaId": 606,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → raw_fish"
+},
+"salmon_spawn_egg": {
+"bedrockId": 383,
+"java": "salmon_spawn_egg",
+"javaId": 731,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"sand": {
+"bedrockId": 12,
+"java": "sand",
+"javaId": 26,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"sandstone": {
+"bedrockId": 24,
+"java": "sandstone",
+"javaId": 68,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"sandstone_slab": {
+"bedrockId": 44,
+"java": "sandstone_slab",
+"javaId": 123,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → stone_slab"
+},
+"sandstone_stairs": {
+"bedrockId": 128,
+"java": "sandstone_stairs",
+"javaId": 235,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"sandstone_wall": {
+"bedrockId": 139,
+"java": "sandstone_wall",
+"javaId": 256,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → cobblestone_wall"
+},
+"scaffolding": {
+"bedrockId": 85,
+"java": "scaffolding",
+"javaId": 505,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → fence"
+},
+"scute": {
+"bedrockId": 352,
+"java": "scute",
+"javaId": 519,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → bone"
+},
+"sea_lantern": {
+"bedrockId": 89,
+"java": "sea_lantern",
+"javaId": 367,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → glowstone"
+},
+"sea_pickle": {
+"bedrockId": 31,
+"java": "sea_pickle",
+"javaId": 80,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → tall_grass"
+},
+"seagrass": {
+"bedrockId": 31,
+"java": "seagrass",
+"javaId": 79,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "改名映射 → tall_grass"
+},
+"shears": {
+"bedrockId": 359,
+"java": "shears",
+"javaId": 672,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"sheep_spawn_egg": {
+"bedrockId": 383,
+"java": "sheep_spawn_egg",
+"javaId": 732,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"shield": {
+"bedrockId": 307,
+"java": "shield",
+"javaId": 828,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → iron_chestplate"
+},
+"shulker_box": {
+"bedrockId": 172,
+"java": "shulker_box",
+"javaId": 380,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → hardened_clay"
+},
+"shulker_shell": {
+"bedrockId": 352,
+"java": "shulker_shell",
+"javaId": 836,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → bone"
+},
+"shulker_spawn_egg": {
+"bedrockId": 383,
+"java": "shulker_spawn_egg",
+"javaId": 733,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"silverfish_spawn_egg": {
+"bedrockId": 383,
+"java": "silverfish_spawn_egg",
+"javaId": 734,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"skeleton_horse_spawn_egg": {
+"bedrockId": 383,
+"java": "skeleton_horse_spawn_egg",
+"javaId": 736,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"skeleton_skull": {
+"bedrockId": 397,
+"java": "skeleton_skull",
+"javaId": 768,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → mob_head"
+},
+"skeleton_spawn_egg": {
+"bedrockId": 383,
+"java": "skeleton_spawn_egg",
+"javaId": 735,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"skull_banner_pattern": {
+"bedrockId": 340,
+"java": "skull_banner_pattern",
+"javaId": 861,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → book"
+},
+"slime_ball": {
+"bedrockId": 341,
+"java": "slime_ball",
+"javaId": 617,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → slimeball"
+},
+"slime_block": {
+"bedrockId": 35,
+"java": "slime_block",
+"javaId": 321,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "复用旧贴图 → wool"
+},
+"slime_spawn_egg": {
+"bedrockId": 383,
+"java": "slime_spawn_egg",
+"javaId": 737,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"smithing_table": {
+"bedrockId": 58,
+"java": "smithing_table",
+"javaId": 871,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → crafting_table"
+},
+"smoker": {
+"bedrockId": 61,
+"java": "smoker",
+"javaId": 865,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → furnace"
+},
+"smooth_quartz": {
+"bedrockId": 155,
+"java": "smooth_quartz",
+"javaId": 137,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → block_of_quartz"
+},
+"smooth_quartz_slab": {
+"bedrockId": 44,
+"java": "smooth_quartz_slab",
+"javaId": 499,
+"meta": 7,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_slab"
+},
+"smooth_quartz_stairs": {
+"bedrockId": 156,
+"java": "smooth_quartz_stairs",
+"javaId": 486,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → quartz_stairs"
+},
+"smooth_red_sandstone": {
+"bedrockId": 24,
+"java": "smooth_red_sandstone",
+"javaId": 138,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → sandstone"
+},
+"smooth_red_sandstone_slab": {
+"bedrockId": 44,
+"java": "smooth_red_sandstone_slab",
+"javaId": 493,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_slab"
+},
+"smooth_red_sandstone_stairs": {
+"bedrockId": 128,
+"java": "smooth_red_sandstone_stairs",
+"javaId": 479,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → sandstone_stairs"
+},
+"smooth_sandstone": {
+"bedrockId": 24,
+"java": "smooth_sandstone",
+"javaId": 139,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → sandstone"
+},
+"smooth_sandstone_slab": {
+"bedrockId": 44,
+"java": "smooth_sandstone_slab",
+"javaId": 498,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_slab"
+},
+"smooth_sandstone_stairs": {
+"bedrockId": 128,
+"java": "smooth_sandstone_stairs",
+"javaId": 485,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → sandstone_stairs"
+},
+"smooth_stone": {
+"bedrockId": 1,
+"java": "smooth_stone",
+"javaId": 140,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone"
+},
+"smooth_stone_slab": {
+"bedrockId": 44,
+"java": "smooth_stone_slab",
+"javaId": 122,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_slab"
+},
+"snow": {
+"bedrockId": 80,
+"java": "snow",
+"javaId": 175,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"snow_block": {
+"bedrockId": 80,
+"java": "snow_block",
+"javaId": 177,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → snow"
+},
+"snowball": {
+"bedrockId": 332,
+"java": "snowball",
+"javaId": 601,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"soul_sand": {
+"bedrockId": 88,
+"java": "soul_sand",
+"javaId": 190,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"spawner": {
+"bedrockId": 52,
+"java": "spawner",
+"javaId": 153,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → monster_spawner"
+},
+"spectral_arrow": {
+"bedrockId": 262,
+"java": "spectral_arrow",
+"javaId": 825,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → arrow"
+},
+"spider_eye": {
+"bedrockId": 375,
+"java": "spider_eye",
+"javaId": 689,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"spider_spawn_egg": {
+"bedrockId": 383,
+"java": "spider_spawn_egg",
+"javaId": 738,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"splash_potion": {
+"bedrockId": 438,
+"java": "splash_potion",
+"javaId": 824,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"sponge": {
+"bedrockId": 19,
+"java": "sponge",
+"javaId": 62,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"spruce_boat": {
+"bedrockId": 333,
+"java": "spruce_boat",
+"javaId": 830,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "改名映射 → boat"
+},
+"spruce_button": {
+"bedrockId": 143,
+"java": "spruce_button",
+"javaId": 260,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wooden_button"
+},
+"spruce_door": {
+"bedrockId": 324,
+"java": "spruce_door",
+"javaId": 508,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wooden_door"
+},
+"spruce_fence": {
+"bedrockId": 85,
+"java": "spruce_fence",
+"javaId": 182,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → fence"
+},
+"spruce_fence_gate": {
+"bedrockId": 183,
+"java": "spruce_fence_gate",
+"javaId": 217,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"spruce_leaves": {
+"bedrockId": 18,
+"java": "spruce_leaves",
+"javaId": 57,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → leaves"
+},
+"spruce_log": {
+"bedrockId": 17,
+"java": "spruce_log",
+"javaId": 33,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wood"
+},
+"spruce_planks": {
+"bedrockId": 5,
+"java": "spruce_planks",
+"javaId": 14,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wood_planks"
+},
+"spruce_pressure_plate": {
+"bedrockId": 72,
+"java": "spruce_pressure_plate",
+"javaId": 167,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "改名映射 → wooden_pressure_plate"
+},
+"spruce_sapling": {
+"bedrockId": 6,
+"java": "spruce_sapling",
+"javaId": 20,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "改名映射 → sapling"
+},
+"spruce_sign": {
+"bedrockId": 323,
+"java": "spruce_sign",
+"javaId": 590,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → sign"
+},
+"spruce_slab": {
+"bedrockId": 44,
+"java": "spruce_slab",
+"javaId": 116,
+"meta": 2,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone_slab"
+},
+"spruce_stairs": {
+"bedrockId": 134,
+"java": "spruce_stairs",
+"javaId": 240,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → spruce_wood_stairs"
+},
+"spruce_trapdoor": {
+"bedrockId": 96,
+"java": "spruce_trapdoor",
+"javaId": 194,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "改名映射 → trapdoor"
+},
+"spruce_wood": {
+"bedrockId": 17,
+"java": "spruce_wood",
+"javaId": 51,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wood"
+},
+"squid_spawn_egg": {
+"bedrockId": 383,
+"java": "squid_spawn_egg",
+"javaId": 739,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"stick": {
+"bedrockId": 280,
+"java": "stick",
+"javaId": 545,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"sticky_piston": {
+"bedrockId": 248,
+"java": "sticky_piston",
+"javaId": 74,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → update_game_block"
+},
+"stone": {
+"bedrockId": 1,
+"java": "stone",
+"javaId": 1,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"stone_axe": {
+"bedrockId": 275,
+"java": "stone_axe",
+"javaId": 540,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"stone_brick_slab": {
+"bedrockId": 44,
+"java": "stone_brick_slab",
+"javaId": 128,
+"meta": 5,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone_slab"
+},
+"stone_brick_stairs": {
+"bedrockId": 109,
+"java": "stone_brick_stairs",
+"javaId": 223,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"stone_brick_wall": {
+"bedrockId": 139,
+"java": "stone_brick_wall",
+"javaId": 252,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → cobblestone_wall"
+},
+"stone_bricks": {
+"bedrockId": 98,
+"java": "stone_bricks",
+"javaId": 205,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "改名映射 → stone_brick"
+},
+"stone_button": {
+"bedrockId": 77,
+"java": "stone_button",
+"javaId": 174,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"stone_hoe": {
+"bedrockId": 291,
+"java": "stone_hoe",
+"javaId": 556,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"stone_pickaxe": {
+"bedrockId": 274,
+"java": "stone_pickaxe",
+"javaId": 539,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"stone_pressure_plate": {
+"bedrockId": 70,
+"java": "stone_pressure_plate",
+"javaId": 165,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"stone_shovel": {
+"bedrockId": 273,
+"java": "stone_shovel",
+"javaId": 538,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"stone_slab": {
+"bedrockId": 44,
+"java": "stone_slab",
+"javaId": 121,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"stone_stairs": {
+"bedrockId": 109,
+"java": "stone_stairs",
+"javaId": 484,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stone_brick_stairs"
+},
+"stone_sword": {
+"bedrockId": 272,
+"java": "stone_sword",
+"javaId": 537,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"stonecutter": {
+"bedrockId": 245,
+"java": "stonecutter",
+"javaId": 872,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → stonecutter"
+},
+"stray_spawn_egg": {
+"bedrockId": 383,
+"java": "stray_spawn_egg",
+"javaId": 740,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"string": {
+"bedrockId": 287,
+"java": "string",
+"javaId": 552,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"stripped_acacia_log": {
+"bedrockId": 162,
+"java": "stripped_acacia_log",
+"javaId": 42,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → acacia_wood"
+},
+"stripped_acacia_wood": {
+"bedrockId": 162,
+"java": "stripped_acacia_wood",
+"javaId": 48,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → acacia_wood"
+},
+"stripped_birch_log": {
+"bedrockId": 17,
+"java": "stripped_birch_log",
+"javaId": 40,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wood"
+},
+"stripped_birch_wood": {
+"bedrockId": 17,
+"java": "stripped_birch_wood",
+"javaId": 46,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wood"
+},
+"stripped_dark_oak_log": {
+"bedrockId": 162,
+"java": "stripped_dark_oak_log",
+"javaId": 43,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "复用旧贴图 → acacia_wood"
+},
+"stripped_dark_oak_wood": {
+"bedrockId": 162,
+"java": "stripped_dark_oak_wood",
+"javaId": 49,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "复用旧贴图 → acacia_wood"
+},
+"stripped_jungle_log": {
+"bedrockId": 17,
+"java": "stripped_jungle_log",
+"javaId": 41,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wood"
+},
+"stripped_jungle_wood": {
+"bedrockId": 17,
+"java": "stripped_jungle_wood",
+"javaId": 47,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wood"
+},
+"stripped_oak_log": {
+"bedrockId": 17,
+"java": "stripped_oak_log",
+"javaId": 38,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wood"
+},
+"stripped_oak_wood": {
+"bedrockId": 17,
+"java": "stripped_oak_wood",
+"javaId": 44,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wood"
+},
+"stripped_spruce_log": {
+"bedrockId": 17,
+"java": "stripped_spruce_log",
+"javaId": 39,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wood"
+},
+"stripped_spruce_wood": {
+"bedrockId": 17,
+"java": "stripped_spruce_wood",
+"javaId": 45,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wood"
+},
+"structure_block": {
+"bedrockId": 248,
+"java": "structure_block",
+"javaId": 515,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → update_game_block"
+},
+"structure_void": {
+"bedrockId": 248,
+"java": "structure_void",
+"javaId": 378,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → update_game_block"
+},
+"sugar": {
+"bedrockId": 353,
+"java": "sugar",
+"javaId": 652,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"sugar_cane": {
+"bedrockId": 338,
+"java": "sugar_cane",
+"javaId": 611,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"sunflower": {
+"bedrockId": 175,
+"java": "sunflower",
+"javaId": 323,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"suspicious_stew": {
+"bedrockId": 282,
+"java": "suspicious_stew",
+"javaId": 857,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → mushroom_stew"
+},
+"sweet_berries": {
+"bedrockId": 260,
+"java": "sweet_berries",
+"javaId": 875,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → apple"
+},
+"tall_grass": {
+"bedrockId": 31,
+"java": "tall_grass",
+"javaId": 327,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"terracotta": {
+"bedrockId": 172,
+"java": "terracotta",
+"javaId": 316,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "收尾替代 → hardened_clay"
+},
+"tipped_arrow": {
+"bedrockId": 262,
+"java": "tipped_arrow",
+"javaId": 826,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → arrow"
+},
+"tnt": {
+"bedrockId": 46,
+"java": "tnt",
+"javaId": 142,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"tnt_minecart": {
+"bedrockId": 328,
+"java": "tnt_minecart",
+"javaId": 782,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → minecart"
+},
+"torch": {
+"bedrockId": 50,
+"java": "torch",
+"javaId": 146,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"totem_of_undying": {
+"bedrockId": 266,
+"java": "totem_of_undying",
+"javaId": 835,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → gold_ingot"
+},
+"trader_llama_spawn_egg": {
+"bedrockId": 383,
+"java": "trader_llama_spawn_egg",
+"javaId": 741,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → spawn_egg"
+},
+"trapped_chest": {
+"bedrockId": 146,
+"java": "trapped_chest",
+"javaId": 268,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"trident": {
+"bedrockId": 267,
+"java": "trident",
+"javaId": 852,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → iron_sword"
+},
+"tripwire_hook": {
+"bedrockId": 131,
+"java": "tripwire_hook",
+"javaId": 238,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"tropical_fish": {
+"bedrockId": 349,
+"java": "tropical_fish",
+"javaId": 627,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同食物族 → raw_fish"
+},
+"tropical_fish_bucket": {
+"bedrockId": 349,
+"java": "tropical_fish_bucket",
+"javaId": 608,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → raw_fish"
+},
+"tropical_fish_spawn_egg": {
+"bedrockId": 383,
+"java": "tropical_fish_spawn_egg",
+"javaId": 742,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"tube_coral": {
+"bedrockId": 35,
+"java": "tube_coral",
+"javaId": 456,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"tube_coral_block": {
+"bedrockId": 35,
+"java": "tube_coral_block",
+"javaId": 451,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"tube_coral_fan": {
+"bedrockId": 35,
+"java": "tube_coral_fan",
+"javaId": 466,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"turtle_egg": {
+"bedrockId": 344,
+"java": "turtle_egg",
+"javaId": 445,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → egg"
+},
+"turtle_helmet": {
+"bedrockId": 306,
+"java": "turtle_helmet",
+"javaId": 518,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → iron_helmet"
+},
+"turtle_spawn_egg": {
+"bedrockId": 383,
+"java": "turtle_spawn_egg",
+"javaId": 743,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"vex_spawn_egg": {
+"bedrockId": 383,
+"java": "vex_spawn_egg",
+"javaId": 744,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"villager_spawn_egg": {
+"bedrockId": 383,
+"java": "villager_spawn_egg",
+"javaId": 745,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"vindicator_spawn_egg": {
+"bedrockId": 383,
+"java": "vindicator_spawn_egg",
+"javaId": 746,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"vine": {
+"bedrockId": 106,
+"java": "vine",
+"javaId": 215,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → vines"
+},
+"wandering_trader_spawn_egg": {
+"bedrockId": 383,
+"java": "wandering_trader_spawn_egg",
+"javaId": 747,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → spawn_egg"
+},
+"water_bucket": {
+"bedrockId": 8,
+"java": "water_bucket",
+"javaId": 596,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → water"
+},
+"wet_sponge": {
+"bedrockId": 19,
+"java": "wet_sponge",
+"javaId": 63,
+"meta": 1,
+"mode": "DOWNGRADE",
+"note": "改名映射 → sponge"
+},
+"wheat": {
+"bedrockId": 296,
+"java": "wheat",
+"javaId": 561,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"wheat_seeds": {
+"bedrockId": 295,
+"java": "wheat_seeds",
+"javaId": 560,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → seeds"
+},
+"white_banner": {
+"bedrockId": 323,
+"java": "white_banner",
+"javaId": 801,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → sign"
+},
+"white_bed": {
+"bedrockId": 355,
+"java": "white_bed",
+"javaId": 654,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → bed"
+},
+"white_carpet": {
+"bedrockId": 171,
+"java": "white_carpet",
+"javaId": 300,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → carpet meta=0"
+},
+"white_concrete": {
+"bedrockId": 159,
+"java": "white_concrete",
+"javaId": 413,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=0"
+},
+"white_concrete_powder": {
+"bedrockId": 159,
+"java": "white_concrete_powder",
+"javaId": 429,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=0"
+},
+"white_dye": {
+"bedrockId": 351,
+"java": "white_dye",
+"javaId": 650,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dye"
+},
+"white_glazed_terracotta": {
+"bedrockId": 159,
+"java": "white_glazed_terracotta",
+"javaId": 397,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=0"
+},
+"white_shulker_box": {
+"bedrockId": 172,
+"java": "white_shulker_box",
+"javaId": 381,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=0"
+},
+"white_stained_glass": {
+"bedrockId": 20,
+"java": "white_stained_glass",
+"javaId": 329,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → glass"
+},
+"white_stained_glass_pane": {
+"bedrockId": 102,
+"java": "white_stained_glass_pane",
+"javaId": 345,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → glass_pane meta=0"
+},
+"white_terracotta": {
+"bedrockId": 172,
+"java": "white_terracotta",
+"javaId": 281,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=0"
+},
+"white_tulip": {
+"bedrockId": 38,
+"java": "white_tulip",
+"javaId": 105,
+"meta": 6,
+"mode": "DOWNGRADE",
+"note": "改名映射 → flower"
+},
+"white_wool": {
+"bedrockId": 35,
+"java": "white_wool",
+"javaId": 82,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"witch_spawn_egg": {
+"bedrockId": 383,
+"java": "witch_spawn_egg",
+"javaId": 748,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"wither_rose": {
+"bedrockId": 37,
+"java": "wither_rose",
+"javaId": 110,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dandelion"
+},
+"wither_skeleton_skull": {
+"bedrockId": 397,
+"java": "wither_skeleton_skull",
+"javaId": 769,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → mob_head"
+},
+"wither_skeleton_spawn_egg": {
+"bedrockId": 383,
+"java": "wither_skeleton_spawn_egg",
+"javaId": 749,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"wolf_spawn_egg": {
+"bedrockId": 383,
+"java": "wolf_spawn_egg",
+"javaId": 750,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"wooden_axe": {
+"bedrockId": 271,
+"java": "wooden_axe",
+"javaId": 536,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"wooden_hoe": {
+"bedrockId": 290,
+"java": "wooden_hoe",
+"javaId": 555,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"wooden_pickaxe": {
+"bedrockId": 270,
+"java": "wooden_pickaxe",
+"javaId": 535,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"wooden_shovel": {
+"bedrockId": 269,
+"java": "wooden_shovel",
+"javaId": 534,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"wooden_sword": {
+"bedrockId": 268,
+"java": "wooden_sword",
+"javaId": 533,
+"meta": 0,
+"mode": "EXACT",
+"note": "精确命中"
+},
+"writable_book": {
+"bedrockId": 340,
+"java": "writable_book",
+"javaId": 757,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → book"
+},
+"written_book": {
+"bedrockId": 340,
+"java": "written_book",
+"javaId": 758,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "同类替代 → book"
+},
+"yellow_banner": {
+"bedrockId": 323,
+"java": "yellow_banner",
+"javaId": 805,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → sign meta=4"
+},
+"yellow_bed": {
+"bedrockId": 355,
+"java": "yellow_bed",
+"javaId": 658,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → bed"
+},
+"yellow_carpet": {
+"bedrockId": 171,
+"java": "yellow_carpet",
+"javaId": 304,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → carpet meta=4"
+},
+"yellow_concrete": {
+"bedrockId": 159,
+"java": "yellow_concrete",
+"javaId": 417,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=4"
+},
+"yellow_concrete_powder": {
+"bedrockId": 159,
+"java": "yellow_concrete_powder",
+"javaId": 433,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=4"
+},
+"yellow_dye": {
+"bedrockId": 351,
+"java": "yellow_dye",
+"javaId": 642,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "降级替代 → dye"
+},
+"yellow_glazed_terracotta": {
+"bedrockId": 159,
+"java": "yellow_glazed_terracotta",
+"javaId": 401,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → stained_clay meta=4"
+},
+"yellow_shulker_box": {
+"bedrockId": 172,
+"java": "yellow_shulker_box",
+"javaId": 385,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=4"
+},
+"yellow_stained_glass": {
+"bedrockId": 20,
+"java": "yellow_stained_glass",
+"javaId": 333,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → glass"
+},
+"yellow_stained_glass_pane": {
+"bedrockId": 102,
+"java": "yellow_stained_glass_pane",
+"javaId": 349,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → glass_pane meta=4"
+},
+"yellow_terracotta": {
+"bedrockId": 172,
+"java": "yellow_terracotta",
+"javaId": 285,
+"meta": 4,
+"mode": "DOWNGRADE",
+"note": "方块形态物品 → hardened_clay meta=4"
+},
+"yellow_wool": {
+"bedrockId": 35,
+"java": "yellow_wool",
+"javaId": 86,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → wool"
+},
+"zombie_head": {
+"bedrockId": 397,
+"java": "zombie_head",
+"javaId": 771,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "官方名别名 → mob_head"
+},
+"zombie_horse_spawn_egg": {
+"bedrockId": 383,
+"java": "zombie_horse_spawn_egg",
+"javaId": 752,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"zombie_pigman_spawn_egg": {
+"bedrockId": 383,
+"java": "zombie_pigman_spawn_egg",
+"javaId": 753,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"zombie_spawn_egg": {
+"bedrockId": 383,
+"java": "zombie_spawn_egg",
+"javaId": 751,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+},
+"zombie_villager_spawn_egg": {
+"bedrockId": 383,
+"java": "zombie_villager_spawn_egg",
+"javaId": 754,
+"meta": 0,
+"mode": "DOWNGRADE",
+"note": "刷怪蛋 → spawn_egg"
+}
+}

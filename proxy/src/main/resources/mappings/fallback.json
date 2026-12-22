@@ -1,0 +1,1097 @@
+{
+"acacia_leaves": {
+"bedrock": "acacia_leaves",
+"id": 161,
+"meta": 0
+},
+"acacia_log": {
+"bedrock": "acacia_wood",
+"id": 162,
+"meta": 0
+},
+"acacia_wood": {
+"bedrock": "acacia_wood",
+"id": 162,
+"meta": 0
+},
+"amethyst_block": {
+"bedrock": "stained_clay",
+"id": 159,
+"meta": 10
+},
+"andesite": {
+"bedrock": "stone",
+"id": 1,
+"meta": 5
+},
+"azalea": {
+"bedrock": "leaves",
+"id": 18,
+"meta": 0
+},
+"azalea_leaves": {
+"bedrock": "leaves",
+"id": 18,
+"meta": 0
+},
+"bamboo_sapling": {
+"bedrock": "sapling",
+"id": 6,
+"meta": 0
+},
+"barrier": {
+"bedrock": "obsidian",
+"id": 49,
+"meta": 0
+},
+"beacon": {
+"bedrock": "block_of_gold",
+"id": 41,
+"meta": 0
+},
+"beetroots": {
+"bedrock": "beetroot",
+"id": 244,
+"meta": 0
+},
+"big_dripleaf": {
+"bedrock": "leaves",
+"id": 18,
+"meta": 0
+},
+"birch_log": {
+"bedrock": "wood",
+"id": 17,
+"meta": 2
+},
+"birch_wood": {
+"bedrock": "wood",
+"id": 17,
+"meta": 2
+},
+"black_concrete": {
+"bedrock": "stained_clay",
+"id": 159,
+"meta": 15
+},
+"black_shulker_box": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 15
+},
+"black_terracotta": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 15
+},
+"blue_concrete": {
+"bedrock": "stained_clay",
+"id": 159,
+"meta": 11
+},
+"blue_shulker_box": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 11
+},
+"blue_terracotta": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 11
+},
+"bone_block": {
+"bedrock": "block_of_quartz",
+"id": 155,
+"meta": 0
+},
+"brown_concrete": {
+"bedrock": "stained_clay",
+"id": 159,
+"meta": 12
+},
+"brown_shulker_box": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 12
+},
+"brown_terracotta": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 12
+},
+"budding_amethyst": {
+"bedrock": "stained_clay",
+"id": 159,
+"meta": 10
+},
+"cactus_flower": {
+"bedrock": "flower",
+"id": 38,
+"meta": 4
+},
+"calibrated_sculk_sensor": {
+"bedrock": "wool",
+"id": 35,
+"meta": 7
+},
+"carved_pumpkin": {
+"bedrock": "pumpkin",
+"id": 86,
+"meta": 0
+},
+"chain": {
+"bedrock": "iron_bars",
+"id": 101,
+"meta": 0
+},
+"chain_command_block": {
+"bedrock": "update_game_block",
+"id": 249,
+"meta": 0
+},
+"cherry_leaves": {
+"bedrock": "leaves",
+"id": 18,
+"meta": 0
+},
+"cherry_planks": {
+"bedrock": "wood_planks",
+"id": 5,
+"meta": 0
+},
+"cherry_sapling": {
+"bedrock": "sapling",
+"id": 6,
+"meta": 0
+},
+"chiseled_nether_bricks": {
+"bedrock": "nether_brick",
+"id": 112,
+"meta": 0
+},
+"chiseled_red_sandstone": {
+"bedrock": "sandstone",
+"id": 24,
+"meta": 1
+},
+"chiseled_sandstone": {
+"bedrock": "sandstone",
+"id": 24,
+"meta": 1
+},
+"chiseled_stone_bricks": {
+"bedrock": "stone_brick",
+"id": 98,
+"meta": 3
+},
+"chorus_flower": {
+"bedrock": "block_of_quartz",
+"id": 155,
+"meta": 0
+},
+"chorus_plant": {
+"bedrock": "block_of_quartz",
+"id": 155,
+"meta": 0
+},
+"cobbled_deepslate": {
+"bedrock": "cobblestone",
+"id": 4,
+"meta": 0
+},
+"command_block": {
+"bedrock": "update_game_block",
+"id": 249,
+"meta": 0
+},
+"comparator": {
+"bedrock": "redstone_repeater",
+"id": 94,
+"meta": 0
+},
+"conduit": {
+"bedrock": "block_of_gold",
+"id": 41,
+"meta": 0
+},
+"copper_bulb": {
+"bedrock": "redstone_torch",
+"id": 76,
+"meta": 0
+},
+"copper_grate": {
+"bedrock": "iron_bars",
+"id": 101,
+"meta": 0
+},
+"coral": {
+"bedrock": "wool",
+"id": 35,
+"meta": 14
+},
+"coral_block": {
+"bedrock": "wool",
+"id": 35,
+"meta": 14
+},
+"coral_fan": {
+"bedrock": "wool",
+"id": 35,
+"meta": 14
+},
+"cracked_deepslate_bricks": {
+"bedrock": "stone_brick",
+"id": 98,
+"meta": 2
+},
+"cracked_nether_bricks": {
+"bedrock": "nether_brick",
+"id": 112,
+"meta": 0
+},
+"cracked_polished_blackstone_bricks": {
+"bedrock": "stone_brick",
+"id": 98,
+"meta": 2
+},
+"cracked_stone_bricks": {
+"bedrock": "stone_brick",
+"id": 98,
+"meta": 2
+},
+"crafter": {
+"bedrock": "crafting_table",
+"id": 58,
+"meta": 0
+},
+"cut_sandstone": {
+"bedrock": "sandstone",
+"id": 24,
+"meta": 0
+},
+"cyan_concrete": {
+"bedrock": "stained_clay",
+"id": 159,
+"meta": 9
+},
+"cyan_shulker_box": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 9
+},
+"cyan_terracotta": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 9
+},
+"dark_oak_leaves": {
+"bedrock": "acacia_leaves",
+"id": 161,
+"meta": 1
+},
+"dark_oak_log": {
+"bedrock": "acacia_wood",
+"id": 162,
+"meta": 1
+},
+"dark_oak_wood": {
+"bedrock": "acacia_wood",
+"id": 162,
+"meta": 1
+},
+"dark_prismarine": {
+"bedrock": "lapis_lazuli_block",
+"id": 22,
+"meta": 0
+},
+"dead_coral_block": {
+"bedrock": "wool",
+"id": 35,
+"meta": 7
+},
+"dead_coral_fan": {
+"bedrock": "wool",
+"id": 35,
+"meta": 7
+},
+"decorated_pot": {
+"bedrock": "flower_pot",
+"id": 140,
+"meta": 0
+},
+"deepslate": {
+"bedrock": "stone",
+"id": 1,
+"meta": 0
+},
+"deepslate_bricks": {
+"bedrock": "stone_brick",
+"id": 98,
+"meta": 0
+},
+"deepslate_tiles": {
+"bedrock": "stone_brick",
+"id": 98,
+"meta": 0
+},
+"diorite": {
+"bedrock": "stone",
+"id": 1,
+"meta": 3
+},
+"dripstone_block": {
+"bedrock": "stone",
+"id": 1,
+"meta": 0
+},
+"dropper": {
+"bedrock": "dispenser",
+"id": 23,
+"meta": 0
+},
+"dry_grass_block": {
+"bedrock": "grass_block",
+"id": 2,
+"meta": 0
+},
+"end_gateway": {
+"bedrock": "end_portal_frame",
+"id": 120,
+"meta": 0
+},
+"end_portal": {
+"bedrock": "end_portal_frame",
+"id": 120,
+"meta": 0
+},
+"end_rod": {
+"bedrock": "end_portal_frame",
+"id": 120,
+"meta": 0
+},
+"ender_chest": {
+"bedrock": "chest",
+"id": 54,
+"meta": 0
+},
+"eye_blossom": {
+"bedrock": "flower",
+"id": 38,
+"meta": 4
+},
+"flowering_azalea": {
+"bedrock": "leaves",
+"id": 18,
+"meta": 0
+},
+"glow_lichen": {
+"bedrock": "tall_grass",
+"id": 31,
+"meta": 1
+},
+"granite": {
+"bedrock": "stone",
+"id": 1,
+"meta": 1
+},
+"grass_block": {
+"bedrock": "grass_block",
+"id": 2,
+"meta": 0
+},
+"gray_concrete": {
+"bedrock": "stained_clay",
+"id": 159,
+"meta": 7
+},
+"gray_shulker_box": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 7
+},
+"gray_terracotta": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 7
+},
+"green_concrete": {
+"bedrock": "stained_clay",
+"id": 159,
+"meta": 13
+},
+"green_shulker_box": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 13
+},
+"green_terracotta": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 13
+},
+"hopper": {
+"bedrock": "chest",
+"id": 54,
+"meta": 0
+},
+"jungle_log": {
+"bedrock": "wood",
+"id": 17,
+"meta": 3
+},
+"jungle_wood": {
+"bedrock": "wood",
+"id": 17,
+"meta": 3
+},
+"kelp": {
+"bedrock": "vines",
+"id": 106,
+"meta": 0
+},
+"kelp_plant": {
+"bedrock": "vines",
+"id": 106,
+"meta": 0
+},
+"leaf_litter": {
+"bedrock": "leaves",
+"id": 18,
+"meta": 0
+},
+"leaf_litter_block": {
+"bedrock": "leaves",
+"id": 18,
+"meta": 0
+},
+"light_blue_concrete": {
+"bedrock": "stained_clay",
+"id": 159,
+"meta": 3
+},
+"light_blue_shulker_box": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 3
+},
+"light_blue_terracotta": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 3
+},
+"light_gray_concrete": {
+"bedrock": "stained_clay",
+"id": 159,
+"meta": 8
+},
+"light_gray_shulker_box": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 8
+},
+"light_gray_terracotta": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 8
+},
+"light_weighted_pressure_plate": {
+"bedrock": "weighted_pressure_plate",
+"id": 148,
+"meta": 0
+},
+"lightning_rod": {
+"bedrock": "iron_bars",
+"id": 101,
+"meta": 0
+},
+"lily_pad": {
+"bedrock": "lily_pad",
+"id": 111,
+"meta": 0
+},
+"lime_concrete": {
+"bedrock": "stained_clay",
+"id": 159,
+"meta": 5
+},
+"lime_shulker_box": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 5
+},
+"lime_terracotta": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 5
+},
+"lodestone": {
+"bedrock": "stone",
+"id": 1,
+"meta": 0
+},
+"magenta_concrete": {
+"bedrock": "stained_clay",
+"id": 159,
+"meta": 2
+},
+"magenta_shulker_box": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 2
+},
+"magenta_terracotta": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 2
+},
+"magma_block": {
+"bedrock": "netherrack",
+"id": 87,
+"meta": 0
+},
+"mangrove_leaves": {
+"bedrock": "leaves",
+"id": 18,
+"meta": 0
+},
+"mangrove_planks": {
+"bedrock": "wood_planks",
+"id": 5,
+"meta": 0
+},
+"melon": {
+"bedrock": "melon",
+"id": 103,
+"meta": 0
+},
+"moss_block": {
+"bedrock": "grass_block",
+"id": 2,
+"meta": 0
+},
+"moss_carpet": {
+"bedrock": "carpet",
+"id": 171,
+"meta": 0
+},
+"moving_piston": {
+"bedrock": "update_game_block",
+"id": 249,
+"meta": 0
+},
+"mud": {
+"bedrock": "dirt",
+"id": 3,
+"meta": 0
+},
+"mud_bricks": {
+"bedrock": "bricks",
+"id": 45,
+"meta": 0
+},
+"mushroom_stem": {
+"bedrock": "brown_mushroom",
+"id": 99,
+"meta": 0
+},
+"nether_portal": {
+"bedrock": "portal",
+"id": 90,
+"meta": 0
+},
+"note_block": {
+"bedrock": "note_block",
+"id": 25,
+"meta": 0
+},
+"oak_log": {
+"bedrock": "wood",
+"id": 17,
+"meta": 0
+},
+"oak_wood": {
+"bedrock": "wood",
+"id": 17,
+"meta": 0
+},
+"observer": {
+"bedrock": "update_game_block",
+"id": 249,
+"meta": 0
+},
+"orange_concrete": {
+"bedrock": "stained_clay",
+"id": 159,
+"meta": 1
+},
+"orange_shulker_box": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 1
+},
+"orange_terracotta": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 1
+},
+"oxidized_copper": {
+"bedrock": "wool",
+"id": 35,
+"meta": 8
+},
+"packed_mud": {
+"bedrock": "dirt",
+"id": 3,
+"meta": 0
+},
+"pale_moss": {
+"bedrock": "grass_block",
+"id": 2,
+"meta": 0
+},
+"pale_moss_block": {
+"bedrock": "grass_block",
+"id": 2,
+"meta": 0
+},
+"pink_concrete": {
+"bedrock": "stained_clay",
+"id": 159,
+"meta": 6
+},
+"pink_petals": {
+"bedrock": "tall_grass",
+"id": 31,
+"meta": 2
+},
+"pink_petals_block": {
+"bedrock": "tall_grass",
+"id": 31,
+"meta": 2
+},
+"pink_shulker_box": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 6
+},
+"pink_terracotta": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 6
+},
+"piston": {
+"bedrock": "update_game_block",
+"id": 249,
+"meta": 0
+},
+"piston_head": {
+"bedrock": "update_game_block",
+"id": 249,
+"meta": 0
+},
+"pointed_dripstone": {
+"bedrock": "stone_brick",
+"id": 98,
+"meta": 2
+},
+"polished_andesite": {
+"bedrock": "stone",
+"id": 1,
+"meta": 6
+},
+"polished_basalt": {
+"bedrock": "stone",
+"id": 1,
+"meta": 0
+},
+"polished_blackstone": {
+"bedrock": "stone",
+"id": 1,
+"meta": 0
+},
+"polished_blackstone_bricks": {
+"bedrock": "stone_brick",
+"id": 98,
+"meta": 0
+},
+"polished_deepslate": {
+"bedrock": "stone",
+"id": 1,
+"meta": 0
+},
+"polished_diorite": {
+"bedrock": "stone",
+"id": 1,
+"meta": 4
+},
+"polished_granite": {
+"bedrock": "stone",
+"id": 1,
+"meta": 2
+},
+"polished_nether_bricks": {
+"bedrock": "nether_brick",
+"id": 112,
+"meta": 0
+},
+"polished_tuff": {
+"bedrock": "stone",
+"id": 1,
+"meta": 0
+},
+"prismarine": {
+"bedrock": "lapis_lazuli_block",
+"id": 22,
+"meta": 0
+},
+"prismarine_bricks": {
+"bedrock": "lapis_lazuli_block",
+"id": 22,
+"meta": 0
+},
+"propagule": {
+"bedrock": "sapling",
+"id": 6,
+"meta": 0
+},
+"purple_concrete": {
+"bedrock": "stained_clay",
+"id": 159,
+"meta": 10
+},
+"purple_shulker_box": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 10
+},
+"purple_terracotta": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 10
+},
+"purpur_block": {
+"bedrock": "block_of_quartz",
+"id": 155,
+"meta": 0
+},
+"purpur_leaves": {
+"bedrock": "leaves",
+"id": 18,
+"meta": 0
+},
+"purpur_pillar": {
+"bedrock": "block_of_quartz",
+"id": 155,
+"meta": 2
+},
+"purpur_slab": {
+"bedrock": "stone_slab",
+"id": 44,
+"meta": 0
+},
+"purpur_stairs": {
+"bedrock": "stone_brick_stairs",
+"id": 109,
+"meta": 0
+},
+"purpur_wall": {
+"bedrock": "cobblestone_wall",
+"id": 139,
+"meta": 0
+},
+"red_concrete": {
+"bedrock": "stained_clay",
+"id": 159,
+"meta": 14
+},
+"red_nether_bricks": {
+"bedrock": "nether_brick",
+"id": 112,
+"meta": 0
+},
+"red_shulker_box": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 14
+},
+"red_terracotta": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 14
+},
+"reinforced_deepslate": {
+"bedrock": "stone",
+"id": 1,
+"meta": 0
+},
+"repeater": {
+"bedrock": "redstone_repeater",
+"id": 94,
+"meta": 0
+},
+"repeating_command_block": {
+"bedrock": "update_game_block",
+"id": 249,
+"meta": 0
+},
+"resin_block": {
+"bedrock": "wool",
+"id": 35,
+"meta": 12
+},
+"resin_bricks": {
+"bedrock": "bricks",
+"id": 45,
+"meta": 0
+},
+"respawn_anchor": {
+"bedrock": "obsidian",
+"id": 49,
+"meta": 0
+},
+"scaffolding": {
+"bedrock": "fence",
+"id": 85,
+"meta": 0
+},
+"sculk": {
+"bedrock": "wool",
+"id": 35,
+"meta": 7
+},
+"sculk_catalyst": {
+"bedrock": "wool",
+"id": 35,
+"meta": 7
+},
+"sculk_sensor": {
+"bedrock": "wool",
+"id": 35,
+"meta": 7
+},
+"sculk_shrieker": {
+"bedrock": "wool",
+"id": 35,
+"meta": 7
+},
+"sculk_vein": {
+"bedrock": "wool",
+"id": 35,
+"meta": 7
+},
+"sea_lantern": {
+"bedrock": "glowstone",
+"id": 89,
+"meta": 0
+},
+"sea_pickle": {
+"bedrock": "tall_grass",
+"id": 31,
+"meta": 1
+},
+"short_dry_grass": {
+"bedrock": "tall_grass",
+"id": 31,
+"meta": 1
+},
+"shulker_box": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 8
+},
+"slime_block": {
+"bedrock": "wool",
+"id": 35,
+"meta": 0
+},
+"small_dripleaf": {
+"bedrock": "leaves",
+"id": 18,
+"meta": 0
+},
+"smooth_basalt": {
+"bedrock": "stone",
+"id": 1,
+"meta": 0
+},
+"smooth_red_sandstone": {
+"bedrock": "sandstone",
+"id": 24,
+"meta": 2
+},
+"smooth_sandstone": {
+"bedrock": "sandstone",
+"id": 24,
+"meta": 2
+},
+"smooth_stone": {
+"bedrock": "stone",
+"id": 1,
+"meta": 0
+},
+"spore_blossom": {
+"bedrock": "flower",
+"id": 38,
+"meta": 4
+},
+"spruce_log": {
+"bedrock": "wood",
+"id": 17,
+"meta": 1
+},
+"spruce_wood": {
+"bedrock": "wood",
+"id": 17,
+"meta": 1
+},
+"sticky_piston": {
+"bedrock": "update_game_block",
+"id": 249,
+"meta": 0
+},
+"stripped_acacia_log": {
+"bedrock": "acacia_wood",
+"id": 162,
+"meta": 0
+},
+"stripped_acacia_wood": {
+"bedrock": "acacia_wood",
+"id": 162,
+"meta": 0
+},
+"stripped_birch_log": {
+"bedrock": "wood",
+"id": 17,
+"meta": 2
+},
+"stripped_birch_wood": {
+"bedrock": "wood",
+"id": 17,
+"meta": 2
+},
+"stripped_dark_oak_log": {
+"bedrock": "acacia_wood",
+"id": 162,
+"meta": 1
+},
+"stripped_dark_oak_wood": {
+"bedrock": "acacia_wood",
+"id": 162,
+"meta": 1
+},
+"stripped_jungle_log": {
+"bedrock": "wood",
+"id": 17,
+"meta": 3
+},
+"stripped_jungle_wood": {
+"bedrock": "wood",
+"id": 17,
+"meta": 3
+},
+"stripped_oak_log": {
+"bedrock": "wood",
+"id": 17,
+"meta": 0
+},
+"stripped_oak_wood": {
+"bedrock": "wood",
+"id": 17,
+"meta": 0
+},
+"stripped_spruce_log": {
+"bedrock": "wood",
+"id": 17,
+"meta": 1
+},
+"stripped_spruce_wood": {
+"bedrock": "wood",
+"id": 17,
+"meta": 1
+},
+"structure_block": {
+"bedrock": "update_game_block",
+"id": 249,
+"meta": 0
+},
+"structure_void": {
+"bedrock": "update_game_block",
+"id": 249,
+"meta": 0
+},
+"sugar_cane": {
+"bedrock": "sugar_cane",
+"id": 83,
+"meta": 0
+},
+"suspicious_gravel": {
+"bedrock": "gravel",
+"id": 13,
+"meta": 0
+},
+"suspicious_sand": {
+"bedrock": "sand",
+"id": 12,
+"meta": 0
+},
+"tall_dry_grass": {
+"bedrock": "tall_grass",
+"id": 31,
+"meta": 1
+},
+"terracotta": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 0
+},
+"tuff": {
+"bedrock": "stone",
+"id": 1,
+"meta": 0
+},
+"turtle_egg": {
+"bedrock": "sand",
+"id": 12,
+"meta": 0
+},
+"waxed_copper_grate": {
+"bedrock": "iron_bars",
+"id": 101,
+"meta": 0
+},
+"white_concrete": {
+"bedrock": "stained_clay",
+"id": 159,
+"meta": 0
+},
+"white_shulker_box": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 8
+},
+"white_terracotta": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 0
+},
+"wildflowers": {
+"bedrock": "tall_grass",
+"id": 31,
+"meta": 1
+},
+"yellow_concrete": {
+"bedrock": "stained_clay",
+"id": 159,
+"meta": 4
+},
+"yellow_shulker_box": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 4
+},
+"yellow_terracotta": {
+"bedrock": "hardened_clay",
+"id": 172,
+"meta": 4
+}
+}
