@@ -9,7 +9,20 @@ import java.io.IOException;
  */
 public final class Main {
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
+        // 用法：
+        //   java -cp bridge.jar net.bridge.Main serve [javaHost] [javaPort] [bedrockPort]
+        //   java -cp bridge.jar net.bridge.Main [javaHost] [javaPort] [username]   (Java 协议栈自测)
+        if (args.length > 0 && args[0].equalsIgnoreCase("serve")) {
+            String javaHost = args.length > 1 ? args[1] : "127.0.0.1";
+            int javaPort = args.length > 2 ? Integer.parseInt(args[2]) : 25565;
+            int bedrockPort = args.length > 3 ? Integer.parseInt(args[3]) : 19132;
+            JavaPacketIds.verify();
+            BridgeServer server = new BridgeServer(javaHost, javaPort, bedrockPort);
+            server.start();
+            Runtime.getRuntime().addShutdownHook(new Thread(server::shutdown));
+            new java.util.concurrent.CountDownLatch(1).await();
+        }
         String host = args.length > 0 ? args[0] : "127.0.0.1";
         int port = args.length > 1 ? Integer.parseInt(args[1]) : 25565;
         String user = args.length > 2 ? args[2] : "BridgeTest";

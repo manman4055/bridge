@@ -71,6 +71,28 @@ public final class JavaGameClient {
         void onDisconnect(String reason);
 
         void onUnknown(int packetId, PacketBuffer buf);
+
+        // ---- 互通桥需要的增量事件（默认空实现，保持旧 Handler 兼容） ----
+
+        default void onBlockChange(int x, int y, int z, int stateId) {}
+
+        default void onMultiBlockChange(List<int[]> entries) {}
+
+        default void onUnloadChunk(int x, int z) {}
+
+        default void onHealth(float health, int food) {}
+
+        default void onAnimation(int entityId, int animation) {}
+
+        default void onEntityTeleport(int entityId, double x, double y, double z,
+                                      float yaw, float pitch, boolean onGround) {}
+
+        default void onEntityMoveLook(int entityId, double dx, double dy, double dz,
+                                      float yaw, float pitch, boolean onGround) {}
+
+        default void onEntityDestroy(int[] ids) {}
+
+        default void onEntityVelocity(int entityId, double vx, double vy, double vz) {}
     }
 
     /** 调试开关：打印关键包的原始字节。 */
@@ -369,6 +391,105 @@ public final class JavaGameClient {
                 handler.onDisconnect(pkt.readString(0));
                 break;
             }
+            case 0x0B: { // BlockChange (1.14.4: blockPos, blockState)
+                long pos = pkt.readBlockPos();
+                int state = pkt.readVarInt();
+                handler.onBlockChange(PacketBuffer.posX(pos), PacketBuffer.posY(pos),
+                        PacketBuffer.posZ(pos), state);
+                break;
+            }
+            case 0x0F: { // MultiBlockChange: count, count*BlockPos, count*VarInt(state)
+                int count = pkt.readVarInt();
+                long[] positions = new long[count];
+                for (int i = 0; i < count; i++) positions[i] = pkt.readBlockPos();
+                List<int[]> entries = new ArrayList<>(count);
+                for (int i = 0; i < count; i++) {
+                    int state = pkt.readVarInt();
+                    entries.add(new int[]{PacketBuffer.posX(positions[i]),
+                            PacketBuffer.posY(positions[i]), PacketBuffer.posZ(positions[i]), state});
+                }
+                handler.onMultiBlockChange(entries);
+                break;
+            }
+            case 0x1D: { // UnloadChunk
+                int cx = pkt.readInt();
+                int cz = pkt.readInt();
+                handler.onUnloadChunk(cx, cz);
+                break;
+            }
+            case 0x48: { // UpdateHealth
+                float health = pkt.readFloat();
+                int food = pkt.readVarInt();
+                pkt.readFloat(); // saturation
+                handler.onHealth(health, food);
+                break;
+            }
+            case 0x06: { // Animation
+                int eid = pkt.readVarInt();
+                int anim = pkt.readUnsignedByte();
+                handler.onAnimation(eid, anim);
+                break;
+            }
+            case 0x56: { // EntityTeleport
+                int eid = pkt.readVarInt();
+                double nx = pkt.readDouble();
+                double ny = pkt.readDouble();
+                double nz = pkt.readDouble();
+                float nyaw = pkt.readByte() * 360f / 256f;
+                float npitch = pkt.readByte() * 360f / 256f;
+                boolean onGround = pkt.readBoolean();
+                Entity e = entities.get(eid);
+                if (e != null) {
+                    e.x = nx; e.y = ny; e.z = nz; e.yaw = nyaw; e.pitch = npitch; e.onGround = onGround;
+                }
+                handler.onEntityTeleport(eid, nx, ny, nz, nyaw, npitch, onGround);
+                break;
+            }
+            case 0x29: { // EntityMoveLook
+                int eid = pkt.readVarInt();
+                double dx = pkt.readShort() / 4096.0;
+                double dy = pkt.readShort() / 4096.0;
+                double dz = pkt.readShort() / 4096.0;
+                float nyaw = pkt.readByte() * 360f / 256f;
+                float npitch = pkt.readByte() * 360f / 256f;
+                boolean onGround = pkt.readBoolean();
+                Entity e = entities.get(eid);
+                if (e != null) {
+                    e.x += dx; e.y += dy; e.z += dz; e.yaw = nyaw; e.pitch = npitch; e.onGround = onGround;
+                }
+                handler.onEntityMoveLook(eid, dx, dy, dz, nyaw, npitch, onGround);
+                break;
+            }
+            case 0x2A: { // EntityLook
+                int eid = pkt.readVarInt();
+                float nyaw = pkt.readByte() * 360f / 256f;
+                float npitch = pkt.readByte() * 360f / 256f;
+                boolean onGround = pkt.readBoolean();
+                Entity e = entities.get(eid);
+                if (e != null) {
+                    e.yaw = nyaw; e.pitch = npitch; e.onGround = onGround;
+                }
+                handler.onEntityMoveLook(eid, 0, 0, 0, nyaw, npitch, onGround);
+                break;
+            }
+            case 0x37: { // EntityDestroy
+                int count = pkt.readVarInt();
+                int[] ids = new int[count];
+                for (int i = 0; i < count; i++) {
+                    ids[i] = pkt.readVarInt();
+                    entities.remove(ids[i]);
+                }
+                handler.onEntityDestroy(ids);
+                break;
+            }
+            case 0x45: { // EntityVelocity
+                int eid = pkt.readVarInt();
+                double vx = pkt.readShort() / 8000.0;
+                double vy = pkt.readShort() / 8000.0;
+                double vz = pkt.readShort() / 8000.0;
+                handler.onEntityVelocity(eid, vx, vy, vz);
+                break;
+            }
             default:
                 if (debug) {
                     System.out.println("[raw 0x" + Integer.toHexString(id) + "] " + pkt.hex(20));
@@ -401,6 +522,62 @@ public final class JavaGameClient {
         PacketBuffer g = new PacketBuffer(new byte[1]);
         g.writeByte(onGround ? 0 : 1);
         conn.writePacket(0x14, g.writtenBytes());
+    }
+
+    // ------------------------------------------------------------------
+    // 上行：Bedrock 客户端操作 → Java 1.14.4 服务端
+    // ------------------------------------------------------------------
+
+    /** 发送聊天消息 */
+    public void sendChat(String message) throws IOException {
+        PacketBuffer out = new PacketBuffer(new byte[Math.max(64, message.length() * 3 + 8)]);
+        out.writeString(message);
+        conn.writePacket(JavaProtocol114.SERVERBOUND_Chat, out.writtenBytes());
+    }
+
+    /** 挖掘：status 0=start, 1=cancel, 2=finish */
+    public void sendBlockDig(int status, int x, int y, int z, int face) throws IOException {
+        PacketBuffer out = new PacketBuffer(new byte[24]);
+        out.writeVarInt(status);
+        out.writeBlockPos(PacketBuffer.blockPos(x, y, z));
+        out.writeByte(face);
+        conn.writePacket(JavaProtocol114.SERVERBOUND_BlockDig, out.writtenBytes());
+    }
+
+    /** 放置方块：hand 0=main, 1=offhand */
+    public void sendBlockPlace(int x, int y, int z, int face, int hand) throws IOException {
+        PacketBuffer out = new PacketBuffer(new byte[24]);
+        out.writeBlockPos(PacketBuffer.blockPos(x, y, z));
+        out.writeVarInt(face);
+        out.writeVarInt(hand);
+        out.writeByte(0); // cursorX
+        out.writeByte(0); // cursorY
+        out.writeByte(0); // cursorZ
+        conn.writePacket(JavaProtocol114.SERVERBOUND_BlockPlace, out.writtenBytes());
+    }
+
+    /** 攻击 / 交互实体：type 0=interact, 1=attack, 2=interactAt */
+    public void sendUseEntity(int entityId, int type) throws IOException {
+        PacketBuffer out = new PacketBuffer(new byte[24]);
+        out.writeVarInt(entityId);
+        out.writeVarInt(type);
+        conn.writePacket(JavaProtocol114.SERVERBOUND_UseEntity, out.writtenBytes());
+    }
+
+    /** 挥手（1.14.4 ArmAnimation） */
+    public void sendArmAnimation(int hand) throws IOException {
+        PacketBuffer out = new PacketBuffer(new byte[8]);
+        out.writeVarInt(hand);
+        conn.writePacket(JavaProtocol114.SERVERBOUND_ArmAnimation, out.writtenBytes());
+    }
+
+    /** 实体动作：1=sneak, 2=unsneak, 3=leaveBed, 4=sprint, 5=stopSprint, ... */
+    public void sendEntityAction(int action) throws IOException {
+        PacketBuffer out = new PacketBuffer(new byte[16]);
+        out.writeVarInt(entityId < 0 ? 0 : entityId);
+        out.writeVarInt(action);
+        out.writeVarInt(0);
+        conn.writePacket(JavaProtocol114.SERVERBOUND_EntityAction, out.writtenBytes());
     }
 
     public List<Entity> entityList() {

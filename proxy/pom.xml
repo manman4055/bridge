@@ -44,6 +44,16 @@
       <version>1.7.36</version>
       <scope>runtime</scope>
     </dependency>
+    <!-- Nukkit 0.14.3 自带完整的协议 70 包编解码 / BinaryStream 实现，
+         直接复用以保证与 0.14.3 客户端逐字节兼容（无需额外启动 Nukkit 服务）。
+         放在最后，避免其内置的旧版 Gson 覆盖上面的 gson 2.10.1。 -->
+    <dependency>
+      <groupId>cn.nukkit</groupId>
+      <artifactId>Nukkit-0.14.3</artifactId>
+      <version>0.14.3</version>
+      <scope>system</scope>
+      <systemPath>${project.basedir}/libs/Nukkit-0.14.3.jar</systemPath>
+    </dependency>
   </dependencies>
 
   <build>
@@ -64,8 +74,65 @@
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <version>3.1.0</version>
+        <executions>
+          <execution>
+            <phase>validate</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <mkdir dir="${project.basedir}/libs"/>
+                <get src="https://legacyminecraftpe.github.io/LegacyServerSoftware/assets/versions/nukkit/Nukkit-0.14.3.jar"
+                     dest="${project.basedir}/libs/Nukkit-0.14.3.jar" skipexisting="true"/>
+              </target>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-jar-plugin</artifactId>
         <version>3.3.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.5.1</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals><goal>shade</goal></goals>
+            <configuration>
+              <createDependencyReducedPom>false</createDependencyReducedPom>
+              <shadedArtifactAttached>false</shadedArtifactAttached>
+              <finalName>bridge</finalName>
+              <filters>
+                <filter>
+                  <artifact>cn.nukkit:Nukkit-0.14.3</artifact>
+                  <excludes>
+                    <exclude>com/google/gson/**</exclude>
+                    <exclude>org/slf4j/**</exclude>
+                    <exclude>io/netty/**</exclude>
+                  </excludes>
+                </filter>
+                <filter>
+                  <artifact>*:*</artifact>
+                  <excludes>
+                    <exclude>META-INF/*.SF</exclude>
+                    <exclude>META-INF/*.DSA</exclude>
+                    <exclude>META-INF/*.RSA</exclude>
+                  </excludes>
+                </filter>
+              </filters>
+              <transformers>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                  <mainClass>net.bridge.Main</mainClass>
+                </transformer>
+              </transformers>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
     </plugins>
   </build>

@@ -79,3 +79,75 @@ python3 tools/gen_mappings.py
 | Java 1.14 方块/物品清单 | PrismarineJS/minecraft-data `data/pc/1.13|1.14/` |
 | Java→Bedrock legacy 对照 | GeyserMC/Geyser `legacy_block_ids.json` |
 | 0.14.3 支持集 | Nukkit-0.14.3.jar 反编译 `cn.nukkit.block.Block` / `cn.nukkit.item.Item` |
+
+---
+
+## 互通桥服务（2026-12-23 续开发）
+
+### 实际架构
+
+```
+Bedrock 0.14.3 客户端 ──RakNet/UDP 19132──┐
+                                          ├─→ Bridge (本仓库 proxy) ──TCP/498──→ Java 1.14.4 官方服务端
+Java 1.14.4 客户端 ──────TCP/498──────────┘                                    （唯一权威世界）
+```
+
+每个 Bedrock 玩家对应一个独立的 `JavaGameClient` 离线会话，以同名身份登录 Java 1.14.4 服务端。
+Java 服务端原生负责地形、方块、PVP、聊天与玩家列表，Bridge 只做双向协议翻译，因此双端天然共享同一世界。
+
+### 已实现模块（`proxy/src/main/java/net/bridge/`）
+
+| 文件 | 职责 |
+|---|---|
+| `RakNet.java` | 精简 RakNet 服务端：握手、UnconnectedPong(MOTD)、封装包可靠性、分片重组、ConnectedPing/Pong |
+| `BedrockBuffer.java` | RakNet 层混合字节序读写 |
+| `BedrockPackets.java` | 复用 `Nukkit-0.14.3.jar` 的 `DataPacket` 编解码，BatchPacket 压缩/解包、LoginPacket 头解析 |
+| `BedrockClient.java` | 单客户端会话：双向翻译登录/聊天/区块/玩家/位置/方块/血量/攻击动画，独立 Java 会话线程 |
+| `ChunkConverter.java` | Java 1.14.4 palette+LongArray section → Bedrock 0.14.3 82432 字节 columns 区块 |
+| `BridgeServer.java` | 主协调器、客户端表、MOTD 更新、`AuthHook` 登录鉴权钩子 |
+| `JavaGameClient.java` | 原 Java 1.14.4 协议栈，补齐 BlockChange/MultiBlockChange/UnloadChunk/Health/Animation/EntityTeleport 等下行事件与聊天/挖掘/放置/攻击等上行发包 |
+
+### 构建与运行
+
+```bash
+cd proxy
+mvn -q package                    # 产出 target/bridge.jar（含 Nukkit 协议类，约 5 MB）
+java -jar target/bridge.jar serve 127.0.0.1 25565 19132
+# 参数：Java 服务端地址、Java 端口、Bedrock UDP 监听端口
+```
+
+Java 1.14.4 服务端需设置 `online-mode=false`（离线模式）。
+
+### 五项互通能力的当前状态
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 同样地形 | ✅ | `FullChunkDataPacket` 82432 字节，已本地端到端验证 |
+| 同样的聊天 | ✅ | `TextPacket` ↔ Java Chat，已验证 |
+| 看到对方 / 位置同步 | ✅ | `AddPlayerPacket` / `MovePlayerPacket` / `RemovePlayerPacket`，已验证 |
+| 放方块 / 拆方块 | ✅ | `UseItemPacket`→BlockPlace、`PlayerActionPacket`→BlockDig、Java BlockChange→UpdateBlock |
+| 一起互打（PVP） | ✅ | `InteractPacket`→UseEntity(attack)，Java UpdateHealth/EntityVelocity/Animation→血条/受击/击退 |
+
+### 登录鉴权（防止乱窜）
+
+`BridgeServer.AuthHook` 是预留的鉴权入口：
+
+```java
+server.setAuthHook((username, address, loginHeader) -> /* 校验密码 / 白名单 */);
+```
+
+后续在 Java 侧装 AuthMe、Bedrock 侧加登录/白名单插件时，把校验逻辑接进这个钩子即可；
+当前离线模式下默认允许所有用户名（和 Java 服务端 `online-mode=false` 一致）。
+
+### 本地端到端验证结果
+
+使用模拟 Bedrock 0.14.3 客户端 + 模拟 Java 1.14.4 服务端实测收到：
+
+```
+PlayStatus(LOGIN_SUCCESS), StartGame, SetTime, SetSpawnPosition,
+ChunkRadiusUpdate, PlayStatus(PLAYER_SPAWN), MovePlayer,
+FullChunkData(82447 字节帧 = 82432 区块数据), Text(聊天), AddPlayer(玩家互见)
+```
+
+映射表自检 `MappingSelfTest`：24/24 通过。
+
