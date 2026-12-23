@@ -121,7 +121,9 @@ public final class JavaBridge extends JavaPlugin implements Listener {
             }
             for (String line : Files.readAllLines(cfg.toPath(), StandardCharsets.UTF_8)) {
                 line = line.trim();
-                if (line.isEmpty() || line.startsWith("#")) continue;
+                int hash = line.indexOf('#');
+                if (hash >= 0) line = line.substring(0, hash).trim();
+                if (line.isEmpty()) continue;
                 int i = line.indexOf(':');
                 if (i < 0) continue;
                 String k = line.substring(0, i).trim();
