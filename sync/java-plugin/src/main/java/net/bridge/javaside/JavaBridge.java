@@ -238,7 +238,15 @@ public final class JavaBridge extends JavaPlugin implements Listener {
 
     // ====================== 对端消息 → 本端 ======================
 
+    // 同步链路消息在网络线程到达；Bukkit 世界/实体 API 只允许主线程访问
+    // （否则 Paper 抛 IllegalStateException: Asynchronous block remove / entity add）。
+    // 因此这里只做转发，真正的处理统一调度到主线程。
     private void onSyncMessage(JsonObject m) {
+        // m 由读线程逐条新建、不会被复用，直接转发引用安全
+        Bukkit.getScheduler().runTask(this, () -> handleSyncMessage(m));
+    }
+
+    private void handleSyncMessage(JsonObject m) {
         String t = SyncMessage.t(m);
         switch (t) {
             case "HELLO": {
