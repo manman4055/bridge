@@ -10,3 +10,4 @@ server/eula.txt
 server/server.properties
 tools/__pycache__/
 tools/client-1.14.4-mappings.txt
+sync/libs/*.jar

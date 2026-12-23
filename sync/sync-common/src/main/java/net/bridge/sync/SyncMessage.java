@@ -1,0 +1,157 @@
+package net.bridge.sync;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+/** 服务端 ↔ 服务端 同步消息（UTF-8 JSON 行协议） */
+public final class SyncMessage {
+
+    public static final int VERSION = 1;
+
+    private SyncMessage() {}
+
+    public static JsonObject parse(String line) {
+        try {
+            return new JsonParser().parse(line).getAsJsonObject();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public static String t(JsonObject o) {
+        return o.has("t") ? o.get("t").getAsString() : "";
+    }
+
+    public static JsonObject hello(String side) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "HELLO");
+        o.addProperty("side", side);
+        o.addProperty("version", VERSION);
+        return o;
+    }
+
+    public static JsonObject ping() {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "PING");
+        return o;
+    }
+
+    public static JsonObject pong() {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "PONG");
+        return o;
+    }
+
+    public static JsonObject playerJoin(String id, String name, double x, double y, double z,
+                                        float yaw, float pitch, float health) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "PLAYER_JOIN");
+        o.addProperty("id", id);
+        o.addProperty("name", name);
+        addPos(o, x, y, z, yaw, pitch);
+        o.addProperty("health", health);
+        return o;
+    }
+
+    public static JsonObject playerQuit(String id) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "PLAYER_QUIT");
+        o.addProperty("id", id);
+        return o;
+    }
+
+    public static JsonObject playerMove(String id, double x, double y, double z, float yaw, float pitch) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "PLAYER_MOVE");
+        o.addProperty("id", id);
+        addPos(o, x, y, z, yaw, pitch);
+        return o;
+    }
+
+    public static JsonObject chat(String name, String message) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "CHAT");
+        o.addProperty("name", name);
+        o.addProperty("msg", message);
+        return o;
+    }
+
+    /** type 为 Java 实体类型名（如 minecraft:zombie）；key 全局唯一，形如 java:123 */
+    public static JsonObject entitySpawn(String key, String type, double x, double y, double z,
+                                         float yaw, float pitch, float health, String customName) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "ENTITY_SPAWN");
+        o.addProperty("key", key);
+        o.addProperty("type", type);
+        addPos(o, x, y, z, yaw, pitch);
+        o.addProperty("health", health);
+        if (customName != null) o.addProperty("name", customName);
+        return o;
+    }
+
+    public static JsonObject entityMove(String key, double x, double y, double z, float yaw, float pitch) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "ENTITY_MOVE");
+        o.addProperty("key", key);
+        addPos(o, x, y, z, yaw, pitch);
+        return o;
+    }
+
+    public static JsonObject entityDespawn(String key) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "ENTITY_DESPAWN");
+        o.addProperty("key", key);
+        return o;
+    }
+
+    /** state 为 Java 1.14 blockStateId，双方通过 IdMapper 互转 */
+    public static JsonObject blockChange(int x, int y, int z, int state, String source) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "BLOCK_CHANGE");
+        o.addProperty("x", x);
+        o.addProperty("y", y);
+        o.addProperty("z", z);
+        o.addProperty("state", state);
+        o.addProperty("source", source);
+        return o;
+    }
+
+    public static JsonObject damage(String targetKey, String byKey, float amount) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "DAMAGE");
+        o.addProperty("target", targetKey);
+        o.addProperty("by", byKey);
+        o.addProperty("amount", amount);
+        return o;
+    }
+
+    /** 单区块全量方块数据：base64(zlib(16*256*16 个 short 小端 blockStateId)) */
+    public static JsonObject chunk(int cx, int cz, String dataB64) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "CHUNK");
+        o.addProperty("cx", cx);
+        o.addProperty("cz", cz);
+        o.addProperty("data", dataB64);
+        return o;
+    }
+
+    public static JsonObject syncRequest(int radius) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "SYNC_REQUEST");
+        o.addProperty("radius", radius);
+        return o;
+    }
+
+    private static void addPos(JsonObject o, double x, double y, double z, float yaw, float pitch) {
+        o.addProperty("x", x);
+        o.addProperty("y", y);
+        o.addProperty("z", z);
+        o.addProperty("yaw", yaw);
+        o.addProperty("pitch", pitch);
+    }
+
+    public static double d(JsonObject o, String k) { return o.has(k) ? o.get(k).getAsDouble() : 0; }
+    public static float f(JsonObject o, String k) { return o.has(k) ? o.get(k).getAsFloat() : 0; }
+    public static int i(JsonObject o, String k) { return o.has(k) ? o.get(k).getAsInt() : 0; }
+    public static String s(JsonObject o, String k) { return o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsString() : ""; }
+}

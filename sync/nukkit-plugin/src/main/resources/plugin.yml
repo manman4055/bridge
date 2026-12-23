@@ -1,0 +1,6 @@
+name: BridgeSync
+main: net.bridge.nukkit.NukkitBridge
+version: 1.0.0
+api: ["1.0.0"]
+author: manman4055
+description: Nukkit 0.14.3 <-> Paper 1.14.4 server-to-server sync

@@ -1,0 +1,6 @@
+name: BridgeSync
+main: net.bridge.javaside.JavaBridge
+version: 1.0.0
+api-version: 1.14
+author: manman4055
+description: Paper 1.14.4 <-> Nukkit 0.14.3 server-to-server sync

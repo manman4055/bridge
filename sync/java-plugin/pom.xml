@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>net.bridge</groupId>
+    <artifactId>bridge-sync-parent</artifactId>
+    <version>1.0.0</version>
+  </parent>
+  <artifactId>bridgesync-java</artifactId>
+  <name>BridgeSync for Paper 1.14.4</name>
+
+  <dependencies>
+    <dependency>
+      <groupId>net.bridge</groupId>
+      <artifactId>bridge-sync-common</artifactId>
+      <version>1.0.0</version>
+    </dependency>
+    <dependency>
+      <groupId>io.papermc</groupId>
+      <artifactId>paper-1.14.4</artifactId>
+      <version>1.14.4</version>
+      <scope>system</scope>
+      <systemPath>${project.basedir}/../libs/paper-1.14.4.jar</systemPath>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <finalName>BridgeSync-Java</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals><goal>shade</goal></goals>
+            <configuration>
+              <createDependencyReducedPom>false</createDependencyReducedPom>
+              <artifactSet>
+                <includes>
+                  <include>net.bridge:bridge-sync-common</include>
+                </includes>
+              </artifactSet>
+              <filters>
+                <filter>
+                  <artifact>*:*</artifact>
+                  <excludes><exclude>META-INF/*.SF</exclude><exclude>META-INF/*.DSA</exclude><exclude>META-INF/*.RSA</exclude></excludes>
+                </filter>
+              </filters>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

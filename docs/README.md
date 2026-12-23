@@ -151,3 +151,71 @@ FullChunkData(82447 字节帧 = 82432 区块数据), Text(聊天), AddPlayer(玩
 
 映射表自检 `MappingSelfTest`：24/24 通过。
 
+
+---
+
+## 方案二：服务端对服务端直连同步（BridgeSync，当前主推）
+
+两个**真实服务端**各自运行，中间由插件建立同步通道，玩家各连各的原生服务端：
+
+```
+手机 MCPE 0.14.3 ──RakNet──▶ Nukkit 0.14.3 [BridgeSync-Nukkit 插件]
+                                                  │ TCP :25566 (JSON 行协议)
+PC Java 1.14.4  ──TCP 25565──▶ Paper 1.14.4 [BridgeSync-Java 插件]
+```
+
+- **世界权威**：Java 侧（`world-authority: java`），地形/实体以 Paper 为准
+- **玩家互见**：双端玩家以"虚拟实体"互相出现（AddPlayer ↔ SpawnPlayer）
+- **聊天互通**：`PlayerChatEvent` ↔ `PlayerChatEvent`，带 `[Bedrock]` / `[Java]` 前缀
+- **生物实体同步**：Java 世界的实体（动物/怪物）按 `entityType` 映射广播到 Bedrock 端
+- **方块同步**：`BlockBreak/BlockPlace` ↔ Nukkit `setBlock`（用 `blocks.json` + `fallback.json` 降级映射）
+- **旧存档兼容**：Nukkit 侧继续用现有 LevelDB 存档，无需迁移！
+
+### 端到端验证结果（双真实服务端 + 双真实协议客户端，tools/e2e_sync_test.py）
+
+```
+[Java 看到 Bedrock 玩家] PASS
+[Java 收到 Bedrock 聊天] PASS
+[Bedrock 看到 Java 玩家] PASS
+[Bedrock 收到 Java 聊天] PASS
+```
+
+双向聊天实测内容：
+- Java 侧收到 `[Bedrock] BedrockTester: Hello from Bedrock 0.14.3`
+- Bedrock 侧收到 `[Java] JavaTester 加入了游戏`
+- Bedrock 侧同步收到 Java 世界的 80+ 个生物实体（AddEntity）
+
+### Nukkit 0.14.3 (协议 70) 关键协议发现 ⚠️
+
+调试过程中逆向确认的硬知识，写客户端/桥接必读：
+
+| 发现 | 说明 |
+|---|---|
+| 游戏包封装格式 | 客户端→服务端必须 `[0x8e][pid][data]`；服务端→客户端是 `[pid][data]`。0x8e 是 RakNet 层包装字节，`RakNetInterface.getPacket` 读 `buffer[1]` 当 pid、从 offset=2 解码；且 `handleEncapsulatedPacketRoute` 要求 `buffer[0] >= 128` 才当游戏包，否则按 RakNet 控制包处理（0x00 会被当成 ConnectedPing 回 pong） |
+| messageIndex 语义 | 按**可靠数据报**递增（每个分片独立 +1），不是按逻辑消息！`Session.handleEncapsulatedPacket` 要求 `messageIndex == lastReliableIndex + 1`（初始 -1），否则进等待队列永不处理 |
+| bitlen 字段 | `EncapsulatedPacket` 的 bit 长度**只计 payload**，不含封装头 |
+| 一报多包 | 一个 RakNet 数据报可含多个封装包，必须循环解析 |
+| 分片 | `splitCount/splitIndex` 必须 < 128；并发分片组 ≤ 4 |
+| MTU 上限 | `min(请求值, 1464)`，构造于 OPEN_CONNECTION_REQUEST_2 |
+| 皮肤 | LoginPacket 皮肤必须 8192（SINGLE_SKIN_SIZE）或 16384 字节，否则 `Invalid skin` 异常 + `blockAddress` |
+| 大端序 | 0.14 上层协议全大端；RakNet 层 triad/序号小端 |
+| RakNet 地址字段 | `putAddress` 格式：`0x04 + 255-每字节IP + port(大端)`（IP 按字节取反） |
+| 登录超时 | `Player.loggedIn` 10 秒未置位即踢出（"Login timeout"） |
+| Java 1.14.4 压缩 | SetCompression 后 `[len][dataLength][pid][body]`——dataLength 在 pid **之前**；dataLength≠0 且 <阈值会被 Paper 踢出（"Badly compressed packet"） |
+
+### 部署（GitHub Actions）
+
+构建产物：`sync/nukkit-plugin/target/BridgeSync-Nukkit.jar`、`sync/java-plugin/target/BridgeSync-Java.jar`
+
+配置文件 `plugins/BridgeSync/config.yml`：
+```yaml
+# Nukkit 侧
+mode: client
+host: 127.0.0.1
+port: 25566
+world-authority: java
+# Paper 侧
+mode: server
+```
+
+`mc-server.yml` 需要的改动：同时启动两个服务端 + 一个 Java 8 JDK；Paper 用 JRE8 即可运行（1.14.4 支持 8~17）。

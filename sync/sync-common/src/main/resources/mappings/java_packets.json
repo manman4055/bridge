@@ -1,0 +1,4157 @@
+{
+ "protocol": 498,
+ "mcVersion": "1.14.4",
+ "note": "包 ID 来自官方 1.14.4 服务端 jar 的 ConnectionProtocol 注册顺序（权威）；协议号 498 来自 DetectedVersion.protocolVersion",
+ "packets": {
+  "net.minecraft.network.protocol.handshake.ClientIntentionPacket": {
+   "id": 0,
+   "state": "HANDSHAKING",
+   "flow": "SERVERBOUND",
+   "obf": "pn",
+   "write": [
+    "writeVarInt(I)",
+    "writeUtf(Ljava/lang/String;)",
+    "writeShort(I)",
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "protocolVersion"
+    },
+    {
+     "type": "java.lang.String",
+     "name": "hostName"
+    },
+    {
+     "type": "int",
+     "name": "port"
+    },
+    {
+     "type": "net.minecraft.network.ConnectionProtocol",
+     "name": "intention"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundAddEntityPacket": {
+   "id": 0,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "kg",
+   "write": [
+    "writeVarInt(I)",
+    "writeUUID(Ljava/util/UUID;)",
+    "writeVarInt(I)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeInt(I)",
+    "writeShort(I)",
+    "writeShort(I)",
+    "writeShort(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "id"
+    },
+    {
+     "type": "java.util.UUID",
+     "name": "uuid"
+    },
+    {
+     "type": "double",
+     "name": "x"
+    },
+    {
+     "type": "double",
+     "name": "y"
+    },
+    {
+     "type": "double",
+     "name": "z"
+    },
+    {
+     "type": "int",
+     "name": "xa"
+    },
+    {
+     "type": "int",
+     "name": "ya"
+    },
+    {
+     "type": "int",
+     "name": "za"
+    },
+    {
+     "type": "int",
+     "name": "xRot"
+    },
+    {
+     "type": "int",
+     "name": "yRot"
+    },
+    {
+     "type": "net.minecraft.world.entity.EntityType",
+     "name": "type"
+    },
+    {
+     "type": "int",
+     "name": "data"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundAddExperienceOrbPacket": {
+   "id": 1,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "kh",
+   "write": [
+    "writeVarInt(I)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeShort(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "id"
+    },
+    {
+     "type": "double",
+     "name": "x"
+    },
+    {
+     "type": "double",
+     "name": "y"
+    },
+    {
+     "type": "double",
+     "name": "z"
+    },
+    {
+     "type": "int",
+     "name": "value"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundAddGlobalEntityPacket": {
+   "id": 2,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "ki",
+   "write": [
+    "writeVarInt(I)",
+    "writeByte(I)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeDouble(D)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "id"
+    },
+    {
+     "type": "double",
+     "name": "x"
+    },
+    {
+     "type": "double",
+     "name": "y"
+    },
+    {
+     "type": "double",
+     "name": "z"
+    },
+    {
+     "type": "int",
+     "name": "type"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundAddMobPacket": {
+   "id": 3,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "kj",
+   "write": [
+    "writeVarInt(I)",
+    "writeUUID(Ljava/util/UUID;)",
+    "writeVarInt(I)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeShort(I)",
+    "writeShort(I)",
+    "writeShort(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "id"
+    },
+    {
+     "type": "java.util.UUID",
+     "name": "uuid"
+    },
+    {
+     "type": "int",
+     "name": "type"
+    },
+    {
+     "type": "double",
+     "name": "x"
+    },
+    {
+     "type": "double",
+     "name": "y"
+    },
+    {
+     "type": "double",
+     "name": "z"
+    },
+    {
+     "type": "int",
+     "name": "xd"
+    },
+    {
+     "type": "int",
+     "name": "yd"
+    },
+    {
+     "type": "int",
+     "name": "zd"
+    },
+    {
+     "type": "byte",
+     "name": "yRot"
+    },
+    {
+     "type": "byte",
+     "name": "xRot"
+    },
+    {
+     "type": "byte",
+     "name": "yHeadRot"
+    },
+    {
+     "type": "net.minecraft.network.syncher.SynchedEntityData",
+     "name": "entityData"
+    },
+    {
+     "type": "java.util.List",
+     "name": "unpack"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundAddPaintingPacket": {
+   "id": 4,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "kk",
+   "write": [
+    "writeVarInt(I)",
+    "writeUUID(Ljava/util/UUID;)",
+    "writeVarInt(I)",
+    "getVarIntSize(I)",
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "id"
+    },
+    {
+     "type": "java.util.UUID",
+     "name": "uuid"
+    },
+    {
+     "type": "net.minecraft.core.BlockPos",
+     "name": "pos"
+    },
+    {
+     "type": "net.minecraft.core.Direction",
+     "name": "direction"
+    },
+    {
+     "type": "int",
+     "name": "motive"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundAddPlayerPacket": {
+   "id": 5,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "kl",
+   "write": [
+    "writeVarInt(I)",
+    "writeUUID(Ljava/util/UUID;)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeByte(I)",
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "entityId"
+    },
+    {
+     "type": "java.util.UUID",
+     "name": "playerId"
+    },
+    {
+     "type": "double",
+     "name": "x"
+    },
+    {
+     "type": "double",
+     "name": "y"
+    },
+    {
+     "type": "double",
+     "name": "z"
+    },
+    {
+     "type": "byte",
+     "name": "yRot"
+    },
+    {
+     "type": "byte",
+     "name": "xRot"
+    },
+    {
+     "type": "net.minecraft.network.syncher.SynchedEntityData",
+     "name": "entityData"
+    },
+    {
+     "type": "java.util.List",
+     "name": "unpack"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundAnimatePacket": {
+   "id": 6,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "km",
+   "write": [
+    "writeVarInt(I)",
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "id"
+    },
+    {
+     "type": "int",
+     "name": "action"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundAwardStatsPacket": {
+   "id": 7,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "kn",
+   "write": [
+    "writeVarInt(I)",
+    "writeVarInt(I)",
+    "writeVarInt(I)",
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "it.unimi.dsi.fastutil.objects.Object2IntMap",
+     "name": "stats"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundBlockDestructionPacket": {
+   "id": 8,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "kp",
+   "write": [
+    "writeVarInt(I)",
+    "getVarIntSize(I)",
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "id"
+    },
+    {
+     "type": "net.minecraft.core.BlockPos",
+     "name": "pos"
+    },
+    {
+     "type": "int",
+     "name": "progress"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket": {
+   "id": 9,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "kq",
+   "write": [
+    "getVarIntSize(I)",
+    "writeByte(I)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.core.BlockPos",
+     "name": "pos"
+    },
+    {
+     "type": "int",
+     "name": "type"
+    },
+    {
+     "type": "net.minecraft.nbt.CompoundTag",
+     "name": "tag"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundBlockEventPacket": {
+   "id": 10,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "kr",
+   "write": [
+    "getVarIntSize(I)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.core.BlockPos",
+     "name": "pos"
+    },
+    {
+     "type": "int",
+     "name": "b0"
+    },
+    {
+     "type": "int",
+     "name": "b1"
+    },
+    {
+     "type": "net.minecraft.world.level.block.Block",
+     "name": "block"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket": {
+   "id": 11,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "ks",
+   "write": [
+    "getVarIntSize(I)",
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.core.BlockPos",
+     "name": "pos"
+    },
+    {
+     "type": "net.minecraft.world.level.block.state.BlockState",
+     "name": "blockState"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundBossEventPacket": {
+   "id": 12,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "kt",
+   "write": [
+    "writeUUID(Ljava/util/UUID;)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "getVarIntSize(I)",
+    "writeFloat(F)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeByte(I)",
+    "writeFloat(F)",
+    "getVarIntSize(I)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "java.util.UUID",
+     "name": "id"
+    },
+    {
+     "type": "net.minecraft.network.protocol.game.ClientboundBossEventPacket$Operation",
+     "name": "operation"
+    },
+    {
+     "type": "net.minecraft.network.chat.Component",
+     "name": "name"
+    },
+    {
+     "type": "float",
+     "name": "pct"
+    },
+    {
+     "type": "net.minecraft.world.BossEvent$BossBarColor",
+     "name": "color"
+    },
+    {
+     "type": "net.minecraft.world.BossEvent$BossBarOverlay",
+     "name": "overlay"
+    },
+    {
+     "type": "boolean",
+     "name": "darkenScreen"
+    },
+    {
+     "type": "boolean",
+     "name": "playMusic"
+    },
+    {
+     "type": "boolean",
+     "name": "createWorldFog"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundChangeDifficultyPacket": {
+   "id": 13,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "ku",
+   "write": [
+    "writeByte(I)",
+    "writeBoolean(Z)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.world.Difficulty",
+     "name": "difficulty"
+    },
+    {
+     "type": "boolean",
+     "name": "locked"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundChatPacket": {
+   "id": 14,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "kv",
+   "write": [
+    "getVarIntSize(I)",
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.network.chat.Component",
+     "name": "message"
+    },
+    {
+     "type": "net.minecraft.network.chat.ChatType",
+     "name": "type"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundChunkBlocksUpdatePacket": {
+   "id": 15,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "kw",
+   "write": [
+    "writeInt(I)",
+    "writeInt(I)",
+    "writeVarInt(I)",
+    "writeShort(I)",
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.world.level.ChunkPos",
+     "name": "chunkPos"
+    },
+    {
+     "type": "net.minecraft.network.protocol.game.ClientboundChunkBlocksUpdatePacket$BlockUpdate[]",
+     "name": "updates"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket": {
+   "id": 16,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "kx",
+   "write": [
+    "writeVarInt(I)",
+    "writeVarInt(I)",
+    "writeVarInt(I)",
+    "writeVarInt(I)",
+    "writeUtf(Ljava/lang/String;)",
+    "writeBoolean(Z)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "id"
+    },
+    {
+     "type": "com.mojang.brigadier.suggestion.Suggestions",
+     "name": "suggestions"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundCommandsPacket": {
+   "id": 17,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "ky",
+   "write": [
+    "writeVarInt(I)",
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "com.mojang.brigadier.tree.RootCommandNode",
+     "name": "root"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundContainerAckPacket": {
+   "id": 18,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "kz",
+   "write": [
+    "writeByte(I)",
+    "writeShort(I)",
+    "writeBoolean(Z)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "containerId"
+    },
+    {
+     "type": "short",
+     "name": "uid"
+    },
+    {
+     "type": "boolean",
+     "name": "accepted"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundContainerClosePacket": {
+   "id": 19,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "la",
+   "write": [
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "containerId"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket": {
+   "id": 20,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lb",
+   "write": [
+    "writeByte(I)",
+    "writeShort(I)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "containerId"
+    },
+    {
+     "type": "java.util.List",
+     "name": "items"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundContainerSetDataPacket": {
+   "id": 21,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lc",
+   "write": [
+    "writeByte(I)",
+    "writeShort(I)",
+    "writeShort(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "containerId"
+    },
+    {
+     "type": "int",
+     "name": "id"
+    },
+    {
+     "type": "int",
+     "name": "value"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket": {
+   "id": 22,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "ld",
+   "write": [
+    "writeByte(I)",
+    "writeShort(I)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "containerId"
+    },
+    {
+     "type": "int",
+     "name": "slot"
+    },
+    {
+     "type": "net.minecraft.world.item.ItemStack",
+     "name": "itemStack"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundCooldownPacket": {
+   "id": 23,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "le",
+   "write": [
+    "writeVarInt(I)",
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.world.item.Item",
+     "name": "item"
+    },
+    {
+     "type": "int",
+     "name": "duration"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket": {
+   "id": 24,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lf",
+   "write": [
+    "getVarIntSize(I)",
+    "copy()",
+    "writeBytes(Lio/netty/buffer/ByteBuf;)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "BRAND"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "DEBUG_PATHFINDING_PACKET"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "DEBUG_NEIGHBORSUPDATE_PACKET"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "DEBUG_CAVES_PACKET"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "DEBUG_STRUCTURES_PACKET"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "DEBUG_WORLDGENATTEMPT_PACKET"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "DEBUG_POI_TICKET_COUNT_PACKET"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "DEBUG_POI_ADDED_PACKET"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "DEBUG_POI_REMOVED_PACKET"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "DEBUG_VILLAGE_SECTIONS"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "DEBUG_GOAL_SELECTOR"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "DEBUG_BRAIN"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "DEBUG_RAIDS"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "identifier"
+    },
+    {
+     "type": "net.minecraft.network.FriendlyByteBuf",
+     "name": "data"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundCustomSoundPacket": {
+   "id": 25,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lg",
+   "write": [
+    "getVarIntSize(I)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeInt(I)",
+    "writeInt(I)",
+    "writeInt(I)",
+    "writeFloat(F)",
+    "writeFloat(F)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "name"
+    },
+    {
+     "type": "net.minecraft.sounds.SoundSource",
+     "name": "source"
+    },
+    {
+     "type": "int",
+     "name": "x"
+    },
+    {
+     "type": "int",
+     "name": "y"
+    },
+    {
+     "type": "int",
+     "name": "z"
+    },
+    {
+     "type": "float",
+     "name": "volume"
+    },
+    {
+     "type": "float",
+     "name": "pitch"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundDisconnectPacket": {
+   "id": 26,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lh",
+   "write": [
+    "readComponent()"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.network.chat.Component",
+     "name": "reason"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundEntityEventPacket": {
+   "id": 27,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "li",
+   "write": [
+    "writeInt(I)",
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "entityId"
+    },
+    {
+     "type": "byte",
+     "name": "eventId"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundExplodePacket": {
+   "id": 28,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lj",
+   "write": [
+    "writeFloat(F)",
+    "writeFloat(F)",
+    "writeFloat(F)",
+    "writeFloat(F)",
+    "writeInt(I)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeFloat(F)",
+    "writeFloat(F)",
+    "writeFloat(F)"
+   ],
+   "fields": [
+    {
+     "type": "double",
+     "name": "x"
+    },
+    {
+     "type": "double",
+     "name": "y"
+    },
+    {
+     "type": "double",
+     "name": "z"
+    },
+    {
+     "type": "float",
+     "name": "power"
+    },
+    {
+     "type": "java.util.List",
+     "name": "toBlow"
+    },
+    {
+     "type": "float",
+     "name": "knockbackX"
+    },
+    {
+     "type": "float",
+     "name": "knockbackY"
+    },
+    {
+     "type": "float",
+     "name": "knockbackZ"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundForgetLevelChunkPacket": {
+   "id": 29,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lk",
+   "write": [
+    "writeInt(I)",
+    "writeInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "x"
+    },
+    {
+     "type": "int",
+     "name": "z"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundGameEventPacket": {
+   "id": 30,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "ll",
+   "write": [
+    "writeByte(I)",
+    "writeFloat(F)"
+   ],
+   "fields": [
+    {
+     "type": "java.lang.String[]",
+     "name": "EVENT_LANGUAGE_ID"
+    },
+    {
+     "type": "int",
+     "name": "event"
+    },
+    {
+     "type": "float",
+     "name": "param"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundHorseScreenOpenPacket": {
+   "id": 31,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lm",
+   "write": [
+    "writeByte(I)",
+    "writeVarInt(I)",
+    "writeInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "containerId"
+    },
+    {
+     "type": "int",
+     "name": "size"
+    },
+    {
+     "type": "int",
+     "name": "entityId"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundKeepAlivePacket": {
+   "id": 32,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "ln",
+   "write": [
+    "writeLong(J)"
+   ],
+   "fields": [
+    {
+     "type": "long",
+     "name": "id"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundLevelChunkPacket": {
+   "id": 33,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lo",
+   "write": [
+    "writeInt(I)",
+    "writeInt(I)",
+    "writeBoolean(Z)",
+    "writeVarInt(I)",
+    "getVarIntSize(I)",
+    "writeVarInt(I)",
+    "writeBytes(Lio/netty/buffer/ByteBuf;)",
+    "writeVarInt(I)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "x"
+    },
+    {
+     "type": "int",
+     "name": "z"
+    },
+    {
+     "type": "int",
+     "name": "availableSections"
+    },
+    {
+     "type": "net.minecraft.nbt.CompoundTag",
+     "name": "heightmaps"
+    },
+    {
+     "type": "byte[]",
+     "name": "buffer"
+    },
+    {
+     "type": "java.util.List",
+     "name": "blockEntitiesTags"
+    },
+    {
+     "type": "boolean",
+     "name": "fullChunk"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundLevelEventPacket": {
+   "id": 34,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lp",
+   "write": [
+    "writeInt(I)",
+    "getVarIntSize(I)",
+    "writeInt(I)",
+    "writeBoolean(Z)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "type"
+    },
+    {
+     "type": "net.minecraft.core.BlockPos",
+     "name": "pos"
+    },
+    {
+     "type": "int",
+     "name": "data"
+    },
+    {
+     "type": "boolean",
+     "name": "globalEvent"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket": {
+   "id": 35,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lq",
+   "write": [
+    "writeInt(I)",
+    "writeBoolean(Z)",
+    "writeFloat(F)",
+    "writeFloat(F)",
+    "writeFloat(F)",
+    "writeFloat(F)",
+    "writeFloat(F)",
+    "writeFloat(F)",
+    "writeFloat(F)",
+    "writeInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "float",
+     "name": "x"
+    },
+    {
+     "type": "float",
+     "name": "y"
+    },
+    {
+     "type": "float",
+     "name": "z"
+    },
+    {
+     "type": "float",
+     "name": "xDist"
+    },
+    {
+     "type": "float",
+     "name": "yDist"
+    },
+    {
+     "type": "float",
+     "name": "zDist"
+    },
+    {
+     "type": "float",
+     "name": "maxSpeed"
+    },
+    {
+     "type": "int",
+     "name": "count"
+    },
+    {
+     "type": "boolean",
+     "name": "overrideLimiter"
+    },
+    {
+     "type": "net.minecraft.core.particles.ParticleOptions",
+     "name": "particle"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundLightUpdatePacket": {
+   "id": 36,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lr",
+   "write": [
+    "writeVarInt(I)",
+    "writeVarInt(I)",
+    "writeVarInt(I)",
+    "writeVarInt(I)",
+    "writeVarInt(I)",
+    "writeVarInt(I)",
+    "getVarIntSize(I)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "x"
+    },
+    {
+     "type": "int",
+     "name": "z"
+    },
+    {
+     "type": "int",
+     "name": "skyYMask"
+    },
+    {
+     "type": "int",
+     "name": "blockYMask"
+    },
+    {
+     "type": "int",
+     "name": "emptySkyYMask"
+    },
+    {
+     "type": "int",
+     "name": "emptyBlockYMask"
+    },
+    {
+     "type": "java.util.List",
+     "name": "skyUpdates"
+    },
+    {
+     "type": "java.util.List",
+     "name": "blockUpdates"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundLoginPacket": {
+   "id": 37,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "ls",
+   "write": [
+    "writeInt(I)",
+    "writeByte(I)",
+    "writeInt(I)",
+    "writeByte(I)",
+    "writeUtf(Ljava/lang/String;)",
+    "writeVarInt(I)",
+    "writeBoolean(Z)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "playerId"
+    },
+    {
+     "type": "boolean",
+     "name": "hardcore"
+    },
+    {
+     "type": "net.minecraft.world.level.GameType",
+     "name": "gameType"
+    },
+    {
+     "type": "net.minecraft.world.level.dimension.DimensionType",
+     "name": "dimension"
+    },
+    {
+     "type": "int",
+     "name": "maxPlayers"
+    },
+    {
+     "type": "net.minecraft.world.level.LevelType",
+     "name": "levelType"
+    },
+    {
+     "type": "int",
+     "name": "chunkRadius"
+    },
+    {
+     "type": "boolean",
+     "name": "reducedDebugInfo"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundMapItemDataPacket": {
+   "id": 38,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lt",
+   "write": [
+    "writeVarInt(I)",
+    "writeByte(I)",
+    "writeBoolean(Z)",
+    "writeBoolean(Z)",
+    "writeVarInt(I)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeBoolean(Z)",
+    "getVarIntSize(I)",
+    "writeBoolean(Z)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "mapId"
+    },
+    {
+     "type": "byte",
+     "name": "scale"
+    },
+    {
+     "type": "boolean",
+     "name": "trackingPosition"
+    },
+    {
+     "type": "boolean",
+     "name": "locked"
+    },
+    {
+     "type": "net.minecraft.world.level.saveddata.maps.MapDecoration[]",
+     "name": "decorations"
+    },
+    {
+     "type": "int",
+     "name": "startX"
+    },
+    {
+     "type": "int",
+     "name": "startY"
+    },
+    {
+     "type": "int",
+     "name": "width"
+    },
+    {
+     "type": "int",
+     "name": "height"
+    },
+    {
+     "type": "byte[]",
+     "name": "mapColors"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundMerchantOffersPacket": {
+   "id": 39,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lu",
+   "write": [
+    "writeVarInt(I)",
+    "writeVarInt(I)",
+    "writeVarInt(I)",
+    "writeBoolean(Z)",
+    "writeBoolean(Z)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "containerId"
+    },
+    {
+     "type": "net.minecraft.world.item.trading.MerchantOffers",
+     "name": "offers"
+    },
+    {
+     "type": "int",
+     "name": "villagerLevel"
+    },
+    {
+     "type": "int",
+     "name": "villagerXp"
+    },
+    {
+     "type": "boolean",
+     "name": "showProgress"
+    },
+    {
+     "type": "boolean",
+     "name": "canRestock"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundMoveEntityPacket$Pos": {
+   "id": 40,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lv$a",
+   "write": [
+    "writeShort(I)",
+    "writeShort(I)",
+    "writeShort(I)",
+    "writeBoolean(Z)"
+   ],
+   "fields": []
+  },
+  "net.minecraft.network.protocol.game.ClientboundMoveEntityPacket$PosRot": {
+   "id": 41,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lv$b",
+   "write": [
+    "writeShort(I)",
+    "writeShort(I)",
+    "writeShort(I)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeBoolean(Z)"
+   ],
+   "fields": []
+  },
+  "net.minecraft.network.protocol.game.ClientboundMoveEntityPacket$Rot": {
+   "id": 42,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lv$c",
+   "write": [
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeBoolean(Z)"
+   ],
+   "fields": []
+  },
+  "net.minecraft.network.protocol.game.ClientboundMoveEntityPacket": {
+   "id": 43,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lv",
+   "write": [
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "entityId"
+    },
+    {
+     "type": "short",
+     "name": "xa"
+    },
+    {
+     "type": "short",
+     "name": "ya"
+    },
+    {
+     "type": "short",
+     "name": "za"
+    },
+    {
+     "type": "byte",
+     "name": "yRot"
+    },
+    {
+     "type": "byte",
+     "name": "xRot"
+    },
+    {
+     "type": "boolean",
+     "name": "onGround"
+    },
+    {
+     "type": "boolean",
+     "name": "hasRot"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket": {
+   "id": 44,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lw",
+   "write": [
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeFloat(F)",
+    "writeFloat(F)"
+   ],
+   "fields": [
+    {
+     "type": "double",
+     "name": "x"
+    },
+    {
+     "type": "double",
+     "name": "y"
+    },
+    {
+     "type": "double",
+     "name": "z"
+    },
+    {
+     "type": "float",
+     "name": "yRot"
+    },
+    {
+     "type": "float",
+     "name": "xRot"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundOpenBookPacket": {
+   "id": 45,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lx",
+   "write": [
+    "writeEnum(Ljava/lang/Enum;)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.world.InteractionHand",
+     "name": "hand"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundOpenScreenPacket": {
+   "id": 46,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "ly",
+   "write": [
+    "writeVarInt(I)",
+    "writeVarInt(I)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "containerId"
+    },
+    {
+     "type": "int",
+     "name": "type"
+    },
+    {
+     "type": "net.minecraft.network.chat.Component",
+     "name": "title"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundOpenSignEditorPacket": {
+   "id": 47,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "lz",
+   "write": [
+    "readBlockPos()"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.core.BlockPos",
+     "name": "pos"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundPlaceGhostRecipePacket": {
+   "id": 48,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "ma",
+   "write": [
+    "writeByte(I)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "containerId"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "recipe"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket": {
+   "id": 49,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mb",
+   "write": [
+    "writeByte(I)",
+    "writeFloat(F)",
+    "writeFloat(F)"
+   ],
+   "fields": [
+    {
+     "type": "boolean",
+     "name": "invulnerable"
+    },
+    {
+     "type": "boolean",
+     "name": "isFlying"
+    },
+    {
+     "type": "boolean",
+     "name": "canFly"
+    },
+    {
+     "type": "boolean",
+     "name": "instabuild"
+    },
+    {
+     "type": "float",
+     "name": "flyingSpeed"
+    },
+    {
+     "type": "float",
+     "name": "walkingSpeed"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundPlayerCombatPacket": {
+   "id": 50,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mc",
+   "write": [
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeVarInt(I)",
+    "writeInt(I)",
+    "writeVarInt(I)",
+    "writeInt(I)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.network.protocol.game.ClientboundPlayerCombatPacket$Event",
+     "name": "event"
+    },
+    {
+     "type": "int",
+     "name": "playerId"
+    },
+    {
+     "type": "int",
+     "name": "killerId"
+    },
+    {
+     "type": "int",
+     "name": "duration"
+    },
+    {
+     "type": "net.minecraft.network.chat.Component",
+     "name": "message"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundPlayerInfoPacket": {
+   "id": 51,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "md",
+   "write": [
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeVarInt(I)",
+    "writeUUID(Ljava/util/UUID;)",
+    "writeUtf(Ljava/lang/String;)",
+    "writeVarInt(I)",
+    "writeUtf(Ljava/lang/String;)",
+    "writeUtf(Ljava/lang/String;)",
+    "writeBoolean(Z)",
+    "writeUtf(Ljava/lang/String;)",
+    "writeBoolean(Z)",
+    "writeVarInt(I)",
+    "writeVarInt(I)",
+    "writeBoolean(Z)",
+    "writeBoolean(Z)",
+    "getVarIntSize(I)",
+    "writeUUID(Ljava/util/UUID;)",
+    "writeVarInt(I)",
+    "writeUUID(Ljava/util/UUID;)",
+    "writeVarInt(I)",
+    "writeUUID(Ljava/util/UUID;)",
+    "writeBoolean(Z)",
+    "writeBoolean(Z)",
+    "getVarIntSize(I)",
+    "writeUUID(Ljava/util/UUID;)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.network.protocol.game.ClientboundPlayerInfoPacket$Action",
+     "name": "action"
+    },
+    {
+     "type": "java.util.List",
+     "name": "entries"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundPlayerLookAtPacket": {
+   "id": 52,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "me",
+   "write": [
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeBoolean(Z)",
+    "writeVarInt(I)",
+    "writeEnum(Ljava/lang/Enum;)"
+   ],
+   "fields": [
+    {
+     "type": "double",
+     "name": "x"
+    },
+    {
+     "type": "double",
+     "name": "y"
+    },
+    {
+     "type": "double",
+     "name": "z"
+    },
+    {
+     "type": "int",
+     "name": "entity"
+    },
+    {
+     "type": "net.minecraft.commands.arguments.EntityAnchorArgument$Anchor",
+     "name": "fromAnchor"
+    },
+    {
+     "type": "net.minecraft.commands.arguments.EntityAnchorArgument$Anchor",
+     "name": "toAnchor"
+    },
+    {
+     "type": "boolean",
+     "name": "atEntity"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket": {
+   "id": 53,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mf",
+   "write": [
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeFloat(F)",
+    "writeFloat(F)",
+    "writeByte(I)",
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "double",
+     "name": "x"
+    },
+    {
+     "type": "double",
+     "name": "y"
+    },
+    {
+     "type": "double",
+     "name": "z"
+    },
+    {
+     "type": "float",
+     "name": "yRot"
+    },
+    {
+     "type": "float",
+     "name": "xRot"
+    },
+    {
+     "type": "java.util.Set",
+     "name": "relativeArguments"
+    },
+    {
+     "type": "int",
+     "name": "id"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundRecipePacket": {
+   "id": 54,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mg",
+   "write": [
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeBoolean(Z)",
+    "writeBoolean(Z)",
+    "writeBoolean(Z)",
+    "writeBoolean(Z)",
+    "writeVarInt(I)",
+    "getVarIntSize(I)",
+    "writeVarInt(I)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.network.protocol.game.ClientboundRecipePacket$State",
+     "name": "state"
+    },
+    {
+     "type": "java.util.List",
+     "name": "recipes"
+    },
+    {
+     "type": "java.util.List",
+     "name": "toHighlight"
+    },
+    {
+     "type": "boolean",
+     "name": "guiOpen"
+    },
+    {
+     "type": "boolean",
+     "name": "filteringCraftable"
+    },
+    {
+     "type": "boolean",
+     "name": "furnaceGuiOpen"
+    },
+    {
+     "type": "boolean",
+     "name": "furnaceFilteringCraftable"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket": {
+   "id": 55,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mh",
+   "write": [
+    "writeVarInt(I)",
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "int[]",
+     "name": "entityIds"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket": {
+   "id": 56,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mi",
+   "write": [
+    "writeVarInt(I)",
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "entityId"
+    },
+    {
+     "type": "net.minecraft.world.effect.MobEffect",
+     "name": "effect"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundResourcePackPacket": {
+   "id": 57,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mj",
+   "write": [
+    "writeUtf(Ljava/lang/String;)",
+    "writeUtf(Ljava/lang/String;)"
+   ],
+   "fields": [
+    {
+     "type": "java.lang.String",
+     "name": "url"
+    },
+    {
+     "type": "java.lang.String",
+     "name": "hash"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundRespawnPacket": {
+   "id": 58,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mk",
+   "write": [
+    "writeInt(I)",
+    "writeByte(I)",
+    "writeUtf(Ljava/lang/String;)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.world.level.dimension.DimensionType",
+     "name": "dimension"
+    },
+    {
+     "type": "net.minecraft.world.level.GameType",
+     "name": "playerGameType"
+    },
+    {
+     "type": "net.minecraft.world.level.LevelType",
+     "name": "levelType"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundRotateHeadPacket": {
+   "id": 59,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "ml",
+   "write": [
+    "writeVarInt(I)",
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "entityId"
+    },
+    {
+     "type": "byte",
+     "name": "yHeadRot"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSelectAdvancementsTabPacket": {
+   "id": 60,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mm",
+   "write": [
+    "writeBoolean(Z)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "tab"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetBorderPacket": {
+   "id": 61,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mn",
+   "write": [
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "readLongArray(J)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeVarInt(I)",
+    "writeVarInt(I)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "readLongArray(J)",
+    "writeVarInt(I)",
+    "writeVarInt(I)",
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.network.protocol.game.ClientboundSetBorderPacket$Type",
+     "name": "type"
+    },
+    {
+     "type": "int",
+     "name": "newAbsoluteMaxSize"
+    },
+    {
+     "type": "double",
+     "name": "newCenterX"
+    },
+    {
+     "type": "double",
+     "name": "newCenterZ"
+    },
+    {
+     "type": "double",
+     "name": "newSize"
+    },
+    {
+     "type": "double",
+     "name": "oldSize"
+    },
+    {
+     "type": "long",
+     "name": "lerpTime"
+    },
+    {
+     "type": "int",
+     "name": "warningTime"
+    },
+    {
+     "type": "int",
+     "name": "warningBlocks"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetCameraPacket": {
+   "id": 62,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mo",
+   "write": [
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "cameraId"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket": {
+   "id": 63,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mp",
+   "write": [
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "slot"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetChunkCacheCenterPacket": {
+   "id": 64,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mq",
+   "write": [
+    "writeVarInt(I)",
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "x"
+    },
+    {
+     "type": "int",
+     "name": "z"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetChunkCacheRadiusPacket": {
+   "id": 65,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mr",
+   "write": [
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "radius"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket": {
+   "id": 66,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "ms",
+   "write": [
+    "writeByte(I)",
+    "writeUtf(Ljava/lang/String;)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "slot"
+    },
+    {
+     "type": "java.lang.String",
+     "name": "objectiveName"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket": {
+   "id": 67,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mt",
+   "write": [
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "id"
+    },
+    {
+     "type": "java.util.List",
+     "name": "packedItems"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket": {
+   "id": 68,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mu",
+   "write": [
+    "writeInt(I)",
+    "writeInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "sourceId"
+    },
+    {
+     "type": "int",
+     "name": "destId"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket": {
+   "id": 69,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mv",
+   "write": [
+    "writeVarInt(I)",
+    "writeShort(I)",
+    "writeShort(I)",
+    "writeShort(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "id"
+    },
+    {
+     "type": "int",
+     "name": "xa"
+    },
+    {
+     "type": "int",
+     "name": "ya"
+    },
+    {
+     "type": "int",
+     "name": "za"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetEquippedItemPacket": {
+   "id": 70,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mw",
+   "write": [
+    "writeVarInt(I)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "entity"
+    },
+    {
+     "type": "net.minecraft.world.entity.EquipmentSlot",
+     "name": "slot"
+    },
+    {
+     "type": "net.minecraft.world.item.ItemStack",
+     "name": "itemStack"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetExperiencePacket": {
+   "id": 71,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mx",
+   "write": [
+    "writeFloat(F)",
+    "writeVarInt(I)",
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "float",
+     "name": "experienceProgress"
+    },
+    {
+     "type": "int",
+     "name": "totalExperience"
+    },
+    {
+     "type": "int",
+     "name": "experienceLevel"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetHealthPacket": {
+   "id": 72,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "my",
+   "write": [
+    "writeFloat(F)",
+    "writeVarInt(I)",
+    "writeFloat(F)"
+   ],
+   "fields": [
+    {
+     "type": "float",
+     "name": "health"
+    },
+    {
+     "type": "int",
+     "name": "food"
+    },
+    {
+     "type": "float",
+     "name": "saturation"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetObjectivePacket": {
+   "id": 73,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "mz",
+   "write": [
+    "writeUtf(Ljava/lang/String;)",
+    "writeByte(I)",
+    "getVarIntSize(I)",
+    "writeEnum(Ljava/lang/Enum;)"
+   ],
+   "fields": [
+    {
+     "type": "java.lang.String",
+     "name": "objectiveName"
+    },
+    {
+     "type": "net.minecraft.network.chat.Component",
+     "name": "displayName"
+    },
+    {
+     "type": "net.minecraft.world.scores.criteria.ObjectiveCriteria$RenderType",
+     "name": "renderType"
+    },
+    {
+     "type": "int",
+     "name": "method"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetPassengersPacket": {
+   "id": 74,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "na",
+   "write": [
+    "writeVarInt(I)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "vehicle"
+    },
+    {
+     "type": "int[]",
+     "name": "passengers"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket": {
+   "id": 75,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "nb",
+   "write": [
+    "writeUtf(Ljava/lang/String;)",
+    "writeByte(I)",
+    "getVarIntSize(I)",
+    "writeByte(I)",
+    "writeUtf(Ljava/lang/String;)",
+    "writeUtf(Ljava/lang/String;)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "getVarIntSize(I)",
+    "getVarIntSize(I)",
+    "writeVarInt(I)",
+    "writeUtf(Ljava/lang/String;)"
+   ],
+   "fields": [
+    {
+     "type": "java.lang.String",
+     "name": "name"
+    },
+    {
+     "type": "net.minecraft.network.chat.Component",
+     "name": "displayName"
+    },
+    {
+     "type": "net.minecraft.network.chat.Component",
+     "name": "playerPrefix"
+    },
+    {
+     "type": "net.minecraft.network.chat.Component",
+     "name": "playerSuffix"
+    },
+    {
+     "type": "java.lang.String",
+     "name": "nametagVisibility"
+    },
+    {
+     "type": "java.lang.String",
+     "name": "collisionRule"
+    },
+    {
+     "type": "net.minecraft.ChatFormatting",
+     "name": "color"
+    },
+    {
+     "type": "java.util.Collection",
+     "name": "players"
+    },
+    {
+     "type": "int",
+     "name": "method"
+    },
+    {
+     "type": "int",
+     "name": "options"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetScorePacket": {
+   "id": 76,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "nc",
+   "write": [
+    "writeUtf(Ljava/lang/String;)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeUtf(Ljava/lang/String;)",
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "java.lang.String",
+     "name": "owner"
+    },
+    {
+     "type": "java.lang.String",
+     "name": "objectiveName"
+    },
+    {
+     "type": "int",
+     "name": "score"
+    },
+    {
+     "type": "net.minecraft.server.ServerScoreboard$Method",
+     "name": "method"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetSpawnPositionPacket": {
+   "id": 77,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "nd",
+   "write": [
+    "readBlockPos()"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.core.BlockPos",
+     "name": "pos"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetTimePacket": {
+   "id": 78,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "ne",
+   "write": [
+    "writeLong(J)",
+    "writeLong(J)"
+   ],
+   "fields": [
+    {
+     "type": "long",
+     "name": "gameTime"
+    },
+    {
+     "type": "long",
+     "name": "dayTime"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSetTitlesPacket": {
+   "id": 79,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "nf",
+   "write": [
+    "writeEnum(Ljava/lang/Enum;)",
+    "getVarIntSize(I)",
+    "writeInt(I)",
+    "writeInt(I)",
+    "writeInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.network.protocol.game.ClientboundSetTitlesPacket$Type",
+     "name": "type"
+    },
+    {
+     "type": "net.minecraft.network.chat.Component",
+     "name": "text"
+    },
+    {
+     "type": "int",
+     "name": "fadeInTime"
+    },
+    {
+     "type": "int",
+     "name": "stayTime"
+    },
+    {
+     "type": "int",
+     "name": "fadeOutTime"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSoundEntityPacket": {
+   "id": 80,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "ng",
+   "write": [
+    "writeVarInt(I)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeVarInt(I)",
+    "writeFloat(F)",
+    "writeFloat(F)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.sounds.SoundEvent",
+     "name": "sound"
+    },
+    {
+     "type": "net.minecraft.sounds.SoundSource",
+     "name": "source"
+    },
+    {
+     "type": "int",
+     "name": "id"
+    },
+    {
+     "type": "float",
+     "name": "volume"
+    },
+    {
+     "type": "float",
+     "name": "pitch"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundSoundPacket": {
+   "id": 81,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "nh",
+   "write": [
+    "writeVarInt(I)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeInt(I)",
+    "writeInt(I)",
+    "writeInt(I)",
+    "writeFloat(F)",
+    "writeFloat(F)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.sounds.SoundEvent",
+     "name": "sound"
+    },
+    {
+     "type": "net.minecraft.sounds.SoundSource",
+     "name": "source"
+    },
+    {
+     "type": "int",
+     "name": "x"
+    },
+    {
+     "type": "int",
+     "name": "y"
+    },
+    {
+     "type": "int",
+     "name": "z"
+    },
+    {
+     "type": "float",
+     "name": "volume"
+    },
+    {
+     "type": "float",
+     "name": "pitch"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundStopSoundPacket": {
+   "id": 82,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "ni",
+   "write": [
+    "writeByte(I)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "getVarIntSize(I)",
+    "writeByte(I)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeByte(I)",
+    "getVarIntSize(I)",
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "name"
+    },
+    {
+     "type": "net.minecraft.sounds.SoundSource",
+     "name": "source"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundTabListPacket": {
+   "id": 83,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "nj",
+   "write": [
+    "readComponent()",
+    "readComponent()"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.network.chat.Component",
+     "name": "header"
+    },
+    {
+     "type": "net.minecraft.network.chat.Component",
+     "name": "footer"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundTagQueryPacket": {
+   "id": 84,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "nk",
+   "write": [
+    "writeVarInt(I)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "transactionId"
+    },
+    {
+     "type": "net.minecraft.nbt.CompoundTag",
+     "name": "tag"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundTakeItemEntityPacket": {
+   "id": 85,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "nl",
+   "write": [
+    "writeVarInt(I)",
+    "writeVarInt(I)",
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "itemId"
+    },
+    {
+     "type": "int",
+     "name": "playerId"
+    },
+    {
+     "type": "int",
+     "name": "amount"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket": {
+   "id": 86,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "nm",
+   "write": [
+    "writeVarInt(I)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeBoolean(Z)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "id"
+    },
+    {
+     "type": "double",
+     "name": "x"
+    },
+    {
+     "type": "double",
+     "name": "y"
+    },
+    {
+     "type": "double",
+     "name": "z"
+    },
+    {
+     "type": "byte",
+     "name": "yRot"
+    },
+    {
+     "type": "byte",
+     "name": "xRot"
+    },
+    {
+     "type": "boolean",
+     "name": "onGround"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundUpdateAdvancementsPacket": {
+   "id": 87,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "nn",
+   "write": [
+    "writeBoolean(Z)",
+    "writeVarInt(I)",
+    "getVarIntSize(I)",
+    "writeVarInt(I)",
+    "getVarIntSize(I)",
+    "writeVarInt(I)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "boolean",
+     "name": "reset"
+    },
+    {
+     "type": "java.util.Map",
+     "name": "added"
+    },
+    {
+     "type": "java.util.Set",
+     "name": "removed"
+    },
+    {
+     "type": "java.util.Map",
+     "name": "progress"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket": {
+   "id": 88,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "no",
+   "write": [
+    "writeVarInt(I)",
+    "writeInt(I)",
+    "writeUtf(Ljava/lang/String;)",
+    "writeDouble(D)",
+    "writeVarInt(I)",
+    "writeUUID(Ljava/util/UUID;)",
+    "writeDouble(D)",
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "entityId"
+    },
+    {
+     "type": "java.util.List",
+     "name": "attributes"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket": {
+   "id": 89,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "np",
+   "write": [
+    "writeVarInt(I)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeVarInt(I)",
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "entityId"
+    },
+    {
+     "type": "byte",
+     "name": "effectId"
+    },
+    {
+     "type": "byte",
+     "name": "effectAmplifier"
+    },
+    {
+     "type": "int",
+     "name": "effectDurationTicks"
+    },
+    {
+     "type": "byte",
+     "name": "flags"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket": {
+   "id": 90,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "nq",
+   "write": [
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "java.util.List",
+     "name": "recipes"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundUpdateTagsPacket": {
+   "id": 91,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "nr",
+   "write": [],
+   "fields": [
+    {
+     "type": "net.minecraft.tags.TagManager",
+     "name": "tags"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ClientboundBlockBreakAckPacket": {
+   "id": 92,
+   "state": "PLAY",
+   "flow": "CLIENTBOUND",
+   "obf": "ko",
+   "write": [
+    "getVarIntSize(I)",
+    "writeVarInt(I)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeBoolean(Z)"
+   ],
+   "fields": [
+    {
+     "type": "org.apache.logging.log4j.Logger",
+     "name": "LOGGER"
+    },
+    {
+     "type": "net.minecraft.core.BlockPos",
+     "name": "pos"
+    },
+    {
+     "type": "net.minecraft.world.level.block.state.BlockState",
+     "name": "state"
+    },
+    {
+     "type": "net.minecraft.network.protocol.game.ServerboundPlayerActionPacket$Action",
+     "name": "action"
+    },
+    {
+     "type": "boolean",
+     "name": "allGood"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket": {
+   "id": 0,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "nv",
+   "write": [
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "id"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundBlockEntityTagQuery": {
+   "id": 1,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "nw",
+   "write": [
+    "writeVarInt(I)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "transactionId"
+    },
+    {
+     "type": "net.minecraft.core.BlockPos",
+     "name": "pos"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundChangeDifficultyPacket": {
+   "id": 2,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "nx",
+   "write": [
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.world.Difficulty",
+     "name": "difficulty"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundChatPacket": {
+   "id": 3,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "ny",
+   "write": [
+    "writeUtf(Ljava/lang/String;)"
+   ],
+   "fields": [
+    {
+     "type": "java.lang.String",
+     "name": "message"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundClientCommandPacket": {
+   "id": 4,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "nz",
+   "write": [
+    "writeEnum(Ljava/lang/Enum;)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.network.protocol.game.ServerboundClientCommandPacket$Action",
+     "name": "action"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundClientInformationPacket": {
+   "id": 5,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "oa",
+   "write": [
+    "writeUtf(Ljava/lang/String;)",
+    "writeByte(I)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeBoolean(Z)",
+    "writeByte(I)",
+    "writeEnum(Ljava/lang/Enum;)"
+   ],
+   "fields": [
+    {
+     "type": "java.lang.String",
+     "name": "language"
+    },
+    {
+     "type": "int",
+     "name": "viewDistance"
+    },
+    {
+     "type": "net.minecraft.world.entity.player.ChatVisiblity",
+     "name": "chatVisibility"
+    },
+    {
+     "type": "boolean",
+     "name": "chatColors"
+    },
+    {
+     "type": "int",
+     "name": "modelCustomisation"
+    },
+    {
+     "type": "net.minecraft.world.entity.HumanoidArm",
+     "name": "mainHand"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket": {
+   "id": 6,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "ob",
+   "write": [
+    "writeVarInt(I)",
+    "writeUtf(Ljava/lang/String;I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "id"
+    },
+    {
+     "type": "java.lang.String",
+     "name": "command"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundContainerAckPacket": {
+   "id": 7,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "oc",
+   "write": [
+    "writeByte(I)",
+    "writeShort(I)",
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "containerId"
+    },
+    {
+     "type": "short",
+     "name": "uid"
+    },
+    {
+     "type": "boolean",
+     "name": "accepted"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket": {
+   "id": 8,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "od",
+   "write": [
+    "writeByte(I)",
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "containerId"
+    },
+    {
+     "type": "int",
+     "name": "buttonId"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundContainerClickPacket": {
+   "id": 9,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "oe",
+   "write": [
+    "writeByte(I)",
+    "writeShort(I)",
+    "writeByte(I)",
+    "writeShort(I)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "containerId"
+    },
+    {
+     "type": "int",
+     "name": "slotNum"
+    },
+    {
+     "type": "int",
+     "name": "buttonNum"
+    },
+    {
+     "type": "short",
+     "name": "uid"
+    },
+    {
+     "type": "net.minecraft.world.item.ItemStack",
+     "name": "itemStack"
+    },
+    {
+     "type": "net.minecraft.world.inventory.ClickType",
+     "name": "clickType"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundContainerClosePacket": {
+   "id": 10,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "of",
+   "write": [
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "containerId"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundCustomPayloadPacket": {
+   "id": 11,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "og",
+   "write": [
+    "getVarIntSize(I)",
+    "writeBytes(Lio/netty/buffer/ByteBuf;)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "BRAND"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "identifier"
+    },
+    {
+     "type": "net.minecraft.network.FriendlyByteBuf",
+     "name": "data"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundEditBookPacket": {
+   "id": 12,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "oh",
+   "write": [
+    "getVarIntSize(I)",
+    "writeBoolean(Z)",
+    "writeEnum(Ljava/lang/Enum;)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.world.item.ItemStack",
+     "name": "book"
+    },
+    {
+     "type": "boolean",
+     "name": "signing"
+    },
+    {
+     "type": "net.minecraft.world.InteractionHand",
+     "name": "hand"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundEntityTagQuery": {
+   "id": 13,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "oi",
+   "write": [
+    "writeVarInt(I)",
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "transactionId"
+    },
+    {
+     "type": "int",
+     "name": "entityId"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundInteractPacket": {
+   "id": 14,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "oj",
+   "write": [
+    "writeVarInt(I)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeFloat(F)",
+    "writeFloat(F)",
+    "writeFloat(F)",
+    "writeEnum(Ljava/lang/Enum;)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "entityId"
+    },
+    {
+     "type": "net.minecraft.network.protocol.game.ServerboundInteractPacket$Action",
+     "name": "action"
+    },
+    {
+     "type": "net.minecraft.world.phys.Vec3",
+     "name": "location"
+    },
+    {
+     "type": "net.minecraft.world.InteractionHand",
+     "name": "hand"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundKeepAlivePacket": {
+   "id": 15,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "ok",
+   "write": [
+    "writeLong(J)"
+   ],
+   "fields": [
+    {
+     "type": "long",
+     "name": "id"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundLockDifficultyPacket": {
+   "id": 16,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "ol",
+   "write": [
+    "writeBoolean(Z)"
+   ],
+   "fields": [
+    {
+     "type": "boolean",
+     "name": "locked"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundMovePlayerPacket$Pos": {
+   "id": 17,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "om$a",
+   "write": [
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeDouble(D)"
+   ],
+   "fields": []
+  },
+  "net.minecraft.network.protocol.game.ServerboundMovePlayerPacket$PosRot": {
+   "id": 18,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "om$b",
+   "write": [
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeFloat(F)",
+    "writeFloat(F)"
+   ],
+   "fields": []
+  },
+  "net.minecraft.network.protocol.game.ServerboundMovePlayerPacket$Rot": {
+   "id": 19,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "om$c",
+   "write": [
+    "writeFloat(F)",
+    "writeFloat(F)"
+   ],
+   "fields": []
+  },
+  "net.minecraft.network.protocol.game.ServerboundMovePlayerPacket": {
+   "id": 20,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "om",
+   "write": [
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "double",
+     "name": "x"
+    },
+    {
+     "type": "double",
+     "name": "y"
+    },
+    {
+     "type": "double",
+     "name": "z"
+    },
+    {
+     "type": "float",
+     "name": "yRot"
+    },
+    {
+     "type": "float",
+     "name": "xRot"
+    },
+    {
+     "type": "boolean",
+     "name": "onGround"
+    },
+    {
+     "type": "boolean",
+     "name": "hasPos"
+    },
+    {
+     "type": "boolean",
+     "name": "hasRot"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket": {
+   "id": 21,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "on",
+   "write": [
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeDouble(D)",
+    "writeFloat(F)",
+    "writeFloat(F)"
+   ],
+   "fields": [
+    {
+     "type": "double",
+     "name": "x"
+    },
+    {
+     "type": "double",
+     "name": "y"
+    },
+    {
+     "type": "double",
+     "name": "z"
+    },
+    {
+     "type": "float",
+     "name": "yRot"
+    },
+    {
+     "type": "float",
+     "name": "xRot"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundPaddleBoatPacket": {
+   "id": 22,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "oo",
+   "write": [
+    "writeBoolean(Z)",
+    "writeBoolean(Z)"
+   ],
+   "fields": [
+    {
+     "type": "boolean",
+     "name": "left"
+    },
+    {
+     "type": "boolean",
+     "name": "right"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundPickItemPacket": {
+   "id": 23,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "op",
+   "write": [
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "slot"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundPlaceRecipePacket": {
+   "id": 24,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "oq",
+   "write": [
+    "writeByte(I)",
+    "getVarIntSize(I)",
+    "writeBoolean(Z)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "containerId"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "recipe"
+    },
+    {
+     "type": "boolean",
+     "name": "shiftDown"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundPlayerAbilitiesPacket": {
+   "id": 25,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "or",
+   "write": [
+    "writeByte(I)",
+    "writeFloat(F)",
+    "writeFloat(F)"
+   ],
+   "fields": [
+    {
+     "type": "boolean",
+     "name": "invulnerable"
+    },
+    {
+     "type": "boolean",
+     "name": "isFlying"
+    },
+    {
+     "type": "boolean",
+     "name": "canFly"
+    },
+    {
+     "type": "boolean",
+     "name": "instabuild"
+    },
+    {
+     "type": "float",
+     "name": "flyingSpeed"
+    },
+    {
+     "type": "float",
+     "name": "walkingSpeed"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundPlayerActionPacket": {
+   "id": 26,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "os",
+   "write": [
+    "writeEnum(Ljava/lang/Enum;)",
+    "getVarIntSize(I)",
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.core.BlockPos",
+     "name": "pos"
+    },
+    {
+     "type": "net.minecraft.core.Direction",
+     "name": "direction"
+    },
+    {
+     "type": "net.minecraft.network.protocol.game.ServerboundPlayerActionPacket$Action",
+     "name": "action"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket": {
+   "id": 27,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "ot",
+   "write": [
+    "writeVarInt(I)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "id"
+    },
+    {
+     "type": "net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket$Action",
+     "name": "action"
+    },
+    {
+     "type": "int",
+     "name": "data"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundPlayerInputPacket": {
+   "id": 28,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "ou",
+   "write": [
+    "writeFloat(F)",
+    "writeFloat(F)",
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "float",
+     "name": "xxa"
+    },
+    {
+     "type": "float",
+     "name": "zza"
+    },
+    {
+     "type": "boolean",
+     "name": "isJumping"
+    },
+    {
+     "type": "boolean",
+     "name": "isSneaking"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundRecipeBookUpdatePacket": {
+   "id": 29,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "ov",
+   "write": [
+    "writeEnum(Ljava/lang/Enum;)",
+    "getVarIntSize(I)",
+    "writeBoolean(Z)",
+    "writeBoolean(Z)",
+    "writeBoolean(Z)",
+    "writeBoolean(Z)",
+    "writeBoolean(Z)",
+    "writeBoolean(Z)",
+    "writeBoolean(Z)",
+    "writeBoolean(Z)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.network.protocol.game.ServerboundRecipeBookUpdatePacket$Purpose",
+     "name": "purpose"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "recipe"
+    },
+    {
+     "type": "boolean",
+     "name": "guiOpen"
+    },
+    {
+     "type": "boolean",
+     "name": "filteringCraftable"
+    },
+    {
+     "type": "boolean",
+     "name": "furnaceGuiOpen"
+    },
+    {
+     "type": "boolean",
+     "name": "furnaceFilteringCraftable"
+    },
+    {
+     "type": "boolean",
+     "name": "blastFurnaceGuiOpen"
+    },
+    {
+     "type": "boolean",
+     "name": "blastFurnaceFilteringCraftable"
+    },
+    {
+     "type": "boolean",
+     "name": "smokerGuiOpen"
+    },
+    {
+     "type": "boolean",
+     "name": "smokerFilteringCraftable"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundRenameItemPacket": {
+   "id": 30,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "ow",
+   "write": [
+    "writeUtf(Ljava/lang/String;)"
+   ],
+   "fields": [
+    {
+     "type": "java.lang.String",
+     "name": "name"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundResourcePackPacket": {
+   "id": 31,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "ox",
+   "write": [
+    "writeEnum(Ljava/lang/Enum;)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.network.protocol.game.ServerboundResourcePackPacket$Action",
+     "name": "action"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundSeenAdvancementsPacket": {
+   "id": 32,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "oy",
+   "write": [
+    "writeEnum(Ljava/lang/Enum;)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.network.protocol.game.ServerboundSeenAdvancementsPacket$Action",
+     "name": "action"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "tab"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundSelectTradePacket": {
+   "id": 33,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "oz",
+   "write": [
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "item"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundSetBeaconPacket": {
+   "id": 34,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "pa",
+   "write": [
+    "writeVarInt(I)",
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "primary"
+    },
+    {
+     "type": "int",
+     "name": "secondary"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket": {
+   "id": 35,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "pb",
+   "write": [
+    "writeShort(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "slot"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundSetCommandBlockPacket": {
+   "id": 36,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "pc",
+   "write": [
+    "getVarIntSize(I)",
+    "writeUtf(Ljava/lang/String;)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.core.BlockPos",
+     "name": "pos"
+    },
+    {
+     "type": "java.lang.String",
+     "name": "command"
+    },
+    {
+     "type": "boolean",
+     "name": "trackOutput"
+    },
+    {
+     "type": "boolean",
+     "name": "conditional"
+    },
+    {
+     "type": "boolean",
+     "name": "automatic"
+    },
+    {
+     "type": "net.minecraft.world.level.block.entity.CommandBlockEntity$Mode",
+     "name": "mode"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundSetCommandMinecartPacket": {
+   "id": 37,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "pd",
+   "write": [
+    "writeVarInt(I)",
+    "writeUtf(Ljava/lang/String;)",
+    "writeBoolean(Z)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "entity"
+    },
+    {
+     "type": "java.lang.String",
+     "name": "command"
+    },
+    {
+     "type": "boolean",
+     "name": "trackOutput"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket": {
+   "id": 38,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "pe",
+   "write": [
+    "writeShort(I)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "slotNum"
+    },
+    {
+     "type": "net.minecraft.world.item.ItemStack",
+     "name": "itemStack"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundSetJigsawBlockPacket": {
+   "id": 39,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "pf",
+   "write": [
+    "getVarIntSize(I)",
+    "getVarIntSize(I)",
+    "getVarIntSize(I)",
+    "writeUtf(Ljava/lang/String;)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.core.BlockPos",
+     "name": "pos"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "attachementType"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "targetPool"
+    },
+    {
+     "type": "java.lang.String",
+     "name": "finalState"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundSetStructureBlockPacket": {
+   "id": 40,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "pg",
+   "write": [
+    "getVarIntSize(I)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeUtf(Ljava/lang/String;)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeByte(I)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeEnum(Ljava/lang/Enum;)",
+    "writeUtf(Ljava/lang/String;)",
+    "writeFloat(F)",
+    "readLongArray(J)",
+    "writeByte(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.core.BlockPos",
+     "name": "pos"
+    },
+    {
+     "type": "net.minecraft.world.level.block.entity.StructureBlockEntity$UpdateType",
+     "name": "updateType"
+    },
+    {
+     "type": "net.minecraft.world.level.block.state.properties.StructureMode",
+     "name": "mode"
+    },
+    {
+     "type": "java.lang.String",
+     "name": "name"
+    },
+    {
+     "type": "net.minecraft.core.BlockPos",
+     "name": "offset"
+    },
+    {
+     "type": "net.minecraft.core.BlockPos",
+     "name": "size"
+    },
+    {
+     "type": "net.minecraft.world.level.block.Mirror",
+     "name": "mirror"
+    },
+    {
+     "type": "net.minecraft.world.level.block.Rotation",
+     "name": "rotation"
+    },
+    {
+     "type": "java.lang.String",
+     "name": "data"
+    },
+    {
+     "type": "boolean",
+     "name": "ignoreEntities"
+    },
+    {
+     "type": "boolean",
+     "name": "showAir"
+    },
+    {
+     "type": "boolean",
+     "name": "showBoundingBox"
+    },
+    {
+     "type": "float",
+     "name": "integrity"
+    },
+    {
+     "type": "long",
+     "name": "seed"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundSignUpdatePacket": {
+   "id": 41,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "ph",
+   "write": [
+    "getVarIntSize(I)",
+    "writeUtf(Ljava/lang/String;)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.core.BlockPos",
+     "name": "pos"
+    },
+    {
+     "type": "java.lang.String[]",
+     "name": "lines"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundSwingPacket": {
+   "id": 42,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "pi",
+   "write": [
+    "writeEnum(Ljava/lang/Enum;)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.world.InteractionHand",
+     "name": "hand"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundTeleportToEntityPacket": {
+   "id": 43,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "pj",
+   "write": [
+    "writeUUID(Ljava/util/UUID;)"
+   ],
+   "fields": [
+    {
+     "type": "java.util.UUID",
+     "name": "uuid"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundUseItemOnPacket": {
+   "id": 44,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "pk",
+   "write": [
+    "writeEnum(Ljava/lang/Enum;)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.world.phys.BlockHitResult",
+     "name": "blockHit"
+    },
+    {
+     "type": "net.minecraft.world.InteractionHand",
+     "name": "hand"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.game.ServerboundUseItemPacket": {
+   "id": 45,
+   "state": "PLAY",
+   "flow": "SERVERBOUND",
+   "obf": "pl",
+   "write": [
+    "writeEnum(Ljava/lang/Enum;)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.world.InteractionHand",
+     "name": "hand"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.status.ServerboundStatusRequestPacket": {
+   "id": 0,
+   "state": "STATUS",
+   "flow": "SERVERBOUND",
+   "obf": "qi",
+   "write": [],
+   "fields": []
+  },
+  "net.minecraft.network.protocol.status.ClientboundStatusResponsePacket": {
+   "id": 0,
+   "state": "STATUS",
+   "flow": "CLIENTBOUND",
+   "obf": "qe",
+   "write": [
+    "writeUtf(Ljava/lang/String;)"
+   ],
+   "fields": [
+    {
+     "type": "com.google.gson.Gson",
+     "name": "GSON"
+    },
+    {
+     "type": "net.minecraft.network.protocol.status.ServerStatus",
+     "name": "status"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.status.ServerboundPingRequestPacket": {
+   "id": 1,
+   "state": "STATUS",
+   "flow": "SERVERBOUND",
+   "obf": "qh",
+   "write": [
+    "writeLong(J)"
+   ],
+   "fields": [
+    {
+     "type": "long",
+     "name": "time"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.status.ClientboundPongResponsePacket": {
+   "id": 1,
+   "state": "STATUS",
+   "flow": "CLIENTBOUND",
+   "obf": "qd",
+   "write": [
+    "writeLong(J)"
+   ],
+   "fields": [
+    {
+     "type": "long",
+     "name": "time"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.login.ClientboundLoginDisconnectPacket": {
+   "id": 0,
+   "state": "LOGIN",
+   "flow": "CLIENTBOUND",
+   "obf": "pv",
+   "write": [
+    "readUtf(I)"
+   ],
+   "fields": [
+    {
+     "type": "net.minecraft.network.chat.Component",
+     "name": "reason"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.login.ClientboundHelloPacket": {
+   "id": 1,
+   "state": "LOGIN",
+   "flow": "CLIENTBOUND",
+   "obf": "pt",
+   "write": [
+    "writeUtf(Ljava/lang/String;)",
+    "getVarIntSize(I)",
+    "getVarIntSize(I)"
+   ],
+   "fields": [
+    {
+     "type": "java.lang.String",
+     "name": "serverId"
+    },
+    {
+     "type": "java.security.PublicKey",
+     "name": "publicKey"
+    },
+    {
+     "type": "byte[]",
+     "name": "nonce"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.login.ClientboundGameProfilePacket": {
+   "id": 2,
+   "state": "LOGIN",
+   "flow": "CLIENTBOUND",
+   "obf": "ps",
+   "write": [
+    "writeUtf(Ljava/lang/String;)",
+    "writeUtf(Ljava/lang/String;)"
+   ],
+   "fields": [
+    {
+     "type": "com.mojang.authlib.GameProfile",
+     "name": "gameProfile"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.login.ClientboundLoginCompressionPacket": {
+   "id": 3,
+   "state": "LOGIN",
+   "flow": "CLIENTBOUND",
+   "obf": "pu",
+   "write": [
+    "writeVarInt(I)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "compressionThreshold"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.login.ClientboundCustomQueryPacket": {
+   "id": 4,
+   "state": "LOGIN",
+   "flow": "CLIENTBOUND",
+   "obf": "pr",
+   "write": [
+    "writeVarInt(I)",
+    "getVarIntSize(I)",
+    "copy()",
+    "writeBytes(Lio/netty/buffer/ByteBuf;)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "transactionId"
+    },
+    {
+     "type": "net.minecraft.resources.ResourceLocation",
+     "name": "identifier"
+    },
+    {
+     "type": "net.minecraft.network.FriendlyByteBuf",
+     "name": "data"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.login.ServerboundHelloPacket": {
+   "id": 0,
+   "state": "LOGIN",
+   "flow": "SERVERBOUND",
+   "obf": "py",
+   "write": [
+    "writeUtf(Ljava/lang/String;)"
+   ],
+   "fields": [
+    {
+     "type": "com.mojang.authlib.GameProfile",
+     "name": "gameProfile"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.login.ServerboundKeyPacket": {
+   "id": 1,
+   "state": "LOGIN",
+   "flow": "SERVERBOUND",
+   "obf": "pz",
+   "write": [
+    "readByteArray()",
+    "readByteArray()"
+   ],
+   "fields": [
+    {
+     "type": "byte[]",
+     "name": "keybytes"
+    },
+    {
+     "type": "byte[]",
+     "name": "nonce"
+    }
+   ]
+  },
+  "net.minecraft.network.protocol.login.ServerboundCustomQueryPacket": {
+   "id": 2,
+   "state": "LOGIN",
+   "flow": "SERVERBOUND",
+   "obf": "px",
+   "write": [
+    "writeVarInt(I)",
+    "writeBoolean(Z)",
+    "copy()",
+    "writeBytes(Lio/netty/buffer/ByteBuf;)",
+    "writeBoolean(Z)"
+   ],
+   "fields": [
+    {
+     "type": "int",
+     "name": "transactionId"
+    },
+    {
+     "type": "net.minecraft.network.FriendlyByteBuf",
+     "name": "data"
+    }
+   ]
+  }
+ }
+}
