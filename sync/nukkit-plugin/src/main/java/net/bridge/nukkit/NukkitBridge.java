@@ -17,8 +17,11 @@ import cn.nukkit.event.player.PlayerCreationEvent;
 import cn.nukkit.event.player.PlayerLoginEvent;
 import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
+import cn.nukkit.event.player.PlayerRespawnEvent;
 import cn.nukkit.item.Item;
 import cn.nukkit.level.Level;
+import cn.nukkit.level.Location;
+import cn.nukkit.level.generator.Generator;
 import cn.nukkit.level.format.generic.BaseFullChunk;
 import cn.nukkit.math.Vector3;
 import cn.nukkit.nbt.tag.CompoundTag;
@@ -80,8 +83,14 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private final Map<Long, String> realKeys = new HashMap<>();
     /** 本地玩家上次广播位置 */
     private final Map<String, double[]> lastPlayerMove = new HashMap<>();
+    /** 本地玩家上次所在维度 */
+    private final Map<UUID, Integer> localPlayerDims = new HashMap<>();
     /** 本地生物上次广播位置 */
     private final Map<Long, double[]> lastEntityMove = new HashMap<>();
+    /** 传送门冷却（uuid -> 下次可触发的 tick） */
+    private final Map<UUID, Long> portalCooldown = new HashMap<>();
+    /** 下界世界（Java 端同步区块的目标） */
+    private volatile Level netherLevel;
 
     /**
      * 可实体化为 Nukkit 真实实体的 Java 生物类型（Bukkit 小写类型名 → Nukkit 注册名）。
@@ -108,6 +117,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
         final UUID uuid;
         double x, y, z;
         float yaw, pitch;
+        int dim; // 0=主世界, 1=下界
 
         Virtual(long eid, int type, String name, UUID uuid, double x, double y, double z, float yaw, float pitch) {
             this.eid = eid; this.type = type; this.name = name; this.uuid = uuid;
@@ -129,6 +139,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
         link = new SyncLink(mode, host, port, "nukkit", this::onSyncMessage);
         link.start();
         getServer().getScheduler().scheduleDelayedTask(this::tick, 10);
+        // 等默认世界加载完再创建/加载下界世界
+        getServer().getScheduler().scheduleDelayedTask(this::ensureNether, 60);
         getLogger().info("BridgeSync 已启用: mode=" + mode + " target=" + host + ":" + port
                 + " authority=" + worldAuthority + " states=" + mapper.stateCount());
     }
@@ -136,6 +148,67 @@ public final class NukkitBridge extends PluginBase implements Listener {
     @Override
     public void onDisable() {
         if (link != null) link.stop();
+    }
+
+    // ====================== 下界世界 ======================
+
+    /** 创建/加载下界世界并打上 NETHER 维度标记（地形由 Java 端同步覆盖） */
+    private void ensureNether() {
+        try {
+            Server server = Server.getInstance();
+            if (!server.isLevelGenerated("nether")) {
+                Generator.addGenerator(BridgeVoidGen.class, "bridgevoid", Generator.TYPE_INFINITE);
+                server.generateLevel("nether", 9527L, BridgeVoidGen.class);
+            }
+            if (!server.isLevelLoaded("nether")) server.loadLevel("nether");
+            Level lv = server.getLevelByName("nether");
+            if (lv == null) {
+                getLogger().error("下界世界加载失败");
+                return;
+            }
+            if (lv.getDimension() != Level.DIMENSION_NETHER) {
+                // 0.14.3 没有 Level.setDimension，用反射把维度标成 NETHER
+                java.lang.reflect.Field f = Level.class.getDeclaredField("dimension");
+                f.setAccessible(true);
+                f.setInt(lv, Level.DIMENSION_NETHER);
+            }
+            lv.setSpawnLocation(new Vector3(8, 48, 8));
+            lv.setTime(Level.TIME_NIGHT);
+            lv.stopTime();
+            netherLevel = lv;
+            getLogger().info("下界世界已就绪: dimension=" + lv.getDimension());
+            // 握手时下界可能还没就绪，初始下界区块会被丢弃 → 就绪后请求 Java 重推
+            send(SyncMessage.dimSync(1));
+        } catch (Exception e) {
+            getLogger().error("下界世界创建失败: " + e.getMessage());
+        }
+    }
+
+    private Level levelOf(int dim) {
+        if (dim == 1) return netherLevel;
+        return Server.getInstance().getDefaultLevel();
+    }
+
+    private static int dimOf(Level lv) {
+        return lv != null && lv.getDimension() == Level.DIMENSION_NETHER ? 1 : 0;
+    }
+
+    /** 玩家切维度后：把同维度的镜像（Java 玩家/生物）重新发一份 */
+    private void resendMirrorsTo(Player p) {
+        int dim = dimOf(p.getLevel());
+        for (Virtual v : remotePlayers.values()) {
+            if (v.dim == dim) p.dataPacket(buildAddPlayer(v));
+        }
+        for (Virtual v : remoteEntities.values()) {
+            if (v.dim == dim) p.dataPacket(buildAddEntity(v));
+        }
+    }
+
+    /** 本地玩家切换维度：通知对端 + 重发镜像 */
+    private void onLocalDimChanged(Player p, int dim) {
+        send(SyncMessage.playerDim(p.getUniqueId().toString(), dim));
+        resendMirrorsTo(p);
+        getLogger().info(p.getName() + " 切换维度 -> " + (dim == 1 ? "下界" : "主世界"));
     }
 
     private void loadConfig() {
@@ -187,15 +260,33 @@ public final class NukkitBridge extends PluginBase implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
-        send(SyncMessage.playerJoin(p.getUniqueId().toString(), p.getName(),
-                p.getX(), p.getY() + EYE_OFFSET, p.getZ(), (float) p.getYaw(), (float) p.getPitch(), (float) p.getHealth()));
-        // 把已缓存的对端虚拟玩家/实体补给新加入的玩家
+        int dim = dimOf(p.getLevel());
+        localPlayerDims.put(p.getUniqueId(), dim);
+        send(SyncMessage.withDim(SyncMessage.playerJoin(p.getUniqueId().toString(), p.getName(),
+                p.getX(), p.getY() + EYE_OFFSET, p.getZ(), (float) p.getYaw(), (float) p.getPitch(), (float) p.getHealth()), dim));
+        // 把已缓存的对端同维度虚拟玩家/实体补给新加入的玩家
         for (Virtual v : remotePlayers.values()) {
-            p.dataPacket(buildAddPlayer(v));
+            if (v.dim == dim) p.dataPacket(buildAddPlayer(v));
         }
         for (Virtual v : remoteEntities.values()) {
-            p.dataPacket(buildAddEntity(v));
+            if (v.dim == dim) p.dataPacket(buildAddEntity(v));
         }
+    }
+
+    /** 在下界死亡的玩家重生后拉回主世界出生点（0.14.3 原生重生逻辑不处理跨维度） */
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent e) {
+        Player p = e.getPlayer();
+        if (dimOf(p.getLevel()) != 1) return;
+        getServer().getScheduler().scheduleDelayedTask(() -> {
+            if (!p.isOnline() || dimOf(p.getLevel()) != 1) return;
+            Level ow = Server.getInstance().getDefaultLevel();
+            Vector3 spawn = ow.getSpawnLocation();
+            p.teleport(new Location(spawn.getX(), spawn.getY(), spawn.getZ(), 0, 0, ow));
+            p.setDimension();
+            localPlayerDims.put(p.getUniqueId(), 0);
+            onLocalDimChanged(p, 0);
+        }, 10);
     }
 
     @EventHandler
@@ -224,8 +315,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
         if (suppressBlockEvents || b == null) return;
         int x = (int) b.getX(), y = (int) b.getY(), z = (int) b.getZ();
         int state = mapper.bedrockToState(b.getId(), b.getDamage());
+        int dim = b.getLevel() != null ? dimOf(b.getLevel()) : 0;
         // 统一向对端广播权威方块变化；若本端非权威，对端会回传权威结果
-        send(SyncMessage.blockChange(x, y, z, state, "nukkit:" + action));
+        send(SyncMessage.withDim(SyncMessage.blockChange(x, y, z, state, "nukkit:" + action), dim));
     }
 
     // 注意：Nukkit 0.14.3 的事件派发会把父类 EntityDamageEvent 也传给子类参数的
@@ -272,27 +364,48 @@ public final class NukkitBridge extends PluginBase implements Listener {
     /** 每 0.25 秒扫描本地玩家与生物位置，节流广播 */
     private void tick() {
         if (link != null && link.isConnected()) {
+            long now = Server.getInstance().getTick();
             for (Player p : Server.getInstance().getOnlinePlayers().values()) {
                 String id = p.getUniqueId().toString();
+                int dim = dimOf(p.getLevel());
                 double x = p.getX(), y = p.getY() + EYE_OFFSET, z = p.getZ();
                 double[] last = lastPlayerMove.get(id);
-                if (last == null || dist2(last, x, y, z, (float) p.getYaw(), (float) p.getPitch()) > 0.0025) {
+                Integer lastDim = localPlayerDims.get(p.getUniqueId());
+                if (last == null || lastDim == null || lastDim != dim
+                        || dist2(last, x, y, z, (float) p.getYaw(), (float) p.getPitch()) > 0.0025) {
                     lastPlayerMove.put(id, new double[]{x, y, z, (float) p.getYaw(), (float) p.getPitch()});
-                    send(SyncMessage.playerMove(id, x, y, z, (float) p.getYaw(), (float) p.getPitch()));
+                    localPlayerDims.put(p.getUniqueId(), dim);
+                    send(SyncMessage.withDim(
+                            SyncMessage.playerMove(id, x, y, z, (float) p.getYaw(), (float) p.getPitch()), dim));
+                }
+                // 传送门检测：脚下踩到门方块（id 90）触发跨维度旅行
+                if (now > portalCooldown.getOrDefault(p.getUniqueId(), 0L)) {
+                    int bid = p.getLevel().getBlockIdAt((int) Math.floor(p.getX()), (int) Math.floor(p.getY()), (int) Math.floor(p.getZ()));
+                    if (bid == 90) {
+                        portalCooldown.put(p.getUniqueId(), now + 100); // 5 秒冷却防来回抖动
+                        int targetDim = dim == 0 ? 1 : 0;
+                        double tx = dim == 0 ? p.getX() / 8 : p.getX() * 8;
+                        double tz = dim == 0 ? p.getZ() / 8 : p.getZ() * 8;
+                        send(SyncMessage.dimTravel(id, targetDim, tx, tz));
+                        getLogger().info(p.getName() + " 进入传送门 -> 请求前往 " + (targetDim == 1 ? "下界" : "主世界")
+                                + " (" + (int) tx + "," + (int) tz + ")");
+                    }
                 }
             }
-            Level level = Server.getInstance().getDefaultLevel();
-            for (Entity ent : level.getEntities()) {
-                if (ent instanceof Player || realKeys.containsKey(ent.getId())) continue;
-                long eid = ent.getId();
-                // 实体坐标不加视高（视高约定只用于玩家），Java 侧按脚底处理
-                double x = ent.getX(), y = ent.getY(), z = ent.getZ();
-                double[] last = lastEntityMove.get(eid);
-                if (last == null || dist2(last, x, y, z, (float) ent.getYaw(), (float) ent.getPitch()) > 0.01) {
-                    lastEntityMove.put(eid, new double[]{x, y, z, (float) ent.getYaw(), (float) ent.getPitch()});
-                    send(SyncMessage.entitySpawn("nukkit:" + eid,
-                            IdMapper.bedrockEntityToJava(ent.getNetworkId()),
-                            x, y, z, (float) ent.getYaw(), (float) ent.getPitch(), (float) ent.getHealth(), ent.getNameTag()));
+            // 实体扫描（全部维度；Java 权威，本端实体是对端镜像）
+            for (Level lv : Server.getInstance().getLevels().values()) {
+                int dim = dimOf(lv);
+                for (Entity ent : lv.getEntities()) {
+                    if (ent instanceof Player || realKeys.containsKey(ent.getId())) continue;
+                    long eid = ent.getId();
+                    double x = ent.getX(), y = ent.getY(), z = ent.getZ();
+                    double[] last = lastEntityMove.get(eid);
+                    if (last == null || dist2(last, x, y, z, (float) ent.getYaw(), (float) ent.getPitch()) > 0.01) {
+                        lastEntityMove.put(eid, new double[]{x, y, z, (float) ent.getYaw(), (float) ent.getPitch()});
+                        send(SyncMessage.withDim(SyncMessage.entitySpawn("nukkit:" + eid,
+                                IdMapper.bedrockEntityToJava(ent.getNetworkId()),
+                                x, y, z, (float) ent.getYaw(), (float) ent.getPitch(), (float) ent.getHealth(), ent.getNameTag()), dim));
+                    }
                 }
             }
         }
@@ -306,7 +419,14 @@ public final class NukkitBridge extends PluginBase implements Listener {
 
     // ====================== 对端消息 → 本端 ======================
 
+    // 同步消息在网络线程到达；0.14.3 的 Level.tick 遍历实体表，
+    // 网络线程里直接 spawn/close 实体会触发 ConcurrentModificationException，
+    // 因此统一调度到主线程处理（与 Java 侧一致）。
     private void onSyncMessage(JsonObject m) {
+        Server.getInstance().getScheduler().scheduleTask(() -> handleSyncMessage(m));
+    }
+
+    private void handleSyncMessage(JsonObject m) {
         String t = SyncMessage.t(m);
         switch (t) {
             case "HELLO": {
@@ -327,12 +447,14 @@ public final class NukkitBridge extends PluginBase implements Listener {
             case "PLAYER_JOIN": {
                 String id = SyncMessage.s(m, "id");
                 String name = SyncMessage.s(m, "name");
+                int dim = SyncMessage.dimOf(m);
                 Virtual v = new Virtual(EID.incrementAndGet(), 63, name, uuidOf(id),
                         SyncMessage.d(m, "x"), SyncMessage.d(m, "y") - EYE_OFFSET, SyncMessage.d(m, "z"),
                         SyncMessage.f(m, "yaw"), SyncMessage.f(m, "pitch"));
+                v.dim = dim;
                 remotePlayers.put(id, v);
-                broadcast(buildAddPlayer(v));
-                getLogger().info("Java 玩家进入: " + name);
+                broadcast(buildAddPlayer(v), dim);
+                getLogger().info("Java 玩家进入: " + name + " dim=" + dim);
                 Server.getInstance().broadcastMessage("§b[Java] " + name + " 加入了游戏");
                 break;
             }
@@ -343,30 +465,45 @@ public final class NukkitBridge extends PluginBase implements Listener {
                     RemovePlayerPacket pk = new RemovePlayerPacket();
                     pk.eid = v.eid;
                     pk.uuid = v.uuid;
-                    broadcast(pk);
+                    broadcast(pk, -1);
                     Server.getInstance().broadcastMessage("§b[Java] " + v.name + " 退出了游戏");
                 }
                 break;
             }
             case "PLAYER_MOVE": {
-                Virtual v = remotePlayers.get(SyncMessage.s(m, "id"));
+                String id = SyncMessage.s(m, "id");
+                Virtual v = remotePlayers.get(id);
                 if (v != null) {
-                    v.x = SyncMessage.d(m, "x");
-                    v.y = SyncMessage.d(m, "y") - EYE_OFFSET;
-                    v.z = SyncMessage.d(m, "z");
-                    v.yaw = SyncMessage.f(m, "yaw");
-                    v.pitch = SyncMessage.f(m, "pitch");
-                    MovePlayerPacket pk = new MovePlayerPacket();
-                    pk.eid = v.eid;
-                    pk.x = (float) v.x; pk.y = (float) v.y; pk.z = (float) v.z;
-                    pk.yaw = v.yaw; pk.headYaw = v.yaw; pk.pitch = v.pitch;
-                    pk.mode = MovePlayerPacket.MODE_NORMAL;
-                    broadcast(pk);
+                    int dim = SyncMessage.dimOf(m);
+                    if (v.dim != dim) {
+                        // Java 玩家换维度：所有基岩端移除旧镜像，同维度客户端重见
+                        broadcastRemovePlayer(v);
+                        v.dim = dim;
+                        v.x = SyncMessage.d(m, "x");
+                        v.y = SyncMessage.d(m, "y") - EYE_OFFSET;
+                        v.z = SyncMessage.d(m, "z");
+                        v.yaw = SyncMessage.f(m, "yaw");
+                        v.pitch = SyncMessage.f(m, "pitch");
+                        broadcast(buildAddPlayer(v), dim);
+                    } else {
+                        v.x = SyncMessage.d(m, "x");
+                        v.y = SyncMessage.d(m, "y") - EYE_OFFSET;
+                        v.z = SyncMessage.d(m, "z");
+                        v.yaw = SyncMessage.f(m, "yaw");
+                        v.pitch = SyncMessage.f(m, "pitch");
+                        MovePlayerPacket pk = new MovePlayerPacket();
+                        pk.eid = v.eid;
+                        pk.x = (float) v.x; pk.y = (float) v.y; pk.z = (float) v.z;
+                        pk.yaw = v.yaw; pk.headYaw = v.yaw; pk.pitch = v.pitch;
+                        pk.mode = MovePlayerPacket.MODE_NORMAL;
+                        broadcast(pk, dim);
+                    }
                 }
                 break;
             }
             case "ENTITY_SPAWN": {
                 String key = SyncMessage.s(m, "key");
+                int dim = SyncMessage.dimOf(m);
                 // Java 侧实体坐标就是脚底位置，不需要减视高（视高约定只用于玩家）
                 double x = SyncMessage.d(m, "x"), y = SyncMessage.d(m, "y"), z = SyncMessage.d(m, "z");
                 float yaw = SyncMessage.f(m, "yaw"), pitch = SyncMessage.f(m, "pitch");
@@ -378,15 +515,24 @@ public final class NukkitBridge extends PluginBase implements Listener {
                         realKeys.remove(real.getId());
                         break;
                     }
-                    // 已有真实实体：平时交给本地 AI 行走，只在远距离漂移时纠偏
-                    double dx = real.getX() - x, dy = real.getY() - y, dz = real.getZ() - z;
-                    if (dx * dx + dy * dy + dz * dz > 16) {
-                        real.teleport(new Vector3(x, y, z));
+                    // 镜像生物换维度：关闭旧的，走下面流程重建
+                    int oldDim = dimOf(real.getLevel());
+                    if (oldDim != dim) {
+                        realEntities.remove(key);
+                        realKeys.remove(real.getId());
+                        if (!real.closed) real.close();
+                        real = null;
+                    } else {
+                        // 已有真实实体：平时交给本地 AI 行走，只在远距离漂移时纠偏
+                        double dx = real.getX() - x, dy = real.getY() - y, dz = real.getZ() - z;
+                        if (dx * dx + dy * dy + dz * dz > 16) {
+                            real.teleport(new Vector3(x, y, z));
+                        }
+                        break;
                     }
-                    break;
                 }
                 // 尝试实体化：生成 Nukkit 真实实体（有 AI、可击杀、有掉落）
-                if (spawnReal(key, SyncMessage.s(m, "type"), x, y, z, yaw)) {
+                if (spawnReal(key, SyncMessage.s(m, "type"), x, y, z, yaw, dim)) {
                     break;
                 }
                 // 无法实体化的类型 → 贴图镜像
@@ -395,16 +541,19 @@ public final class NukkitBridge extends PluginBase implements Listener {
                     int type = IdMapper.javaEntityToBedrock(SyncMessage.s(m, "type"));
                     v = new Virtual(EID.incrementAndGet(), type, SyncMessage.s(m, "name"), null,
                             x, y, z, yaw, pitch);
+                    v.dim = dim;
                     remoteEntities.put(key, v);
-                    broadcast(buildAddEntity(v));
+                    broadcast(buildAddEntity(v), dim);
                 } else {
+                    v.dim = dim;
                     v.x = x; v.y = y; v.z = z; v.yaw = yaw; v.pitch = pitch;
-                    broadcast(buildMoveEntity(v));
+                    broadcast(buildMoveEntity(v), dim);
                 }
                 break;
             }
             case "ENTITY_MOVE": {
                 String key = SyncMessage.s(m, "key");
+                int dim = SyncMessage.dimOf(m);
                 Entity real = realEntities.get(key);
                 if (real != null) {
                     if (real.closed) {
@@ -421,12 +570,13 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 }
                 Virtual v = remoteEntities.get(key);
                 if (v != null) {
+                    v.dim = dim;
                     v.x = SyncMessage.d(m, "x");
                     v.y = SyncMessage.d(m, "y") - EYE_OFFSET;
                     v.z = SyncMessage.d(m, "z");
                     v.yaw = SyncMessage.f(m, "yaw");
                     v.pitch = SyncMessage.f(m, "pitch");
-                    broadcast(buildMoveEntity(v));
+                    broadcast(buildMoveEntity(v), dim);
                 }
                 break;
             }
@@ -443,7 +593,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 if (v != null) {
                     RemoveEntityPacket pk = new RemoveEntityPacket();
                     pk.eid = v.eid;
-                    broadcast(pk);
+                    broadcast(pk, v.dim);
                 }
                 break;
             }
@@ -458,7 +608,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 int state = SyncMessage.i(m, "state");
                 int packed = mapper.stateToBedrock(state);
                 int id = packed >>> 4, meta = packed & 0x0F;
-                Level level = Server.getInstance().getDefaultLevel();
+                Level level = levelOf(SyncMessage.dimOf(m));
+                if (level == null) break;
                 suppressBlockEvents = true;
                 try {
                     level.setBlock(new Vector3(x, y, z), Block.get(id, meta), false);
@@ -469,7 +620,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 pk.records = new UpdateBlockPacket.Entry[]{
                         new UpdateBlockPacket.Entry(x, z, y, id, meta, UpdateBlockPacket.FLAG_ALL_PRIORITY)
                 };
-                broadcast(pk);
+                broadcast(pk, SyncMessage.dimOf(m));
                 break;
             }
             case "DAMAGE": {
@@ -477,7 +628,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 float amount = SyncMessage.f(m, "amount");
                 if (target.startsWith("nukkit:")) {
                     long eid = Long.parseLong(target.substring(7));
-                    Entity ent = Server.getInstance().getDefaultLevel().getEntity(eid);
+                    Entity ent = findEntityByEid(eid);
                     if (ent != null && !(ent instanceof Player)) {
                         ent.setHealth(Math.max(0, ent.getHealth() - amount));
                     }
@@ -497,7 +648,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 break;
             }
             case "CHUNK": {
-                applyChunk(SyncMessage.i(m, "cx"), SyncMessage.i(m, "cz"), SyncMessage.s(m, "data"));
+                applyChunk(SyncMessage.i(m, "cx"), SyncMessage.i(m, "cz"), SyncMessage.s(m, "data"), SyncMessage.dimOf(m));
                 break;
             }
             case "SYNC_REQUEST": {
@@ -506,16 +657,49 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 }
                 break;
             }
+            case "DIM_READY": {
+                // Java 端已就绪落点：把踩门的基岩玩家切到目标维度
+                Player p = findPlayer(UUID.fromString(SyncMessage.s(m, "id")));
+                int dim = SyncMessage.i(m, "dim");
+                if (p == null) break;
+                Level target = levelOf(dim);
+                if (target == null) break;
+                double x = SyncMessage.d(m, "x"), y = SyncMessage.d(m, "y"), z = SyncMessage.d(m, "z");
+                p.teleport(new Location(x, y, z, 0, 0, target));
+                p.setDimension(); // 发 ChangeDimensionPacket（读取当前 level 的维度）
+                localPlayerDims.put(p.getUniqueId(), dim);
+                lastPlayerMove.remove(p.getUniqueId().toString());
+                onLocalDimChanged(p, dim);
+                getLogger().info(p.getName() + " 已传送到 " + (dim == 1 ? "下界" : "主世界")
+                        + " (" + (int) x + "," + (int) y + "," + (int) z + ")");
+                break;
+            }
+            case "PLAYER_DIM": {
+                // 对端真实玩家换维度：更新镜像维度并刷新可见性
+                String id = SyncMessage.s(m, "id");
+                Virtual v = remotePlayers.get(id);
+                if (v != null) {
+                    int dim = SyncMessage.i(m, "dim");
+                    broadcastRemovePlayer(v);
+                    v.dim = dim;
+                    broadcast(buildAddPlayer(v), dim);
+                }
+                break;
+            }
             default:
                 break;
         }
     }
 
-    private void applyChunk(int cx, int cz, String dataB64) {
+    private void applyChunk(int cx, int cz, String dataB64, int dim) {
         try {
             byte[] columns = BedrockChunkCodec.decompressB64(dataB64);
             int[] blocks = BedrockChunkCodec.decode(columns);
-            Level level = Server.getInstance().getDefaultLevel();
+            Level level = levelOf(dim);
+            if (level == null) {
+                getLogger().warning("维度 " + dim + " 世界未就绪，丢弃区块 (" + cx + "," + cz + ")");
+                return;
+            }
             BaseFullChunk chunk = level.getChunk(cx, cz, true);
             if (chunk == null) return;
             suppressBlockEvents = true;
@@ -528,12 +712,12 @@ public final class NukkitBridge extends PluginBase implements Listener {
             } finally {
                 suppressBlockEvents = false;
             }
-            // 刷新已加载该区块的客户端
+            // 刷新已加载该区块的客户端（只发给同维度玩家）
             FullChunkDataPacket pk = new FullChunkDataPacket();
             pk.chunkX = cx; pk.chunkZ = cz; pk.order = 0; pk.data = columns;
-            broadcast(pk);
+            broadcast(pk, dim);
         } catch (Exception e) {
-            getLogger().warning("应用区块失败 (" + cx + "," + cz + "): " + e.getMessage());
+            getLogger().warning("应用区块失败 dim=" + dim + " (" + cx + "," + cz + "): " + e.getMessage());
         }
     }
 
@@ -566,12 +750,13 @@ public final class NukkitBridge extends PluginBase implements Listener {
      * 把 Java 侧生物实体化为 Nukkit 真实实体（有 AI、可击杀、有原生掉落）。
      * 类型不在 REAL_TYPES 内则返回 false，走贴图镜像。
      */
-    private boolean spawnReal(String key, String javaType, double x, double y, double z, float yaw) {
+    private boolean spawnReal(String key, String javaType, double x, double y, double z, float yaw, int dim) {
         if (javaType == null) return false;
         String nukkitName = REAL_TYPES.get(javaType.toLowerCase());
         if (nukkitName == null) return false;
         try {
-            Level level = Server.getInstance().getDefaultLevel();
+            Level level = levelOf(dim);
+            if (level == null) return false;
             BaseFullChunk chunk = level.getChunk(((int) x) >> 4, ((int) z) >> 4, true);
             if (chunk == null) return false;
             CompoundTag nbt = new CompoundTag()
@@ -626,10 +811,28 @@ public final class NukkitBridge extends PluginBase implements Listener {
         return pk;
     }
 
-    private void broadcast(DataPacket pk) {
+    /** dim=-1 广播给所有玩家（如移除包）；否则只发给同维度玩家（跨维度实体不可见） */
+    private void broadcast(DataPacket pk, int dim) {
         for (Player p : Server.getInstance().getOnlinePlayers().values()) {
+            if (dim >= 0 && dimOf(p.getLevel()) != dim) continue;
             p.dataPacket(pk);
         }
+    }
+
+    private void broadcastRemovePlayer(Virtual v) {
+        RemovePlayerPacket pk = new RemovePlayerPacket();
+        pk.eid = v.eid;
+        pk.uuid = v.uuid;
+        broadcast(pk, -1);
+    }
+
+    /** 跨维度查找实体（0.14.3 的 Level.getEntity 只查本维度） */
+    private static Entity findEntityByEid(long eid) {
+        for (Level lv : Server.getInstance().getLevels().values()) {
+            Entity ent = lv.getEntity(eid);
+            if (ent != null) return ent;
+        }
+        return null;
     }
 
     private void send(JsonObject msg) {

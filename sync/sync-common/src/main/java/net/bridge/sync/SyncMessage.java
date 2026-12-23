@@ -142,6 +142,59 @@ public final class SyncMessage {
         return o;
     }
 
+    // ====================== 维度同步（0=主世界, 1=下界）======================
+
+    /** 给消息打维度标记；0 不写字段，兼容旧对端 */
+    public static JsonObject withDim(JsonObject o, int dim) {
+        if (dim != 0) o.addProperty("dim", dim);
+        return o;
+    }
+
+    /** 读取消息维度，缺省 0（主世界） */
+    public static int dimOf(JsonObject o) {
+        return o.has("dim") ? o.get("dim").getAsInt() : 0;
+    }
+
+    /** 基岩玩家踩进传送门 → 请求对端计算目标维度落点（Nukkit → Java） */
+    public static JsonObject dimTravel(String id, int targetDim, double x, double z) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "DIM_TRAVEL");
+        o.addProperty("id", id);
+        o.addProperty("dim", targetDim);
+        o.addProperty("x", x);
+        o.addProperty("z", z);
+        return o;
+    }
+
+    /** 目标维度落点已就绪（含安全 Y），请传送玩家（Java → Nukkit） */
+    public static JsonObject dimReady(String id, int dim, double x, double y, double z) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "DIM_READY");
+        o.addProperty("id", id);
+        o.addProperty("dim", dim);
+        o.addProperty("x", x);
+        o.addProperty("y", y);
+        o.addProperty("z", z);
+        return o;
+    }
+
+    /** 本端真实玩家切换了维度（双向：Java 玩家换维度 → Nukkit 刷新镜像） */
+    public static JsonObject playerDim(String id, int dim) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "PLAYER_DIM");
+        o.addProperty("id", id);
+        o.addProperty("dim", dim);
+        return o;
+    }
+
+    /** 请求对端重推指定维度的初始地形（握手早于对端世界就绪时补救，Nukkit → Java） */
+    public static JsonObject dimSync(int dim) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "DIM_SYNC");
+        o.addProperty("dim", dim);
+        return o;
+    }
+
     private static void addPos(JsonObject o, double x, double y, double z, float yaw, float pitch) {
         o.addProperty("x", x);
         o.addProperty("y", y);

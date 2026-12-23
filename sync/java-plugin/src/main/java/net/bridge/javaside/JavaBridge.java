@@ -20,6 +20,7 @@ import net.minecraft.server.v1_14_R1.WorldServer;
 import com.mojang.authlib.GameProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
@@ -36,6 +37,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 
@@ -71,14 +73,24 @@ public final class JavaBridge extends JavaPlugin implements Listener {
 
     /** 对端玩家 id -> NMS 虚拟玩家 */
     private final Map<String, EntityPlayer> remotePlayers = new LinkedHashMap<>();
+    /** 对端玩家 id -> 所在维度（0=主世界, 1=下界） */
+    private final Map<String, Integer> remotePlayerDims = new HashMap<>();
     /** 对端生物 key -> Bukkit 实体 */
     private final Map<String, org.bukkit.entity.Entity> remoteEntities = new LinkedHashMap<>();
+    /** 对端生物 key -> 所在维度 */
+    private final Map<String, Integer> remoteEntityDims = new HashMap<>();
     /** 本地玩家上次广播位置 */
     private final Map<String, double[]> lastPlayerMove = new HashMap<>();
+    /** 本地玩家上次广播维度 */
+    private final Map<String, Integer> lastPlayerDim = new HashMap<>();
     /** 本地生物上次广播位置 */
     private final Map<Long, double[]> lastEntityMove = new HashMap<>();
     /** 上一次扫描到的本地生物 key */
     private final Set<String> knownLocalEntities = new HashSet<>();
+    /** 已推送过的区块（"dim:cx,cz"），按需同步用 */
+    private final Set<String> pushedChunks = new HashSet<>();
+    /** 两座传送门的落点（主世界/下界），供 DIM_SYNC 时重发方块 */
+    private final Map<Integer, int[]> portalAnchors = new HashMap<>();
 
     @Override
     public void onEnable() {
@@ -96,6 +108,8 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         new BukkitRunnable() {
             @Override public void run() { tick(); }
         }.runTaskTimer(this, 10, 5);
+        // 服务器世界加载完成后：在主世界出生点与下界对应位置各建一座传送门
+        Bukkit.getScheduler().runTaskLater(this, this::buildPortals, 100L);
         getLogger().info("BridgeSync 已启用: mode=" + mode + " target=" + host + ":" + port
                 + " authority=" + worldAuthority + " states=" + mapper.stateCount());
     }
@@ -147,9 +161,12 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         send(SyncMessage.playerJoin(p.getUniqueId().toString(), p.getName(),
                 p.getLocation().getX(), p.getLocation().getY(), p.getLocation().getZ(),
                 p.getLocation().getYaw(), p.getLocation().getPitch(), (float) p.getHealth()));
-        // 给新加入的 Java 玩家补发已缓存的 Bedrock 虚拟玩家与生物
-        for (EntityPlayer v : remotePlayers.values()) {
-            spawnVirtualPlayerTo(v, p);
+        // 给新加入的 Java 玩家补发同维度的 Bedrock 虚拟玩家
+        int dim = dimOf(p.getWorld());
+        for (Map.Entry<String, EntityPlayer> en : remotePlayers.entrySet()) {
+            if (remotePlayerDims.getOrDefault(en.getKey(), 0) == dim) {
+                spawnVirtualPlayerTo(en.getValue(), p);
+            }
         }
         for (org.bukkit.entity.Entity v : remoteEntities.values()) {
             // Bukkit 原生实体已由世界自动同步给新玩家
@@ -169,6 +186,19 @@ public final class JavaBridge extends JavaPlugin implements Listener {
     }
 
     @EventHandler
+    public void onTeleport(PlayerTeleportEvent e) {
+        // 跨维度传送（下界门/指令等）→ 通知 Nukkit 刷新该玩家镜像的维度
+        if (e.getTo() == null || e.getFrom() == null) return;
+        int from = dimOf(e.getFrom().getWorld());
+        int to = dimOf(e.getTo().getWorld());
+        if (from == to) return;
+        Player p = e.getPlayer();
+        lastPlayerDim.put(p.getUniqueId().toString(), to);
+        send(SyncMessage.playerDim(p.getUniqueId().toString(), to));
+        getLogger().info(p.getName() + " 切换维度 -> " + (to == 1 ? "下界" : "主世界"));
+    }
+
+    @EventHandler
     public void onBlockBreak(BlockBreakEvent e) {
         broadcastBlock(e.getBlock(), "break");
     }
@@ -181,7 +211,86 @@ public final class JavaBridge extends JavaPlugin implements Listener {
     private void broadcastBlock(Block b, String action) {
         if (suppressBlockEvents || b == null) return;
         int state = stateId(b);
-        send(SyncMessage.blockChange(b.getX(), b.getY(), b.getZ(), state, "java:" + action));
+        send(SyncMessage.withDim(SyncMessage.blockChange(b.getX(), b.getY(), b.getZ(), state, "java:" + action),
+                dimOf(b.getWorld())));
+    }
+
+    /** 0=主世界, 1=下界 */
+    private static int dimOf(World w) {
+        return w != null && w.getEnvironment() == World.Environment.NETHER ? 1 : 0;
+    }
+
+    private static World worldOf(int dim) {
+        if (dim == 1) {
+            for (World w : Bukkit.getWorlds()) {
+                if (w.getEnvironment() == World.Environment.NETHER) return w;
+            }
+            return null;
+        }
+        return Bukkit.getWorlds().get(0);
+    }
+
+    // ====================== 传送门 ======================
+
+    /** 在主世界出生点旁与下界对应位置（÷8 坐标）各建一座黑曜石传送门 */
+    private void buildPortals() {
+        try {
+            World ow = Bukkit.getWorlds().get(0);
+            Location s = ow.getSpawnLocation();
+            int px = s.getBlockX() + 3, pz = s.getBlockZ() + 3;
+            int py = ow.getHighestBlockYAt(px, pz) + 1;
+            buildPortal(ow, px, py, pz, 0);
+            portalAnchors.put(0, new int[]{px, py, pz});
+            World ne = worldOf(1);
+            if (ne == null) {
+                getLogger().warning("未找到下界世界（allow-nether=false?），传送门仅建主世界");
+                return;
+            }
+            int nx = s.getBlockX() / 8, nz = s.getBlockZ() / 8;
+            int ny = netherGroundY(ne, nx, nz);
+            buildPortal(ne, nx, ny, nz, 1);
+            portalAnchors.put(1, new int[]{nx, ny, nz});
+            getLogger().info("传送门已就绪: 主世界(" + px + ") / 下界(" + nx + "," + nz + ")");
+        } catch (Exception e) {
+            getLogger().warning("建传送门失败: " + e.getMessage());
+        }
+    }
+
+    /** 下界安全落点：从 y=33 起向上找第一块实心方块 */
+    private static int netherGroundY(World w, int x, int z) {
+        for (int y = 33; y < 126; y++) {
+            if (w.getBlockAt(x, y, z).getType().isSolid() && !w.getBlockAt(x, y + 1, z).getType().isSolid()) return y + 1;
+        }
+        return 64;
+    }
+
+    private void buildPortal(World w, int x, int y, int z, int dim) {
+        suppressBlockEvents = true;
+        try {
+            for (int dx = 0; dx < 4; dx++) {
+                for (int dy = -1; dy <= 4; dy++) {
+                    boolean frame = dx == 0 || dx == 3 || dy == -1 || dy == 4;
+                    boolean portal = !frame && dy <= 3 && dy >= 0 && dx >= 1 && dx <= 2;
+                    if (dy == -1) {
+                        setPortalBlock(w, x + dx - 1, y - 1, z, Material.OBSIDIAN, dim);
+                        setPortalBlock(w, x + dx, y - 1, z, Material.OBSIDIAN, dim);
+                    } else {
+                        setPortalBlock(w, x + dx, y + dy, z,
+                                frame ? Material.OBSIDIAN : Material.NETHER_PORTAL, dim);
+                    }
+                }
+            }
+        } finally {
+            suppressBlockEvents = false;
+        }
+    }
+
+    private void setPortalBlock(World w, int x, int y, int z, Material m, int dim) {
+        Block b = w.getBlockAt(x, y, z);
+        if (b.getType() == m) return;
+        b.setType(m, false);
+        int state = stateId(b);
+        send(SyncMessage.withDim(SyncMessage.blockChange(x, y, z, state, "java:portal"), dim));
     }
 
     @EventHandler
@@ -196,31 +305,54 @@ public final class JavaBridge extends JavaPlugin implements Listener {
 
     private void tick() {
         if (link != null && link.isConnected()) {
-            World world = Bukkit.getWorlds().get(0);
+            // 玩家位置（含维度）+ 走到新区块时按需推送地形
             for (Player p : Bukkit.getOnlinePlayers()) {
                 Location l = p.getLocation();
                 String id = p.getUniqueId().toString();
+                int dim = dimOf(p.getWorld());
                 double[] last = lastPlayerMove.get(id);
-                if (last == null || dist2(last, l.getX(), l.getY(), l.getZ(), l.getYaw(), l.getPitch()) > 0.0025) {
+                Integer lastDim = lastPlayerDim.get(id);
+                if (last == null || lastDim == null || lastDim != dim
+                        || dist2(last, l.getX(), l.getY(), l.getZ(), l.getYaw(), l.getPitch()) > 0.0025) {
                     lastPlayerMove.put(id, new double[]{l.getX(), l.getY(), l.getZ(), l.getYaw(), l.getPitch()});
-                    send(SyncMessage.playerMove(id, l.getX(), l.getY(), l.getZ(), l.getYaw(), l.getPitch()));
+                    lastPlayerDim.put(id, dim);
+                    send(SyncMessage.withDim(
+                            SyncMessage.playerMove(id, l.getX(), l.getY(), l.getZ(), l.getYaw(), l.getPitch()), dim));
                 }
+                queueChunksAround(dim, l.getBlockX() >> 4, l.getBlockZ() >> 4, 1);
             }
+            // Bedrock 镜像玩家走到哪里就把地形推到哪里
+            for (Map.Entry<String, EntityPlayer> e : remotePlayers.entrySet()) {
+                int dim = remotePlayerDims.getOrDefault(e.getKey(), 0);
+                EntityPlayer ep = e.getValue();
+                queueChunksAround(dim, ((int) Math.floor(ep.locX)) >> 4, ((int) Math.floor(ep.locZ)) >> 4, 1);
+            }
+            // 实体扫描（全部维度）；新实体每轮限额，避免世界加载时风暴挤死对端主线程
+            int budget = 30;
             Set<String> now = new HashSet<>();
-            for (org.bukkit.entity.Entity ent : world.getEntities()) {
-                if (ent instanceof Player || remoteEntities.containsValue(ent)) continue;
-                String key = "java:" + ent.getEntityId();
-                now.add(key);
-                Location l = ent.getLocation();
-                double[] last = lastEntityMove.get((long) ent.getEntityId());
-                if (last == null || dist2(last, l.getX(), l.getY(), l.getZ(), l.getYaw(), l.getPitch()) > 0.01
-                        || !knownLocalEntities.contains(key)) {
-                    lastEntityMove.put((long) ent.getEntityId(),
-                            new double[]{l.getX(), l.getY(), l.getZ(), l.getYaw(), l.getPitch()});
-                    send(SyncMessage.entitySpawn(key, ent.getType().name().toLowerCase(),
-                            l.getX(), l.getY(), l.getZ(), l.getYaw(), l.getPitch(),
-                            ent instanceof LivingEntity ? (float) ((LivingEntity) ent).getHealth() : 20f,
-                            ent.getCustomName()));
+            for (World w : Bukkit.getWorlds()) {
+                int dim = dimOf(w);
+                for (org.bukkit.entity.Entity ent : w.getEntities()) {
+                    if (ent instanceof Player || remoteEntities.containsValue(ent)) continue;
+                    String key = "java:" + ent.getEntityId();
+                    now.add(key);
+                    boolean known = knownLocalEntities.contains(key);
+                    if (!known) {
+                        if (budget <= 0) continue; // 新实体留给后续轮次
+                        budget--;
+                        knownLocalEntities.add(key);
+                    }
+                    Location l = ent.getLocation();
+                    double[] last = lastEntityMove.get((long) ent.getEntityId());
+                    if (!known || last == null
+                            || dist2(last, l.getX(), l.getY(), l.getZ(), l.getYaw(), l.getPitch()) > 0.01) {
+                        lastEntityMove.put((long) ent.getEntityId(),
+                                new double[]{l.getX(), l.getY(), l.getZ(), l.getYaw(), l.getPitch()});
+                        send(SyncMessage.withDim(SyncMessage.entitySpawn(key, ent.getType().name().toLowerCase(),
+                                l.getX(), l.getY(), l.getZ(), l.getYaw(), l.getPitch(),
+                                ent instanceof LivingEntity ? (float) ((LivingEntity) ent).getHealth() : 20f,
+                                ent.getCustomName()), dim));
+                    }
                 }
             }
             for (String gone : knownLocalEntities) {
@@ -252,12 +384,19 @@ public final class JavaBridge extends JavaPlugin implements Listener {
             case "HELLO": {
                 getLogger().info("对端服务端已握手: " + SyncMessage.s(m, "side"));
                 for (Player p : Bukkit.getOnlinePlayers()) {
-                    send(SyncMessage.playerJoin(p.getUniqueId().toString(), p.getName(),
+                    int dim = dimOf(p.getWorld());
+                    send(SyncMessage.withDim(SyncMessage.playerJoin(p.getUniqueId().toString(), p.getName(),
                             p.getLocation().getX(), p.getLocation().getY(), p.getLocation().getZ(),
-                            p.getLocation().getYaw(), p.getLocation().getPitch(), (float) p.getHealth()));
+                            p.getLocation().getYaw(), p.getLocation().getPitch(), (float) p.getHealth()), dim));
                 }
                 if ("java".equals(worldAuthority)) {
                     sendChunksAroundSpawn(syncRadius);
+                    // 下界：把传送门落点周边地形也推过去
+                    World ne = worldOf(1);
+                    if (ne != null) {
+                        Location s = Bukkit.getWorlds().get(0).getSpawnLocation();
+                        queueChunksAround(1, (s.getBlockX() / 8) >> 4, (s.getBlockZ() / 8) >> 4, 3);
+                    }
                 } else {
                     send(SyncMessage.syncRequest(syncRadius));
                 }
@@ -266,38 +405,49 @@ public final class JavaBridge extends JavaPlugin implements Listener {
             case "PLAYER_JOIN": {
                 String id = SyncMessage.s(m, "id");
                 String name = SyncMessage.s(m, "name");
+                int dim = SyncMessage.dimOf(m);
                 EntityPlayer ep = createVirtualPlayer(id, name,
                         SyncMessage.d(m, "x"), SyncMessage.d(m, "y"), SyncMessage.d(m, "z"),
                         SyncMessage.f(m, "yaw"), SyncMessage.f(m, "pitch"));
                 remotePlayers.put(id, ep);
-                broadcastPacket(new PacketPlayOutPlayerInfo(PacketPlayOutPlayerInfo.EnumPlayerInfoAction.ADD_PLAYER, ep));
-                broadcastPacket(new PacketPlayOutNamedEntitySpawn(ep));
-                getLogger().info("Bedrock 玩家进入: " + name);
+                remotePlayerDims.put(id, dim);
+                broadcastPacket(new PacketPlayOutPlayerInfo(PacketPlayOutPlayerInfo.EnumPlayerInfoAction.ADD_PLAYER, ep), dim);
+                broadcastPacket(new PacketPlayOutNamedEntitySpawn(ep), dim);
+                getLogger().info("Bedrock 玩家进入: " + name + " dim=" + dim);
                 Bukkit.broadcastMessage("§a[Bedrock] " + name + " 加入了游戏");
                 break;
             }
             case "PLAYER_QUIT": {
                 String id = SyncMessage.s(m, "id");
                 EntityPlayer ep = remotePlayers.remove(id);
+                remotePlayerDims.remove(id);
                 if (ep != null) {
-                    broadcastPacket(new PacketPlayOutEntityDestroy(ep.getId()));
-                    broadcastPacket(new PacketPlayOutPlayerInfo(PacketPlayOutPlayerInfo.EnumPlayerInfoAction.REMOVE_PLAYER, ep));
+                    broadcastPacket(new PacketPlayOutEntityDestroy(ep.getId()), -1);
+                    broadcastPacket(new PacketPlayOutPlayerInfo(PacketPlayOutPlayerInfo.EnumPlayerInfoAction.REMOVE_PLAYER, ep), -1);
                     Bukkit.broadcastMessage("§a[Bedrock] " + ep.getName() + " 退出了游戏");
                 }
                 break;
             }
             case "PLAYER_MOVE": {
-                EntityPlayer ep = remotePlayers.get(SyncMessage.s(m, "id"));
+                String id = SyncMessage.s(m, "id");
+                EntityPlayer ep = remotePlayers.get(id);
                 if (ep != null) {
+                    int dim = SyncMessage.dimOf(m);
+                    Integer prev = remotePlayerDims.get(id);
+                    if (prev == null || prev != dim) {
+                        // Bedrock 玩家切换维度：对所有 Java 客户端销毁旧镜像，在目标维度重见
+                        mirrorDimSwitch(id, ep, dim);
+                    }
                     ep.setLocation(SyncMessage.d(m, "x"), SyncMessage.d(m, "y"), SyncMessage.d(m, "z"),
                             SyncMessage.f(m, "yaw"), SyncMessage.f(m, "pitch"));
-                    broadcastPacket(new PacketPlayOutEntityTeleport(ep));
+                    broadcastPacket(new PacketPlayOutEntityTeleport(ep), dim);
                 }
                 break;
             }
             case "ENTITY_SPAWN": {
                 String key = SyncMessage.s(m, "key");
                 double x = SyncMessage.d(m, "x"), y = SyncMessage.d(m, "y"), z = SyncMessage.d(m, "z");
+                int dim = SyncMessage.dimOf(m);
                 org.bukkit.entity.Entity ent = remoteEntities.get(key);
                 if (ent == null) {
                     String javaType = SyncMessage.s(m, "type");
@@ -307,13 +457,31 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                     } catch (Exception ex) {
                         type = org.bukkit.entity.EntityType.PIG;
                     }
-                    World w = Bukkit.getWorlds().get(0);
+                    World w = worldOf(dim);
+                    if (w == null) break;
                     ent = w.spawnEntity(new Location(w, x, y, z), type);
                     ent.setCustomName(SyncMessage.s(m, "name"));
                     remoteEntities.put(key, ent);
+                    remoteEntityDims.put(key, dim);
                 } else {
-                    ent.teleport(new Location(ent.getWorld(), x, y, z,
-                            SyncMessage.f(m, "yaw"), SyncMessage.f(m, "pitch")));
+                    Integer prev = remoteEntityDims.get(key);
+                    if (prev != null && prev != dim) {
+                        // 镜像生物换维度：旧的移除，目标维度重新生成
+                        ent.remove();
+                        remoteEntities.remove(key);
+                        remoteEntityDims.put(key, dim);
+                        World w = worldOf(dim);
+                        if (w == null) break;
+                        try {
+                            org.bukkit.entity.EntityType type = org.bukkit.entity.EntityType.valueOf(
+                                    SyncMessage.s(m, "type").replace("minecraft:", "").toUpperCase());
+                            ent = w.spawnEntity(new Location(w, x, y, z), type);
+                            remoteEntities.put(key, ent);
+                        } catch (Exception ignored) {}
+                    } else {
+                        ent.teleport(new Location(ent.getWorld(), x, y, z,
+                                SyncMessage.f(m, "yaw"), SyncMessage.f(m, "pitch")));
+                    }
                 }
                 break;
             }
@@ -327,7 +495,9 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                 break;
             }
             case "ENTITY_DESPAWN": {
-                org.bukkit.entity.Entity ent = remoteEntities.remove(SyncMessage.s(m, "key"));
+                String key = SyncMessage.s(m, "key");
+                org.bukkit.entity.Entity ent = remoteEntities.remove(key);
+                remoteEntityDims.remove(key);
                 if (ent != null) ent.remove();
                 break;
             }
@@ -338,7 +508,7 @@ public final class JavaBridge extends JavaPlugin implements Listener {
             }
             case "BLOCK_CHANGE": {
                 applyBlockChange(SyncMessage.i(m, "x"), SyncMessage.i(m, "y"), SyncMessage.i(m, "z"),
-                        SyncMessage.i(m, "state"));
+                        SyncMessage.i(m, "state"), SyncMessage.dimOf(m));
                 break;
             }
             case "DAMAGE": {
@@ -375,13 +545,65 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                 }
                 break;
             }
+            case "DIM_TRAVEL": {
+                // Bedrock 玩家踩进传送门：计算目标维度落点，传送 Java 镜像并回复坐标
+                String id = SyncMessage.s(m, "id");
+                int dim = SyncMessage.i(m, "dim");
+                double x = SyncMessage.d(m, "x"), z = SyncMessage.d(m, "z");
+                World w = worldOf(dim);
+                if (w == null) break;
+                int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+                int y = dim == 1 ? netherGroundY(w, bx, bz)
+                        : w.getHighestBlockYAt(bx, bz) + 1;
+                EntityPlayer ep = remotePlayers.get(id);
+                if (ep != null) {
+                    Integer prev = remotePlayerDims.get(id);
+                    ep.setLocation(x, y, z, 0f, 0f);
+                    if (prev == null || prev != dim) mirrorDimSwitch(id, ep, dim);
+                }
+                queueChunksAround(dim, bx >> 4, bz >> 4, 2);
+                send(SyncMessage.dimReady(id, dim, x, y, z));
+                getLogger().info("传送门旅行: " + id + " -> dim" + dim + " (" + bx + "," + y + "," + bz + ")");
+                break;
+            }
+            case "PLAYER_DIM": {
+                // 对端真实玩家换维度：刷新该玩家的镜像可见性
+                String id = SyncMessage.s(m, "id");
+                EntityPlayer ep = remotePlayers.get(id);
+                if (ep != null) {
+                    int dim = SyncMessage.i(m, "dim");
+                    Integer prev = remotePlayerDims.get(id);
+                    remotePlayerDims.put(id, dim);
+                    if (prev == null || prev != dim) mirrorDimSwitch(id, ep, dim);
+                }
+                break;
+            }
+            case "DIM_SYNC": {
+                // 对端维度世界刚就绪：强制重推该维度的落点地形 + 传送门方块
+                if (!"java".equals(worldAuthority)) break;
+                int dim = SyncMessage.i(m, "dim");
+                World w = worldOf(dim);
+                if (w == null) break;
+                Location s = Bukkit.getWorlds().get(0).getSpawnLocation();
+                if (dim == 1) {
+                    int nx = s.getBlockX() / 8, nz = s.getBlockZ() / 8;
+                    forcePushChunks(w, dim, (nx >> 4) - 3, (nz >> 4) - 3, 7);
+                } else {
+                    forcePushChunks(w, dim, (s.getBlockX() >> 4) - 3, (s.getBlockZ() >> 4) - 3, 7);
+                }
+                int[] anchor = portalAnchors.get(dim);
+                if (anchor != null) resendPortal(w, dim, anchor[0], anchor[1], anchor[2]);
+                getLogger().info("下界同步重推完成 dim=" + dim);
+                break;
+            }
             default:
                 break;
         }
     }
 
-    private void applyBlockChange(int x, int y, int z, int state) {
-        World w = Bukkit.getWorlds().get(0);
+    private void applyBlockChange(int x, int y, int z, int state, int dim) {
+        World w = worldOf(dim);
+        if (w == null) return;
         Block b = w.getBlockAt(x, y, z);
         IBlockData data = stateToData(state);
         if (data == null) return;
@@ -422,22 +644,75 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         int pcx = spawn.getBlockX() >> 4, pcz = spawn.getBlockZ() >> 4;
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
-                int cx = pcx + dx, cz = pcz + dz;
-                int[] raw = new int[BedrockChunkCodec.HEIGHT * 256];
-                for (int y = 0; y < BedrockChunkCodec.HEIGHT; y++) {
-                    for (int x = 0; x < 16; x++) {
-                        for (int z = 0; z < 16; z++) {
-                            raw[y * 256 + z * 16 + x] =
-                                    mapper.stateToBedrock(stateId(w.getBlockAt((cx << 4) + x, y, (cz << 4) + z)));
-                        }
-                    }
-                }
-                try {
-                    send(SyncMessage.chunk(cx, cz,
-                            BedrockChunkCodec.compressB64(BedrockChunkCodec.encode(raw))));
-                } catch (Exception ignored) {}
+                pushChunk(w, 0, pcx + dx, pcz + dz);
             }
         }
+    }
+
+    /** 玩家走到没同步过的区块时，把周边地形补推给基岩端（按维度独立去重） */
+    private void queueChunksAround(int dim, int pcx, int pcz, int radius) {
+        if (link == null || !link.isConnected()) return;
+        World w = worldOf(dim);
+        if (w == null) return;
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                int cx = pcx + dx, cz = pcz + dz;
+                String key = dim + ":" + cx + "," + cz;
+                if (pushedChunks.contains(key)) continue;
+                pushedChunks.add(key);
+                pushChunk(w, dim, cx, cz);
+            }
+        }
+    }
+
+    private void pushChunk(World w, int dim, int cx, int cz) {
+        int[] raw = new int[BedrockChunkCodec.HEIGHT * 256];
+        for (int y = 0; y < BedrockChunkCodec.HEIGHT; y++) {
+            for (int x = 0; x < 16; x++) {
+                for (int z = 0; z < 16; z++) {
+                    raw[y * 256 + z * 16 + x] =
+                            mapper.stateToBedrock(stateId(w.getBlockAt((cx << 4) + x, y, (cz << 4) + z)));
+                }
+            }
+        }
+        try {
+            send(SyncMessage.withDim(SyncMessage.chunk(cx, cz,
+                    BedrockChunkCodec.compressB64(BedrockChunkCodec.encode(raw))), dim));
+        } catch (Exception ignored) {}
+    }
+
+    /** 不去重强制推送 size*size 区块（DIM_SYNC 补推用） */
+    private void forcePushChunks(World w, int dim, int pcx, int pcz, int size) {
+        for (int dx = 0; dx < size; dx++) {
+            for (int dz = 0; dz < size; dz++) {
+                pushChunk(w, dim, pcx + dx, pcz + dz);
+            }
+        }
+    }
+
+    /** 按传送门布局把当前世界方块状态重发给基岩端（Nukkit 下界晚就绪时补救） */
+    private void resendPortal(World w, int dim, int x, int y, int z) {
+        suppressBlockEvents = true;
+        try {
+            for (int dx = 0; dx < 4; dx++) {
+                for (int dy = -1; dy <= 4; dy++) {
+                    boolean frame = dx == 0 || dx == 3 || dy == -1 || dy == 4;
+                    if (dy == -1) {
+                        sendPortalBlockAt(w, dim, x + dx - 1, y - 1, z);
+                        sendPortalBlockAt(w, dim, x + dx, y - 1, z);
+                    } else if (frame || (dx >= 1 && dx <= 2 && dy >= 0 && dy <= 3)) {
+                        sendPortalBlockAt(w, dim, x + dx, y + dy, z);
+                    }
+                }
+            }
+        } finally {
+            suppressBlockEvents = false;
+        }
+    }
+
+    private void sendPortalBlockAt(World w, int dim, int x, int y, int z) {
+        Block b = w.getBlockAt(x, y, z);
+        send(SyncMessage.withDim(SyncMessage.blockChange(x, y, z, stateId(b), "java:portal"), dim));
     }
 
     private EntityPlayer createVirtualPlayer(String id, String name, double x, double y, double z, float yaw, float pitch) {
@@ -455,21 +730,34 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         PlayerConnectionHolder.send(target, new PacketPlayOutNamedEntitySpawn(ep));
     }
 
+    /** 镜像玩家换维度：所有 Java 客户端移除旧镜像，仅目标维度的客户端重新可见 */
+    private void mirrorDimSwitch(String id, EntityPlayer ep, int dim) {
+        remotePlayerDims.put(id, dim);
+        broadcastPacket(new PacketPlayOutEntityDestroy(ep.getId()), -1);
+        broadcastPacket(new PacketPlayOutPlayerInfo(PacketPlayOutPlayerInfo.EnumPlayerInfoAction.REMOVE_PLAYER, ep), -1);
+        broadcastPacket(new PacketPlayOutPlayerInfo(PacketPlayOutPlayerInfo.EnumPlayerInfoAction.ADD_PLAYER, ep), dim);
+        broadcastPacket(new PacketPlayOutNamedEntitySpawn(ep), dim);
+    }
+
     private static final class PlayerConnectionHolder {
         static void send(Player p, Packet<?> packet) {
             ((CraftPlayer) p).getHandle().playerConnection.sendPacket(packet);
         }
     }
 
-    private void broadcastPacket(Packet<?> packet) {
+    /** dim=-1 表示广播给所有玩家（如移除包），否则只发给同维度玩家 */
+    private void broadcastPacket(Packet<?> packet, int dim) {
         for (Player p : Bukkit.getOnlinePlayers()) {
+            if (dim >= 0 && dimOf(p.getWorld()) != dim) continue;
             PlayerConnectionHolder.send(p, packet);
         }
     }
 
     private org.bukkit.entity.Entity findEntity(int eid) {
-        for (org.bukkit.entity.Entity ent : Bukkit.getWorlds().get(0).getEntities()) {
-            if (ent.getEntityId() == eid) return ent;
+        for (World w : Bukkit.getWorlds()) {
+            for (org.bukkit.entity.Entity ent : w.getEntities()) {
+                if (ent.getEntityId() == eid) return ent;
+            }
         }
         return null;
     }
