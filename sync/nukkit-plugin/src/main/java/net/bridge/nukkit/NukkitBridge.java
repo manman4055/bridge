@@ -11,6 +11,7 @@ import cn.nukkit.event.block.BlockBreakEvent;
 import cn.nukkit.event.block.BlockPlaceEvent;
 import cn.nukkit.event.entity.EntityDamageByEntityEvent;
 import cn.nukkit.event.entity.EntityDamageEvent;
+import cn.nukkit.event.entity.EntityDeathEvent;
 import cn.nukkit.event.player.PlayerChatEvent;
 import cn.nukkit.event.player.PlayerCreationEvent;
 import cn.nukkit.event.player.PlayerLoginEvent;
@@ -20,6 +21,10 @@ import cn.nukkit.item.Item;
 import cn.nukkit.level.Level;
 import cn.nukkit.level.format.generic.BaseFullChunk;
 import cn.nukkit.math.Vector3;
+import cn.nukkit.nbt.tag.CompoundTag;
+import cn.nukkit.nbt.tag.DoubleTag;
+import cn.nukkit.nbt.tag.FloatTag;
+import cn.nukkit.nbt.tag.ListTag;
 import cn.nukkit.network.protocol.AddEntityPacket;
 import cn.nukkit.network.protocol.AddPlayerPacket;
 import cn.nukkit.network.protocol.DataPacket;
@@ -67,12 +72,34 @@ public final class NukkitBridge extends PluginBase implements Listener {
 
     /** 对端玩家 id -> 虚拟实体信息 */
     private final Map<String, Virtual> remotePlayers = new LinkedHashMap<>();
-    /** 对端生物 key -> 虚拟实体信息 */
+    /** 对端生物 key -> 虚拟实体信息（贴图镜像，用于无法实体化的类型） */
     private final Map<String, Virtual> remoteEntities = new LinkedHashMap<>();
+    /** 对端生物 key -> 本地真实实体（有 AI、可击杀、有掉落） */
+    private final Map<String, Entity> realEntities = new HashMap<>();
+    /** 本地真实实体 eid -> 对端 key */
+    private final Map<Long, String> realKeys = new HashMap<>();
     /** 本地玩家上次广播位置 */
     private final Map<String, double[]> lastPlayerMove = new HashMap<>();
     /** 本地生物上次广播位置 */
     private final Map<Long, double[]> lastEntityMove = new HashMap<>();
+
+    /**
+     * 可实体化为 Nukkit 真实实体的 Java 生物类型（Bukkit 小写类型名 → Nukkit 注册名）。
+     * Nukkit 0.14.3 只有这些实体类；其余类型走贴图镜像。
+     * 注意：0.14.3 协议没有羊肉（0.15 才加入），羊死亡原生掉落羊毛；
+     * 牛掉生牛肉、猪掉猪排、鸡掉鸡肉（均原生支持）。
+     */
+    private static final Map<String, String> REAL_TYPES = new HashMap<>();
+    static {
+        REAL_TYPES.put("sheep", "Sheep");
+        REAL_TYPES.put("cow", "Cow");
+        REAL_TYPES.put("pig", "Pig");
+        REAL_TYPES.put("chicken", "Chicken");
+        REAL_TYPES.put("rabbit", "Rabbit");
+        REAL_TYPES.put("wolf", "Wolf");
+        REAL_TYPES.put("ocelot", "Ocelot");
+        REAL_TYPES.put("creeper", "Creeper");
+    }
 
     private static final class Virtual {
         final long eid;
@@ -201,22 +228,45 @@ public final class NukkitBridge extends PluginBase implements Listener {
         send(SyncMessage.blockChange(x, y, z, state, "nukkit:" + action));
     }
 
+    // 注意：Nukkit 0.14.3 的事件派发会把父类 EntityDamageEvent 也传给子类参数的
+    // 处理方法（argument type mismatch），因此两个伤害事件必须合并为一个方法处理。
     @EventHandler
-    public void onDamage(EntityDamageByEntityEvent e) {
+    public void onDamage(EntityDamageEvent e) {
         Entity victim = e.getEntity();
-        String target = victim instanceof Player
-                ? ((Player) victim).getUniqueId().toString() : "nukkit:" + victim.getId();
-        String by = e.getDamager() instanceof Player
-                ? ((Player) e.getDamager()).getUniqueId().toString() : "nukkit:" + e.getDamager().getId();
+        boolean byEntity = e instanceof EntityDamageByEntityEvent;
+        // 玩家的环境伤害（摔落/溺水等）不同步，与原有行为一致
+        if (victim instanceof Player && !byEntity) return;
+        String key = realKeys.get(victim.getId());
+        String target;
+        if (key != null) {
+            // 本地镜像的真实生物 → 通知 Java 侧同步伤害（key 即 Java 侧实体标识）
+            target = key;
+        } else if (victim instanceof Player) {
+            target = ((Player) victim).getUniqueId().toString();
+        } else {
+            target = "nukkit:" + victim.getId();
+        }
+        String by = "";
+        if (byEntity) {
+            Entity damager = ((EntityDamageByEntityEvent) e).getDamager();
+            by = damager instanceof Player
+                    ? ((Player) damager).getUniqueId().toString() : "nukkit:" + damager.getId();
+        }
         send(SyncMessage.damage(target, by, e.getDamage()));
     }
 
+    /**
+     * 生物死亡：清理映射。掉落由 EntityLiving 原生路径完成
+     * （EntitySheep→羊毛、EntityCow→生牛肉、EntityPig→猪排、EntityChicken→鸡肉/羽毛）。
+     */
     @EventHandler
-    public void onEntityDamage(EntityDamageEvent e) {
-        if (e instanceof EntityDamageByEntityEvent) return;
-        Entity victim = e.getEntity();
-        if (victim instanceof Player) return;
-        send(SyncMessage.damage("nukkit:" + victim.getId(), "", e.getDamage()));
+    public void onEntityDeath(EntityDeathEvent e) {
+        Entity ent = e.getEntity();
+        String key = realKeys.remove(ent.getId());
+        if (key != null) {
+            realEntities.remove(key);
+            lastEntityMove.remove(ent.getId());
+        }
     }
 
     /** 每 0.25 秒扫描本地玩家与生物位置，节流广播 */
@@ -233,9 +283,10 @@ public final class NukkitBridge extends PluginBase implements Listener {
             }
             Level level = Server.getInstance().getDefaultLevel();
             for (Entity ent : level.getEntities()) {
-                if (ent instanceof Player) continue;
+                if (ent instanceof Player || realKeys.containsKey(ent.getId())) continue;
                 long eid = ent.getId();
-                double x = ent.getX(), y = ent.getY() + EYE_OFFSET, z = ent.getZ();
+                // 实体坐标不加视高（视高约定只用于玩家），Java 侧按脚底处理
+                double x = ent.getX(), y = ent.getY(), z = ent.getZ();
                 double[] last = lastEntityMove.get(eid);
                 if (last == null || dist2(last, x, y, z, (float) ent.getYaw(), (float) ent.getPitch()) > 0.01) {
                     lastEntityMove.put(eid, new double[]{x, y, z, (float) ent.getYaw(), (float) ent.getPitch()});
@@ -316,8 +367,29 @@ public final class NukkitBridge extends PluginBase implements Listener {
             }
             case "ENTITY_SPAWN": {
                 String key = SyncMessage.s(m, "key");
-                double x = SyncMessage.d(m, "x"), y = SyncMessage.d(m, "y") - EYE_OFFSET, z = SyncMessage.d(m, "z");
+                // Java 侧实体坐标就是脚底位置，不需要减视高（视高约定只用于玩家）
+                double x = SyncMessage.d(m, "x"), y = SyncMessage.d(m, "y"), z = SyncMessage.d(m, "z");
                 float yaw = SyncMessage.f(m, "yaw"), pitch = SyncMessage.f(m, "pitch");
+                Entity real = realEntities.get(key);
+                if (real != null) {
+                    if (real.closed) {
+                        // 实体已随区块卸载被关闭，清理映射，等待下一条消息重建
+                        realEntities.remove(key);
+                        realKeys.remove(real.getId());
+                        break;
+                    }
+                    // 已有真实实体：平时交给本地 AI 行走，只在远距离漂移时纠偏
+                    double dx = real.getX() - x, dy = real.getY() - y, dz = real.getZ() - z;
+                    if (dx * dx + dy * dy + dz * dz > 16) {
+                        real.teleport(new Vector3(x, y, z));
+                    }
+                    break;
+                }
+                // 尝试实体化：生成 Nukkit 真实实体（有 AI、可击杀、有掉落）
+                if (spawnReal(key, SyncMessage.s(m, "type"), x, y, z, yaw)) {
+                    break;
+                }
+                // 无法实体化的类型 → 贴图镜像
                 Virtual v = remoteEntities.get(key);
                 if (v == null) {
                     int type = IdMapper.javaEntityToBedrock(SyncMessage.s(m, "type"));
@@ -332,7 +404,22 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 break;
             }
             case "ENTITY_MOVE": {
-                Virtual v = remoteEntities.get(SyncMessage.s(m, "key"));
+                String key = SyncMessage.s(m, "key");
+                Entity real = realEntities.get(key);
+                if (real != null) {
+                    if (real.closed) {
+                        realEntities.remove(key);
+                        realKeys.remove(real.getId());
+                        break;
+                    }
+                    double x = SyncMessage.d(m, "x"), y = SyncMessage.d(m, "y"), z = SyncMessage.d(m, "z");
+                    double dx = real.getX() - x, dy = real.getY() - y, dz = real.getZ() - z;
+                    if (dx * dx + dy * dy + dz * dz > 16) {
+                        real.teleport(new Vector3(x, y, z));
+                    }
+                    break;
+                }
+                Virtual v = remoteEntities.get(key);
                 if (v != null) {
                     v.x = SyncMessage.d(m, "x");
                     v.y = SyncMessage.d(m, "y") - EYE_OFFSET;
@@ -344,7 +431,15 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 break;
             }
             case "ENTITY_DESPAWN": {
-                Virtual v = remoteEntities.remove(SyncMessage.s(m, "key"));
+                String key = SyncMessage.s(m, "key");
+                Entity real = realEntities.remove(key);
+                if (real != null) {
+                    realKeys.remove(real.getId());
+                    lastEntityMove.remove(real.getId());
+                    if (!real.closed) real.close();
+                    break;
+                }
+                Virtual v = remoteEntities.remove(key);
                 if (v != null) {
                     RemoveEntityPacket pk = new RemoveEntityPacket();
                     pk.eid = v.eid;
@@ -384,7 +479,14 @@ public final class NukkitBridge extends PluginBase implements Listener {
                     long eid = Long.parseLong(target.substring(7));
                     Entity ent = Server.getInstance().getDefaultLevel().getEntity(eid);
                     if (ent != null && !(ent instanceof Player)) {
-                        ent.setHealth(ent.getHealth() - amount);
+                        ent.setHealth(Math.max(0, ent.getHealth() - amount));
+                    }
+                } else if (target.startsWith("java:")) {
+                    // Java 侧生物被 Java 玩家/环境伤害 → 同步到本地真实镜像实体
+                    // （掉落在 Java 侧原生生成，本端死亡不重复掉落）
+                    Entity real = realEntities.get(target);
+                    if (real != null && !real.closed) {
+                        real.setHealth(Math.max(0, real.getHealth() - amount));
                     }
                 } else {
                     Player p = findPlayer(UUID.fromString(target));
@@ -457,6 +559,39 @@ public final class NukkitBridge extends PluginBase implements Listener {
                     send(SyncMessage.chunk(cx, cz, BedrockChunkCodec.compressB64(BedrockChunkCodec.encode(blocks))));
                 } catch (Exception ignored) {}
             }
+        }
+    }
+
+    /**
+     * 把 Java 侧生物实体化为 Nukkit 真实实体（有 AI、可击杀、有原生掉落）。
+     * 类型不在 REAL_TYPES 内则返回 false，走贴图镜像。
+     */
+    private boolean spawnReal(String key, String javaType, double x, double y, double z, float yaw) {
+        if (javaType == null) return false;
+        String nukkitName = REAL_TYPES.get(javaType.toLowerCase());
+        if (nukkitName == null) return false;
+        try {
+            Level level = Server.getInstance().getDefaultLevel();
+            BaseFullChunk chunk = level.getChunk(((int) x) >> 4, ((int) z) >> 4, true);
+            if (chunk == null) return false;
+            CompoundTag nbt = new CompoundTag()
+                    .putList(new ListTag<DoubleTag>("Pos")
+                            .add(new DoubleTag("", x)).add(new DoubleTag("", y)).add(new DoubleTag("", z)))
+                    .putList(new ListTag<DoubleTag>("Motion")
+                            .add(new DoubleTag("", 0)).add(new DoubleTag("", 0)).add(new DoubleTag("", 0)))
+                    .putList(new ListTag<FloatTag>("Rotation")
+                            .add(new FloatTag("", yaw)).add(new FloatTag("", 0)));
+            Entity ent = Entity.createEntity(nukkitName, chunk, nbt);
+            if (ent == null) return false;
+            ent.spawnToAll();
+            realEntities.put(key, ent);
+            realKeys.put(ent.getId(), key);
+            getLogger().info("Java 生物已实体化: " + nukkitName + " [" + key + "] @ "
+                    + ((int) x) + "," + ((int) y) + "," + ((int) z));
+            return true;
+        } catch (Exception e) {
+            getLogger().warning("实体化失败 " + javaType + " -> " + nukkitName + ": " + e.getMessage());
+            return false;
         }
     }
 

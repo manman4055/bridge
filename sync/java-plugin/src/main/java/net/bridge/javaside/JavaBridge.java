@@ -351,6 +351,13 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                         LivingEntity le = (LivingEntity) ent;
                         le.damage(amount);
                     }
+                } else if (target.startsWith("nukkit:")) {
+                    // Nukkit 侧生物被基岩玩家伤害 → 同步到本地镜像实体
+                    // （掉落在 Nukkit 侧原生生成，本端死亡不重复掉落）
+                    org.bukkit.entity.Entity ent = remoteEntities.get(target);
+                    if (ent instanceof LivingEntity) {
+                        ((LivingEntity) ent).damage(amount);
+                    }
                 } else {
                     Player p = Bukkit.getPlayer(UUID.fromString(target));
                     if (p != null) p.damage(amount);
