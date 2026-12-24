@@ -747,6 +747,23 @@ public final class NukkitBridge extends PluginBase implements Listener {
             } finally {
                 suppressBlockEvents = false;
             }
+            // 覆盖地形后检查本区块内的玩家：若脚或头被埋进实体方块，
+            // 立即挪到新地形表面，避免窒息死亡回出生点、或位置校正把玩家瞬移到别处
+            for (Player p : Server.getInstance().getOnlinePlayers().values()) {
+                if (dimOf(p.getLevel()) != dim) continue;
+                int pfx = (int) Math.floor(p.getX()), pfz = (int) Math.floor(p.getZ());
+                if ((pfx >> 4) != cx || (pfz >> 4) != cz) continue;
+                int fy = (int) Math.floor(p.getY());
+                int lx = pfx & 0xF, lz = pfz & 0xF;
+                int feet = (fy >= 0 && fy < 128) ? chunk.getBlockId(lx, fy, lz) : 0;
+                int head = (fy + 1 >= 0 && fy + 1 < 128) ? chunk.getBlockId(lx, fy + 1, lz) : 0;
+                if (feet == 0 && head == 0) continue;
+                int top = 127;
+                while (top > 0 && chunk.getBlockId(lx, top, lz) == 0) top--;
+                p.teleport(new Location(p.getX(), top + 1.01, p.getZ(), p.getYaw(), p.getPitch(), level));
+                getLogger().info("[BridgeSync] 玩家 " + p.getName() + " 在区块 (" + cx + "," + cz
+                        + ") 被覆盖地形掩埋，已挪到表面 y=" + (top + 1));
+            }
             // 刷新已加载该区块的客户端（只发给同维度玩家）。
             // 注意：不能直接回传 Java 端的 82432 字节 columns——0.14 客户端期望
             // ChunkRequestTask 原生格式（83200 字节：biomeColors 每列 4 字节大端），
