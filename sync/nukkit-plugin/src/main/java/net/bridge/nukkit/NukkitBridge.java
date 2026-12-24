@@ -88,6 +88,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private final Set<String> requestedChunks = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** 区块地形尚未同步时挂起的实体生成消息（key → 原始消息），地形同步后补生成 */
     private final Map<String, JsonObject> pendingSpawns = new HashMap<>();
+    /** 待发送的区块包队列（{dim, FullChunkDataPacket}），tick 限速发送防客户端 ANR */
+    private final java.util.ArrayDeque<Object[]> pendingChunkPk = new java.util.ArrayDeque<>();
     /** 是否已成功关闭原生区块缓存（懒执行：世界在 onEnable 之后才加载） */
     private boolean cacheDisabled = false;
 
@@ -437,6 +439,18 @@ public final class NukkitBridge extends PluginBase implements Listener {
     /** 每 0.25 秒扫描本地玩家与生物位置，节流广播 */
     private void tick() {
         disableChunkCache();
+        // 限速发送区块包：每 tick 最多 2 个（约 8 个/秒），避免进服瞬间
+        // 几十 个区块包挤在同一帧，客户端主线程解析不过来直接卡死
+        int sendBudget = 2;
+        while (sendBudget-- > 0 && !pendingChunkPk.isEmpty()) {
+            Object[] item = pendingChunkPk.poll();
+            int dim = (Integer) item[0];
+            FullChunkDataPacket pk = (FullChunkDataPacket) item[1];
+            for (Player p : Server.getInstance().getOnlinePlayers().values()) {
+                if (dimOf(p.getLevel()) != dim) continue;
+                p.batchDataPacket(pk);
+            }
+        }
         if (link != null && link.isConnected()) {
             long now = Server.getInstance().getTick();
             for (Player p : Server.getInstance().getOnlinePlayers().values()) {
@@ -523,7 +537,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                     int dim2 = dimOf(p.getLevel());
                     String key = dim2 + ":" + (p.getFloorX() >> 4) + "," + (p.getFloorZ() >> 4);
                     if (!syncedChunks.contains(key) && requestedChunks.add(key)) {
-                        send(SyncMessage.withDim(SyncMessage.syncRequest(2,
+                        send(SyncMessage.withDim(SyncMessage.syncRequest(1,
                                 p.getFloorX() >> 4, p.getFloorZ() >> 4, false), dim2));
                     }
                 }
@@ -936,10 +950,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
             }
             // 发送必须走 batchDataPacket（BATCH 压缩封装），与 Nukkit 原生
             // Player.sendChunk 完全一致；裸发 FullChunkDataPacket 客户端无法正确处理。
-            for (Player p : Server.getInstance().getOnlinePlayers().values()) {
-                if (dimOf(p.getLevel()) != dim) continue;
-                p.batchDataPacket(pk);
-            }
+            // 不直接发：进服时 Java 一次补推 49 个区块，客户端（低端机）一帧内
+            // 解析 4MB 区块数据会卡死（ANR）。入队由 tick 限速发送。
+            pendingChunkPk.add(new Object[]{dim, pk});
             chunkBroadcastCount++;
             if (chunkBroadcastCount % 50 == 1) {
                 getLogger().info("[BridgeSync] 区块广播 #" + chunkBroadcastCount
