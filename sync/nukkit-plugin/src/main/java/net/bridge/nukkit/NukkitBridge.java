@@ -274,6 +274,11 @@ public final class NukkitBridge extends PluginBase implements Listener {
         for (Virtual v : remoteEntities.values()) {
             if (v.dim == dim) p.dataPacket(buildAddEntity(v));
         }
+        // 登录出生点可能已被此前覆盖的地形掩埋（保存的坐标是旧地形下的），
+        // 等区块加载完成后检查一次
+        getServer().getScheduler().scheduleDelayedTask(() -> {
+            if (p.isOnline()) checkUnbury(p);
+        }, 30);
     }
 
     /** 在下界死亡的玩家重生后拉回主世界出生点（0.14.3 原生重生逻辑不处理跨维度） */
@@ -442,6 +447,12 @@ public final class NukkitBridge extends PluginBase implements Listener {
             // 遍历结束后统一删除，避免并发修改实体列表
             for (Entity ent : toRemove) {
                 try { if (!ent.closed) ent.close(); } catch (Exception ignored) {}
+            }
+            // 每秒例行检查：任何原因（地形覆盖、出生点失效、卡方块）导致的被埋都兜底挪出
+            if (now % 20 == 0) {
+                for (Player p : Server.getInstance().getOnlinePlayers().values()) {
+                    checkUnbury(p);
+                }
             }
         }
         getServer().getScheduler().scheduleDelayedTask(this::tick, 5);
@@ -726,6 +737,32 @@ public final class NukkitBridge extends PluginBase implements Listener {
         }
     }
 
+    /** 检查玩家是否被埋进实体方块（脚或头），是则挪到所在列最高实体方块的表面。
+     *  覆盖地形、登录出生、每秒例行检查共用此逻辑，保证任何情况下玩家都不会卡在方块里。 */
+    private void checkUnbury(Player p) {
+        Level level = p.getLevel();
+        int px = p.getFloorX(), pz = p.getFloorZ();
+        int fy = p.getFloorY();
+        int feet = level.getBlockIdAt(px, fy, pz);
+        int head = level.getBlockIdAt(px, fy + 1, pz);
+        if (isPassable(feet) && isPassable(head)) return;
+        // 在水里/岩浆里不算被埋，不做处理
+        if (isLiquid(feet) || isLiquid(head)) return;
+        int top = 127;
+        while (top > 0 && isPassable(level.getBlockIdAt(px, top, pz))) top--;
+        p.teleport(new Location(p.getX(), top + 1.01, p.getZ(), p.getYaw(), p.getPitch(), level));
+        getLogger().info("[BridgeSync] 玩家 " + p.getName() + " 被埋在 (" + px + "," + fy + "," + pz
+                + ") 方块 " + feet + "/" + head + "，已挪到表面 y=" + (top + 1));
+    }
+
+    private static boolean isPassable(int id) {
+        return id == 0 || isLiquid(id);
+    }
+
+    private static boolean isLiquid(int id) {
+        return id == 8 || id == 9 || id == 10 || id == 11;
+    }
+
     private void applyChunk(int cx, int cz, String dataB64, int dim) {
         try {
             byte[] columns = BedrockChunkCodec.decompressB64(dataB64);
@@ -752,17 +789,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
             for (Player p : Server.getInstance().getOnlinePlayers().values()) {
                 if (dimOf(p.getLevel()) != dim) continue;
                 int pfx = (int) Math.floor(p.getX()), pfz = (int) Math.floor(p.getZ());
-                if ((pfx >> 4) != cx || (pfz >> 4) != cz) continue;
-                int fy = (int) Math.floor(p.getY());
-                int lx = pfx & 0xF, lz = pfz & 0xF;
-                int feet = (fy >= 0 && fy < 128) ? chunk.getBlockId(lx, fy, lz) : 0;
-                int head = (fy + 1 >= 0 && fy + 1 < 128) ? chunk.getBlockId(lx, fy + 1, lz) : 0;
-                if (feet == 0 && head == 0) continue;
-                int top = 127;
-                while (top > 0 && chunk.getBlockId(lx, top, lz) == 0) top--;
-                p.teleport(new Location(p.getX(), top + 1.01, p.getZ(), p.getYaw(), p.getPitch(), level));
-                getLogger().info("[BridgeSync] 玩家 " + p.getName() + " 在区块 (" + cx + "," + cz
-                        + ") 被覆盖地形掩埋，已挪到表面 y=" + (top + 1));
+                if ((pfx >> 4) == cx && (pfz >> 4) == cz) checkUnbury(p);
             }
             // 刷新已加载该区块的客户端（只发给同维度玩家）。
             // 注意：不能直接回传 Java 端的 82432 字节 columns——0.14 客户端期望
