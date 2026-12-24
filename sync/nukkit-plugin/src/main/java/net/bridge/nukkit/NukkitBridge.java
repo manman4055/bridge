@@ -3,6 +3,7 @@ package net.bridge.nukkit;
 import cn.nukkit.Player;
 import cn.nukkit.Server;
 import cn.nukkit.block.Block;
+import cn.nukkit.blockentity.BlockEntitySpawnable;
 import cn.nukkit.entity.Entity;
 import cn.nukkit.entity.data.EntityMetadata;
 import cn.nukkit.event.EventHandler;
@@ -24,6 +25,7 @@ import cn.nukkit.level.Location;
 import cn.nukkit.level.generator.Generator;
 import cn.nukkit.level.format.generic.BaseFullChunk;
 import cn.nukkit.math.Vector3;
+import cn.nukkit.nbt.NBTIO;
 import cn.nukkit.nbt.tag.CompoundTag;
 import cn.nukkit.nbt.tag.DoubleTag;
 import cn.nukkit.nbt.tag.FloatTag;
@@ -38,6 +40,8 @@ import cn.nukkit.network.protocol.RemoveEntityPacket;
 import cn.nukkit.network.protocol.RemovePlayerPacket;
 import cn.nukkit.network.protocol.UpdateBlockPacket;
 import cn.nukkit.plugin.PluginBase;
+import cn.nukkit.utils.Binary;
+import cn.nukkit.utils.BinaryStream;
 import com.google.gson.JsonObject;
 import net.bridge.sync.BedrockChunkCodec;
 import net.bridge.sync.IdMapper;
@@ -45,6 +49,7 @@ import net.bridge.sync.SyncLink;
 import net.bridge.sync.SyncMessage;
 
 import java.io.File;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -813,10 +818,10 @@ public final class NukkitBridge extends PluginBase implements Listener {
             }
             // 刷新已加载该区块的客户端（只发给同维度玩家）。
             // 注意：不能直接回传 Java 端的 82432 字节 columns——0.14 客户端期望
-            // ChunkRequestTask 原生格式（83200 字节：biomeColors 每列 4 字节大端），
-            // 短 768 字节会导致客户端解析越界、地形渲染成乱码。这里按原生格式重新序列化。
+            // Anvil.requestChunkTask 原生格式（内存原始数组 + extraData 段 + 方块实体 NBT），
+            // 这里按原生格式重新序列化（见 serializeChunkNative 注释）。
             FullChunkDataPacket pk = new FullChunkDataPacket();
-            pk.chunkX = cx; pk.chunkZ = cz; pk.order = 0; pk.data = serializeChunkNative(chunk);
+            pk.chunkX = cx; pk.chunkZ = cz; pk.order = 1; pk.data = serializeChunkNative(chunk);
             // 发送必须走 batchDataPacket（BATCH 压缩封装），与 Nukkit 原生
             // Player.sendChunk 完全一致；裸发 FullChunkDataPacket 客户端无法正确处理。
             for (Player p : Server.getInstance().getOnlinePlayers().values()) {
@@ -833,56 +838,57 @@ public final class NukkitBridge extends PluginBase implements Listener {
         }
     }
 
-    /** 按 Nukkit 0.14.3 客户端期望的格式序列化区块（对齐 ChunkRequestTask：83200 字节，不含方块实体） */
+    /**
+     * 按 Nukkit 0.14.3 客户端实际期望的格式序列化区块。
+     * 对齐 Anvil.requestChunkTask（真实发块路径，反汇编核实）：内存原始数组直接写出
+     * （ids 为 (y<<8)|(z<<4)|x 的 y 优先布局，meta 为 (y<<7)|(z<<3)|(x>>1) 半字节），
+     * 依次 ids/meta/天光/方块光 + 高度图 256 字节 + 生物群系 256×4 字节大端，
+     * 末尾追加 extraData 段（LInt 数量 + 每项 LInt key + LShort value）与方块实体 NBT（小端）。
+     * 注意：ChunkRequestTask 的 x 优先转置格式是死代码（其缓冲区 82435 < 实际写入 83200，
+     * 一用就溢出），不能作为格式依据。
+     */
     private byte[] serializeChunkNative(BaseFullChunk chunk) {
         byte[] ids = chunk.getBlockIdArray();
         byte[] meta = chunk.getBlockDataArray();
         byte[] skyLight = chunk.getBlockSkyLightArray();
         byte[] blockLight = chunk.getBlockLightArray();
-        byte[] out = new byte[16 * 16 * (128 + 64 + 64 + 64) + 256 + 1024];
-        int off = 0;
-        for (int x = 0; x < 16; x++) {
-            for (int z = 0; z < 16; z++) {
-                int i = (z << 4) + x;
-                for (int y = 0; y < 128; y++) out[off + y] = ids[(y << 8) + i];
-                off += 128;
-                int hi = (z << 3) + (x >> 1);
-                boolean even = (x & 1) == 0;
-                for (int y = 0; y < 128; y += 2) {
-                    int b = even
-                            ? (meta[(y << 7) + hi] & 0x0f) | ((meta[((y + 1) << 7) + hi] & 0x0f) << 4)
-                            : ((meta[(y << 7) + hi] & 0xf0) >> 4) | (meta[((y + 1) << 7) + hi] & 0xf0);
-                    out[off + (y >> 1)] = (byte) b;
-                }
-                off += 64;
-                for (int y = 0; y < 128; y += 2) {
-                    int b = even
-                            ? (skyLight[(y << 7) + hi] & 0x0f) | ((skyLight[((y + 1) << 7) + hi] & 0x0f) << 4)
-                            : ((skyLight[(y << 7) + hi] & 0xf0) >> 4) | (skyLight[((y + 1) << 7) + hi] & 0xf0);
-                    out[off + (y >> 1)] = (byte) b;
-                }
-                off += 64;
-                for (int y = 0; y < 128; y += 2) {
-                    int b = even
-                            ? (blockLight[(y << 7) + hi] & 0x0f) | ((blockLight[((y + 1) << 7) + hi] & 0x0f) << 4)
-                            : ((blockLight[(y << 7) + hi] & 0xf0) >> 4) | (blockLight[((y + 1) << 7) + hi] & 0xf0);
-                    out[off + (y >> 1)] = (byte) b;
-                }
-                off += 64;
+        Map<Integer, Integer> extra = chunk.getBlockExtraDataArray();
+        BinaryStream extraStream = new BinaryStream();
+        extraStream.putLInt(extra == null ? 0 : extra.size());
+        if (extra != null) {
+            for (Map.Entry<Integer, Integer> e : extra.entrySet()) {
+                extraStream.putLInt(e.getKey());
+                extraStream.putLShort(e.getValue());
             }
         }
+        byte[] blockEntities = new byte[0];
+        try {
+            List<CompoundTag> tags = new ArrayList<>();
+            if (chunk.getBlockEntities() != null) {
+                for (Object o : chunk.getBlockEntities().values()) {
+                    if (o instanceof BlockEntitySpawnable) {
+                        tags.add(((BlockEntitySpawnable) o).getSpawnCompound());
+                    }
+                }
+            }
+            if (!tags.isEmpty()) blockEntities = NBTIO.write(tags, ByteOrder.LITTLE_ENDIAN);
+        } catch (Exception ignored) {}
+        BinaryStream out = new BinaryStream();
+        out.put(ids != null ? ids : new byte[32768]);
+        out.put(meta != null ? meta : new byte[16384]);
+        out.put(skyLight != null ? skyLight : new byte[16384]);
+        out.put(blockLight != null ? blockLight : new byte[16384]);
         int[] hm = chunk.getHeightMapArray();
-        for (int i = 0; i < 256 && i < hm.length; i++) out[off + i] = (byte) (hm[i] & 0xff);
-        off += 256;
+        for (int i = 0; i < 256; i++) {
+            out.putByte((byte) ((hm != null && i < hm.length ? hm[i] : 0) & 0xFF));
+        }
         int[] bc = chunk.getBiomeColorArray();
         for (int i = 0; i < 256; i++) {
-            int c = (bc != null && bc.length == 256) ? bc[i] : 0xFF000000;
-            out[off + i * 4] = (byte) (c >>> 24);
-            out[off + i * 4 + 1] = (byte) (c >>> 16);
-            out[off + i * 4 + 2] = (byte) (c >>> 8);
-            out[off + i * 4 + 3] = (byte) c;
+            out.put(Binary.writeInt(bc != null && bc.length == 256 ? bc[i] : 0xFF000000));
         }
-        return out;
+        out.put(extraStream.getBuffer());
+        out.put(blockEntities);
+        return out.getBuffer();
     }
 
     private void sendChunksAroundSpawn(int radius) {
