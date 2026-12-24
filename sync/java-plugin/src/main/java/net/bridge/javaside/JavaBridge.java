@@ -628,6 +628,15 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         try {
             byte[] columns = BedrockChunkCodec.decompressB64(dataB64);
             int[] blocks = BedrockChunkCodec.decode(columns);
+            // 全空气的区块不是真实地形，应用会砸出虚空洞，直接丢弃
+            boolean allAir = true;
+            for (int i = 0; i < blocks.length; i++) {
+                if (blocks[i] != 0) { allAir = false; break; }
+            }
+            if (allAir) {
+                getLogger().warning("收到全空气区块 (" + cx + "," + cz + ")，已丢弃");
+                return;
+            }
             World w = Bukkit.getWorlds().get(0);
             suppressBlockEvents = true;
             try {
@@ -684,6 +693,15 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                             mapper.stateToBedrock(stateId(w.getBlockAt((cx << 4) + x, y, (cz << 4) + z)));
                 }
             }
+        }
+        // 全空气说明该区块在 Java 端未生成（空记录），推过去会在基岩端砸出虚空洞，跳过
+        boolean allAir = true;
+        for (int i = 0; i < raw.length; i++) {
+            if (raw[i] != 0) { allAir = false; break; }
+        }
+        if (allAir) {
+            getLogger().info("跳过未生成区块 (" + cx + "," + cz + ") dim=" + dim);
+            return;
         }
         try {
             send(SyncMessage.withDim(SyncMessage.chunk(cx, cz,

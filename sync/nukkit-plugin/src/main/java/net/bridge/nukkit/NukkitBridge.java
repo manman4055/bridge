@@ -752,6 +752,13 @@ public final class NukkitBridge extends PluginBase implements Listener {
         if (isLiquid(feet) || isLiquid(head)) return;
         int top = 127;
         while (top > 0 && isPassable(level.getBlockIdAt(px, top, pz))) top--;
+        // 表面比脚高出太多（>12 格）说明地形数据异常，不硬拉，
+        // 避免把玩家"弹射上天"；等区块数据修正后自然恢复
+        if (top + 1 - fy > 12) {
+            getLogger().warning("[BridgeSync] 玩家 " + p.getName() + " 所在列表面 y=" + (top + 1)
+                    + " 距脚 y=" + fy + " 相差过大，跳过挪位（疑似异常地形）");
+            return;
+        }
         p.teleport(new Location(p.getX(), top + 1.01, p.getZ(), p.getYaw(), p.getPitch(), level));
         getLogger().info("[BridgeSync] 玩家 " + p.getName() + " 被埋在 (" + px + "," + fy + "," + pz
                 + ") 方块 " + feet + "/" + head + "，已挪到表面 y=" + (top + 1));
@@ -769,6 +776,16 @@ public final class NukkitBridge extends PluginBase implements Listener {
         try {
             byte[] columns = BedrockChunkCodec.decompressB64(dataB64);
             int[] blocks = BedrockChunkCodec.decode(columns);
+            // 全空气的区块不是真实地形（多为对端未生成区域的空记录），
+            // 应用它会在本地世界砸出"虚空洞"，直接丢弃
+            boolean allAir = true;
+            for (int i = 0; i < blocks.length; i++) {
+                if (blocks[i] != 0) { allAir = false; break; }
+            }
+            if (allAir) {
+                getLogger().warning("收到全空气区块 (" + cx + "," + cz + ") dim=" + dim + "，已丢弃");
+                return;
+            }
             Level level = levelOf(dim);
             if (level == null) {
                 getLogger().warning("维度 " + dim + " 世界未就绪，丢弃区块 (" + cx + "," + cz + ")");
