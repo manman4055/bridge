@@ -818,10 +818,16 @@ public final class NukkitBridge extends PluginBase implements Listener {
             }
             // 刷新已加载该区块的客户端（只发给同维度玩家）。
             // 注意：不能直接回传 Java 端的 82432 字节 columns——0.14 客户端期望
-            // Anvil.requestChunkTask 原生格式（内存原始数组 + extraData 段 + 方块实体 NBT），
+            // 原生发块格式（内存原始数组 + extraData 段 + 方块实体 NBT），
             // 这里按原生格式重新序列化（见 serializeChunkNative 注释）。
             FullChunkDataPacket pk = new FullChunkDataPacket();
-            pk.chunkX = cx; pk.chunkZ = cz; pk.order = 1; pk.data = serializeChunkNative(chunk);
+            // 本服务器世界为 McRegion provider（region 目录 .mcr 文件，level.dat 无 Format 键）。
+            // 反汇编实锤：mcregion/Chunk 内部数组为 x 优先列格式（getBlockId 用
+            // (x<<11)|(z<<7)|y 索引，加载时从 NBT 原样入内存不转置），
+            // McRegion.requestChunkTask 把这些原始数组直接写包，并经
+            // Level.chunkRequestCallback(II[B) 固定传 order=0（Anvil 路径才是 order=1）。
+            // serializeChunkNative 输出的正是这些原始数组，因此 order 必须为 0。
+            pk.chunkX = cx; pk.chunkZ = cz; pk.order = 0; pk.data = serializeChunkNative(chunk);
             // 发送必须走 batchDataPacket（BATCH 压缩封装），与 Nukkit 原生
             // Player.sendChunk 完全一致；裸发 FullChunkDataPacket 客户端无法正确处理。
             for (Player p : Server.getInstance().getOnlinePlayers().values()) {
@@ -840,12 +846,13 @@ public final class NukkitBridge extends PluginBase implements Listener {
 
     /**
      * 按 Nukkit 0.14.3 客户端实际期望的格式序列化区块。
-     * 对齐 Anvil.requestChunkTask（真实发块路径，反汇编核实）：内存原始数组直接写出
-     * （ids 为 (y<<8)|(z<<4)|x 的 y 优先布局，meta 为 (y<<7)|(z<<3)|(x>>1) 半字节），
-     * 依次 ids/meta/天光/方块光 + 高度图 256 字节 + 生物群系 256×4 字节大端，
+     * 本服务器为 McRegion provider（region 目录 .mcr 文件），对齐
+     * McRegion.requestChunkTask（反汇编核实）：内存原始数组直接写出
+     * （ids 为 (x<<11)|(z<<7)|y 的 x 优先列布局，meta 为 ((x<<11)|(z<<7)|y)>>1 半字节），
+     * 依次 ids/meta/天光/方块光 + 高度图 256 字节（putByte）+ 生物群系 256×4 字节大端（Binary.writeInt），
      * 末尾追加 extraData 段（LInt 数量 + 每项 LInt key + LShort value）与方块实体 NBT（小端）。
-     * 注意：ChunkRequestTask 的 x 优先转置格式是死代码（其缓冲区 82435 < 实际写入 83200，
-     * 一用就溢出），不能作为格式依据。
+     * 发送时 order=0（Level.chunkRequestCallback(II[B) 固定传 0；Anvil 的 y 优先格式才用 order=1）。
+     * 注意：ChunkRequestTask 的缓冲区 82435 < 实际写入 83200，一用就溢出，是死代码，不能作为格式依据。
      */
     private byte[] serializeChunkNative(BaseFullChunk chunk) {
         byte[] ids = chunk.getBlockIdArray();
