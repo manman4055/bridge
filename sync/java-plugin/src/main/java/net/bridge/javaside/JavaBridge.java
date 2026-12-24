@@ -319,13 +319,13 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                     send(SyncMessage.withDim(
                             SyncMessage.playerMove(id, l.getX(), l.getY(), l.getZ(), l.getYaw(), l.getPitch()), dim));
                 }
-                queueChunksAround(dim, l.getBlockX() >> 4, l.getBlockZ() >> 4, 1);
+                queueChunksAround(dim, l.getBlockX() >> 4, l.getBlockZ() >> 4, 3);
             }
             // Bedrock 镜像玩家走到哪里就把地形推到哪里
             for (Map.Entry<String, EntityPlayer> e : remotePlayers.entrySet()) {
                 int dim = remotePlayerDims.getOrDefault(e.getKey(), 0);
                 EntityPlayer ep = e.getValue();
-                queueChunksAround(dim, ((int) Math.floor(ep.locX)) >> 4, ((int) Math.floor(ep.locZ)) >> 4, 1);
+                queueChunksAround(dim, ((int) Math.floor(ep.locX)) >> 4, ((int) Math.floor(ep.locZ)) >> 4, 3);
             }
             // 实体扫描（全部维度）；新实体每轮限额，避免世界加载时风暴挤死对端主线程
             int budget = 30;
@@ -542,12 +542,18 @@ public final class JavaBridge extends JavaPlugin implements Listener {
             case "SYNC_REQUEST": {
                 if ("java".equals(worldAuthority)) {
                     if (m.has("cx") && m.has("cz")) {
-                        // 对端指定了区块（通常是基岩端玩家出生点周边）：强制补推，
-                        // 修复存档里遗留的坏地形
                         int rcx = SyncMessage.i(m, "cx"), rcz = SyncMessage.i(m, "cz");
                         int r = Math.min(4, SyncMessage.i(m, "radius"));
-                        getLogger().info("收到区块补推请求 (" + rcx + "," + rcz + ") 半径 " + r);
-                        forcePushChunks(Bukkit.getWorlds().get(0), 0, rcx, rcz, r * 2 + 1);
+                        // force 缺省 true（兼容旧对端）：true=强制重推（修复存档坏地形），
+                        // false=去重补推（单一地形来源的例行补推，避免重复推送风暴）
+                        boolean force = !m.has("force") || m.get("force").getAsBoolean();
+                        if (force) {
+                            getLogger().info("收到区块强制补推请求 (" + rcx + "," + rcz + ") 半径 " + r);
+                            forcePushChunks(Bukkit.getWorlds().get(0), 0, rcx, rcz, r * 2 + 1);
+                        } else {
+                            getLogger().info("收到区块补推请求 (" + rcx + "," + rcz + ") 半径 " + r + "（去重）");
+                            queueChunksAround(0, rcx, rcz, r);
+                        }
                     } else {
                         sendChunksAroundSpawn(Math.min(6, SyncMessage.i(m, "radius")));
                     }
@@ -711,10 +717,11 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         }
     }
 
-    /** 不去重强制推送 size*size 区块（DIM_SYNC 补推用） */
+    /** 不去重强制推送 size*size 区块（DIM_SYNC 补推用）；推送或跳过都标记已推，防止重复请求 */
     private void forcePushChunks(World w, int dim, int pcx, int pcz, int size) {
         for (int dx = 0; dx < size; dx++) {
             for (int dz = 0; dz < size; dz++) {
+                pushedChunks.add(dim + ":" + (pcx + dx) + "," + (pcz + dz));
                 pushChunk(w, dim, pcx + dx, pcz + dz);
             }
         }

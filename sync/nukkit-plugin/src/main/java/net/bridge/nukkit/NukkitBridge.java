@@ -19,6 +19,7 @@ import cn.nukkit.event.player.PlayerLoginEvent;
 import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.event.player.PlayerRespawnEvent;
+import cn.nukkit.event.server.DataPacketSendEvent;
 import cn.nukkit.item.Item;
 import cn.nukkit.level.Level;
 import cn.nukkit.level.Location;
@@ -80,6 +81,13 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private int syncRadius = 3;
     private boolean suppressBlockEvents = false;
     private long chunkBroadcastCount = 0;
+    /** 已从 Java 端同步过地形并广播给客户端的区块（dim:cx,cz）。
+     *  单一地形来源：客户端只允许收到 Java 端地形，Nukkit 原生地形一律拦截。 */
+    private final Set<String> syncedChunks = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** 已向 Java 端发起过补推请求的区块（去重，避免请求风暴） */
+    private final Set<String> requestedChunks = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** 是否已成功关闭原生区块缓存（懒执行：世界在 onEnable 之后才加载） */
+    private boolean cacheDisabled = false;
 
     /** 对端玩家 id -> 虚拟实体信息 */
     private final Map<String, Virtual> remotePlayers = new LinkedHashMap<>();
@@ -144,6 +152,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
             return;
         }
         getServer().getPluginManager().registerEvents(this, this);
+        // 区块缓存在 tick 里关（世界在插件启用之后才加载，这里拿不到 Level 实例）
         link = new SyncLink(mode, host, port, "nukkit", this::onSyncMessage);
         link.start();
         getServer().getScheduler().scheduleDelayedTask(this::tick, 10);
@@ -260,6 +269,24 @@ public final class NukkitBridge extends PluginBase implements Listener {
         getLogger().info("[DBG] PlayerCreationEvent: " + e.getAddress() + ":" + e.getPort());
     }
 
+    /**
+     * 单一地形来源：拦截 Nukkit 原生区块包。客户端只允许收到 Java 端同步的地形，
+     * 否则两套生成器地形打架——树木换位置、客户端与服务端碰撞不一致导致
+     * 「踩草地被弹起两格→掉落→再弹起」死循环。未同步的区块拦截后由
+     * 每秒例行任务向 Java 端补推；已同步的区块（含本插件自己的广播）放行。
+     */
+    @EventHandler
+    public void onPacketSend(DataPacketSendEvent e) {
+        if (!(e.getPacket() instanceof FullChunkDataPacket)) return;
+        FullChunkDataPacket pk = (FullChunkDataPacket) e.getPacket();
+        int dim;
+        try {
+            dim = dimOf(e.getPlayer().getLevel());
+        } catch (Exception ignored) { return; }
+        if (syncedChunks.contains(dim + ":" + pk.chunkX + "," + pk.chunkZ)) return;
+        e.setCancelled(true);
+    }
+
     @EventHandler
     public void onPlayerLogin(PlayerLoginEvent e) {
         getLogger().info("[DBG] PlayerLoginEvent: " + e.getPlayer().getName() + " from " + e.getPlayer().getAddress());
@@ -285,7 +312,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
             if (p.isOnline()) checkUnbury(p);
         }, 30);
         // 让 Java 端把玩家出生点周边地形强制补推一遍，修复存档里遗留的坏地形
-        send(SyncMessage.syncRequest(3, p.getFloorX() >> 4, p.getFloorZ() >> 4));
+        send(SyncMessage.withDim(SyncMessage.syncRequest(3, p.getFloorX() >> 4, p.getFloorZ() >> 4, true), dim));
     }
 
     /** 在下界死亡的玩家重生后拉回主世界出生点（0.14.3 原生重生逻辑不处理跨维度） */
@@ -376,8 +403,31 @@ public final class NukkitBridge extends PluginBase implements Listener {
         }
     }
 
+    /**
+     * 关闭所有世界的原生区块缓存（Level.cacheChunks=false）。
+     * 原生 BATCH 缓存包在 DataPacketSendEvent 之外无法逐包识别（BATCH 内层
+     * FullChunkDataPacket 不再触发事件），从源头关掉缓存才能保证拦截完整。
+     * 世界在插件 onEnable 之后才加载，因此放到 tick 里懒执行。
+     */
+    private void disableChunkCache() {
+        if (cacheDisabled) return;
+        try {
+            java.lang.reflect.Field f = Level.class.getDeclaredField("cacheChunks");
+            f.setAccessible(true);
+            for (Level lv : getServer().getLevels().values()) {
+                f.setBoolean(lv, false);
+            }
+            cacheDisabled = true;
+            getLogger().info("[BridgeSync] 已关闭原生区块缓存（cacheChunks=false，共 "
+                    + getServer().getLevels().size() + " 个世界）");
+        } catch (Exception e) {
+            getLogger().warning("[BridgeSync] 关闭原生区块缓存失败: " + e.getMessage());
+        }
+    }
+
     /** 每 0.25 秒扫描本地玩家与生物位置，节流广播 */
     private void tick() {
+        disableChunkCache();
         if (link != null && link.isConnected()) {
             long now = Server.getInstance().getTick();
             for (Player p : Server.getInstance().getOnlinePlayers().values()) {
@@ -459,6 +509,14 @@ public final class NukkitBridge extends PluginBase implements Listener {
             if (now % 20 == 0) {
                 for (Player p : Server.getInstance().getOnlinePlayers().values()) {
                     checkUnbury(p);
+                    // 单一地形来源补推：玩家所在区块尚未从 Java 同步过时，
+                    // 向 Java 端请求该区块（去重，避免请求风暴）
+                    int dim2 = dimOf(p.getLevel());
+                    String key = dim2 + ":" + (p.getFloorX() >> 4) + "," + (p.getFloorZ() >> 4);
+                    if (!syncedChunks.contains(key) && requestedChunks.add(key)) {
+                        send(SyncMessage.withDim(SyncMessage.syncRequest(2,
+                                p.getFloorX() >> 4, p.getFloorZ() >> 4, false), dim2));
+                    }
                 }
             }
         }
@@ -828,6 +886,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
             // Level.chunkRequestCallback(II[B) 固定传 order=0（Anvil 路径才是 order=1）。
             // serializeChunkNative 输出的正是这些原始数组，因此 order 必须为 0。
             pk.chunkX = cx; pk.chunkZ = cz; pk.order = 0; pk.data = serializeChunkNative(chunk);
+            // 先标记再广播：本插件发出的区块包在 DataPacketSendEvent 里放行
+            syncedChunks.add(dim + ":" + cx + "," + cz);
             // 发送必须走 batchDataPacket（BATCH 压缩封装），与 Nukkit 原生
             // Player.sendChunk 完全一致；裸发 FullChunkDataPacket 客户端无法正确处理。
             for (Player p : Server.getInstance().getOnlinePlayers().values()) {

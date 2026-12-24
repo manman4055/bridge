@@ -142,11 +142,18 @@ public final class SyncMessage {
         return o;
     }
 
-    /** 指定区块坐标的同步请求：让对端把 (cx,cz) 周边地形强制补推过来 */
     public static JsonObject syncRequest(int radius, int cx, int cz) {
         JsonObject o = syncRequest(radius);
         o.addProperty("cx", cx);
         o.addProperty("cz", cz);
+        return o;
+    }
+
+    /** 指定区块坐标的同步请求：让对端把 (cx,cz) 周边地形补推过来。
+     *  force=true 无视去重强制重推（进服修坏地形用）；force=false 按对端去重表只推没推过的 */
+    public static JsonObject syncRequest(int radius, int cx, int cz, boolean force) {
+        JsonObject o = syncRequest(radius, cx, cz);
+        o.addProperty("force", force);
         return o;
     }
 
