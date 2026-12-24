@@ -86,6 +86,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private final Set<String> syncedChunks = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** 已向 Java 端发起过补推请求的区块（去重，避免请求风暴） */
     private final Set<String> requestedChunks = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** 区块地形尚未同步时挂起的实体生成消息（key → 原始消息），地形同步后补生成 */
+    private final Map<String, JsonObject> pendingSpawns = new HashMap<>();
     /** 是否已成功关闭原生区块缓存（懒执行：世界在 onEnable 之后才加载） */
     private boolean cacheDisabled = false;
 
@@ -368,6 +370,13 @@ public final class NukkitBridge extends PluginBase implements Listener {
     public void onDamage(EntityDamageEvent e) {
         Entity victim = e.getEntity();
         boolean byEntity = e instanceof EntityDamageByEntityEvent;
+        if (byEntity && e instanceof EntityDamageByEntityEvent
+                && ((EntityDamageByEntityEvent) e).getDamager() instanceof Player) {
+            // 诊断：基岩玩家攻击是否到达服务端、打中的是哪个实体
+            getLogger().info("[DBG] 玩家攻击 " + victim.getClass().getSimpleName()
+                    + " eid=" + victim.getId() + " dmg=" + e.getDamage()
+                    + " mapped=" + realKeys.containsKey(victim.getId()));
+        }
         // 玩家的环境伤害（摔落/溺水等）不同步，与原有行为一致
         if (victim instanceof Player && !byEntity) return;
         String key = realKeys.get(victim.getId());
@@ -618,6 +627,15 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 // Java 侧实体坐标就是脚底位置，不需要减视高（视高约定只用于玩家）
                 double x = SyncMessage.d(m, "x"), y = SyncMessage.d(m, "y"), z = SyncMessage.d(m, "z");
                 float yaw = SyncMessage.f(m, "yaw"), pitch = SyncMessage.f(m, "pitch");
+                // 区块地形尚未从 Java 同步时挂起生成：否则生物会落在原生地形上
+                // （与 Java 高度不符，表现为从天而降），地形同步后又被埋进方块
+                // （不动、打不着）。挂起到地形同步后再补生成。
+                int scx = ((int) x) >> 4, scz = ((int) z) >> 4;
+                if (!syncedChunks.contains(dim + ":" + scx + "," + scz)) {
+                    pendingSpawns.put(key, m);
+                    break;
+                }
+                pendingSpawns.remove(key);
                 Entity real = realEntities.get(key);
                 if (real != null) {
                     if (real.closed) {
@@ -828,7 +846,15 @@ public final class NukkitBridge extends PluginBase implements Listener {
     }
 
     private static boolean isPassable(int id) {
-        return id == 0 || isLiquid(id);
+        if (id == 0 || isLiquid(id)) return true;
+        // 草丛(31)/枯木(32)/花(37,38)/蘑菇(39,40)/火把(50)/庄稼(59)等非实心方块
+        // 不能算"被埋"——之前只把空气和液体当可穿透，玩家站在草丛里就被
+        // 误判为被埋，每秒被传送一次，形成踩草弹跳死循环
+        try {
+            return !cn.nukkit.block.Block.get(id).isSolid();
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private static boolean isLiquid(int id) {
@@ -888,6 +914,26 @@ public final class NukkitBridge extends PluginBase implements Listener {
             pk.chunkX = cx; pk.chunkZ = cz; pk.order = 0; pk.data = serializeChunkNative(chunk);
             // 先标记再广播：本插件发出的区块包在 DataPacketSendEvent 里放行
             syncedChunks.add(dim + ":" + cx + "," + cz);
+            // 地形就位后补生成此前挂起的实体（同线程调度，无并发问题）
+            if (!pendingSpawns.isEmpty()) {
+                List<String> ready = new ArrayList<>();
+                for (Map.Entry<String, JsonObject> en : pendingSpawns.entrySet()) {
+                    JsonObject pm = en.getValue();
+                    int pdim = SyncMessage.dimOf(pm);
+                    if (pdim == dim
+                            && (((int) SyncMessage.d(pm, "x")) >> 4) == cx
+                            && (((int) SyncMessage.d(pm, "z")) >> 4) == cz) {
+                        ready.add(en.getKey());
+                    }
+                }
+                for (String k : ready) {
+                    JsonObject pm = pendingSpawns.remove(k);
+                    handleSyncMessage(pm);
+                }
+                if (!ready.isEmpty()) {
+                    getLogger().info("区块 (" + cx + "," + cz + ") 地形同步，补生成挂起生物 " + ready.size() + " 只");
+                }
+            }
             // 发送必须走 batchDataPacket（BATCH 压缩封装），与 Nukkit 原生
             // Player.sendChunk 完全一致；裸发 FullChunkDataPacket 客户端无法正确处理。
             for (Player p : Server.getInstance().getOnlinePlayers().values()) {
