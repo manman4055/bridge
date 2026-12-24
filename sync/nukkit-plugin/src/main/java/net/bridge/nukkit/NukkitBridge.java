@@ -666,10 +666,13 @@ public final class NukkitBridge extends PluginBase implements Listener {
                         if (!real.closed) real.close();
                         real = null;
                     } else {
-                        // 已有真实实体：平时交给本地 AI 行走，只在远距离漂移时纠偏
+                        // 已有真实实体：Nukkit 0.14 实体没有本地 AI（EntityPig 等只有
+                        // initEntity/getName，无 onUpdate 行为），必须由 Java 位置驱动行走。
+                        // 超过 0.5 格才更新，避免原地抖动；同时显式广播移动包保证客户端可见。
                         double dx = real.getX() - x, dy = real.getY() - y, dz = real.getZ() - z;
-                        if (dx * dx + dy * dy + dz * dz > 16) {
+                        if (dx * dx + dy * dy + dz * dz > 0.25) {
                             real.teleport(new Vector3(x, y, z));
+                            broadcastMoveReal(real, x, y, z, yaw, pitch, dim);
                         }
                         break;
                     }
@@ -705,9 +708,11 @@ public final class NukkitBridge extends PluginBase implements Listener {
                         break;
                     }
                     double x = SyncMessage.d(m, "x"), y = SyncMessage.d(m, "y"), z = SyncMessage.d(m, "z");
+                    float yaw = SyncMessage.f(m, "yaw"), pitch = SyncMessage.f(m, "pitch");
                     double dx = real.getX() - x, dy = real.getY() - y, dz = real.getZ() - z;
-                    if (dx * dx + dy * dy + dz * dz > 16) {
+                    if (dx * dx + dy * dy + dz * dz > 0.25) {
                         real.teleport(new Vector3(x, y, z));
+                        broadcastMoveReal(real, x, y, z, yaw, pitch, dim);
                     }
                     break;
                 }
@@ -1105,6 +1110,19 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 new MoveEntityPacket.Entry(v.eid, v.x, v.y, v.z, v.yaw, v.yaw, v.pitch)
         };
         return pk;
+    }
+
+    /**
+     * 真实实体被 Java 位置驱动后，显式向同维度玩家广播移动包。
+     * Nukkit 0.14 的 Entity.teleport 不保证向客户端广播实体移动，
+     * 不补发的话基岩端看到的生物永远停在生成点。
+     */
+    private void broadcastMoveReal(Entity real, double x, double y, double z, float yaw, float pitch, int dim) {
+        MoveEntityPacket pk = new MoveEntityPacket();
+        pk.entities = new MoveEntityPacket.Entry[]{
+                new MoveEntityPacket.Entry(real.getId(), x, y, z, yaw, yaw, pitch)
+        };
+        broadcast(pk, dim);
     }
 
     /** dim=-1 广播给所有玩家（如移除包）；否则只发给同维度玩家（跨维度实体不可见） */
