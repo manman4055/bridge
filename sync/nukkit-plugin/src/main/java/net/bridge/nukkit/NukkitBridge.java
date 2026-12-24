@@ -49,9 +49,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -392,14 +394,42 @@ public final class NukkitBridge extends PluginBase implements Listener {
                     }
                 }
             }
-            // 实体扫描（全部维度；Java 权威，本端实体是对端镜像）
+            // 实体扫描（全部维度）；Java 权威，本端实体是对端镜像。
+            // 管控策略：只同步在线玩家周围 3×3 区块内的实体，每轮新实体上限 50；
+            // 范围外的原生实体直接删除（防消息风暴挤死对端主线程）。
+            int budget = 50;
+            Set<Entity> toRemove = new HashSet<>();
             for (Level lv : Server.getInstance().getLevels().values()) {
                 int dim = dimOf(lv);
+                // 收集本维度所有在线玩家所在区块及相邻 8 格（3×3）
+                Set<Long> nearChunks = new HashSet<>();
+                for (Player p : Server.getInstance().getOnlinePlayers().values()) {
+                    if (dimOf(p.getLevel()) != dim) continue;
+                    int pcx = p.getFloorX() >> 4, pcz = p.getFloorZ() >> 4;
+                    for (int dx = -1; dx <= 1; dx++) {
+                        for (int dz = -1; dz <= 1; dz++) {
+                            nearChunks.add((((long) (pcx + dx)) << 32) ^ ((pcz + dz) & 0xffffffffL));
+                        }
+                    }
+                }
                 for (Entity ent : lv.getEntities()) {
                     if (ent instanceof Player || realKeys.containsKey(ent.getId())) continue;
                     long eid = ent.getId();
+                    int ecx = ent.getFloorX() >> 4, ecz = ent.getFloorZ() >> 4;
+                    boolean near = nearChunks.contains((((long) ecx) << 32) ^ (ecz & 0xffffffffL));
+                    if (!near) {
+                        // 范围外原生实体：直接删除，不同步（镜像实体已在上面 continue 排除）
+                        toRemove.add(ent);
+                        lastEntityMove.remove(eid);
+                        continue;
+                    }
                     double x = ent.getX(), y = ent.getY(), z = ent.getZ();
                     double[] last = lastEntityMove.get(eid);
+                    if (last == null) {
+                        // 新实体每轮限额，避免世界加载时风暴挤死对端主线程
+                        if (budget <= 0) continue;
+                        budget--;
+                    }
                     if (last == null || dist2(last, x, y, z, (float) ent.getYaw(), (float) ent.getPitch()) > 0.01) {
                         lastEntityMove.put(eid, new double[]{x, y, z, (float) ent.getYaw(), (float) ent.getPitch()});
                         send(SyncMessage.withDim(SyncMessage.entitySpawn("nukkit:" + eid,
@@ -407,6 +437,10 @@ public final class NukkitBridge extends PluginBase implements Listener {
                                 x, y, z, (float) ent.getYaw(), (float) ent.getPitch(), (float) ent.getHealth(), ent.getNameTag()), dim));
                     }
                 }
+            }
+            // 遍历结束后统一删除，避免并发修改实体列表
+            for (Entity ent : toRemove) {
+                try { if (!ent.closed) ent.close(); } catch (Exception ignored) {}
             }
         }
         getServer().getScheduler().scheduleDelayedTask(this::tick, 5);
@@ -712,13 +746,68 @@ public final class NukkitBridge extends PluginBase implements Listener {
             } finally {
                 suppressBlockEvents = false;
             }
-            // 刷新已加载该区块的客户端（只发给同维度玩家）
+            // 刷新已加载该区块的客户端（只发给同维度玩家）。
+            // 注意：不能直接回传 Java 端的 82432 字节 columns——0.14 客户端期望
+            // ChunkRequestTask 原生格式（83200 字节：biomeColors 每列 4 字节大端），
+            // 短 768 字节会导致客户端解析越界、地形渲染成乱码。这里按原生格式重新序列化。
             FullChunkDataPacket pk = new FullChunkDataPacket();
-            pk.chunkX = cx; pk.chunkZ = cz; pk.order = 0; pk.data = columns;
+            pk.chunkX = cx; pk.chunkZ = cz; pk.order = 0; pk.data = serializeChunkNative(chunk);
             broadcast(pk, dim);
         } catch (Exception e) {
             getLogger().warning("应用区块失败 dim=" + dim + " (" + cx + "," + cz + "): " + e.getMessage());
         }
+    }
+
+    /** 按 Nukkit 0.14.3 客户端期望的格式序列化区块（对齐 ChunkRequestTask：83200 字节，不含方块实体） */
+    private byte[] serializeChunkNative(BaseFullChunk chunk) {
+        byte[] ids = chunk.getBlockIdArray();
+        byte[] meta = chunk.getBlockDataArray();
+        byte[] skyLight = chunk.getBlockSkyLightArray();
+        byte[] blockLight = chunk.getBlockLightArray();
+        byte[] out = new byte[16 * 16 * (128 + 64 + 64 + 64) + 256 + 1024];
+        int off = 0;
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                int i = (z << 4) + x;
+                for (int y = 0; y < 128; y++) out[off + y] = ids[(y << 8) + i];
+                off += 128;
+                int hi = (z << 3) + (x >> 1);
+                boolean even = (x & 1) == 0;
+                for (int y = 0; y < 128; y += 2) {
+                    int b = even
+                            ? (meta[(y << 7) + hi] & 0x0f) | ((meta[((y + 1) << 7) + hi] & 0x0f) << 4)
+                            : ((meta[(y << 7) + hi] & 0xf0) >> 4) | (meta[((y + 1) << 7) + hi] & 0xf0);
+                    out[off + (y >> 1)] = (byte) b;
+                }
+                off += 64;
+                for (int y = 0; y < 128; y += 2) {
+                    int b = even
+                            ? (skyLight[(y << 7) + hi] & 0x0f) | ((skyLight[((y + 1) << 7) + hi] & 0x0f) << 4)
+                            : ((skyLight[(y << 7) + hi] & 0xf0) >> 4) | (skyLight[((y + 1) << 7) + hi] & 0xf0);
+                    out[off + (y >> 1)] = (byte) b;
+                }
+                off += 64;
+                for (int y = 0; y < 128; y += 2) {
+                    int b = even
+                            ? (blockLight[(y << 7) + hi] & 0x0f) | ((blockLight[((y + 1) << 7) + hi] & 0x0f) << 4)
+                            : ((blockLight[(y << 7) + hi] & 0xf0) >> 4) | (blockLight[((y + 1) << 7) + hi] & 0xf0);
+                    out[off + (y >> 1)] = (byte) b;
+                }
+                off += 64;
+            }
+        }
+        int[] hm = chunk.getHeightMapArray();
+        for (int i = 0; i < 256 && i < hm.length; i++) out[off + i] = (byte) (hm[i] & 0xff);
+        off += 256;
+        int[] bc = chunk.getBiomeColorArray();
+        for (int i = 0; i < 256; i++) {
+            int c = (bc != null && bc.length == 256) ? bc[i] : 0xFF000000;
+            out[off + i * 4] = (byte) (c >>> 24);
+            out[off + i * 4 + 1] = (byte) (c >>> 16);
+            out[off + i * 4 + 2] = (byte) (c >>> 8);
+            out[off + i * 4 + 3] = (byte) c;
+        }
+        return out;
     }
 
     private void sendChunksAroundSpawn(int radius) {
