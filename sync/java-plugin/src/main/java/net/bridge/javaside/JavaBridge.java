@@ -541,7 +541,16 @@ public final class JavaBridge extends JavaPlugin implements Listener {
             }
             case "SYNC_REQUEST": {
                 if ("java".equals(worldAuthority)) {
-                    sendChunksAroundSpawn(Math.min(6, SyncMessage.i(m, "radius")));
+                    if (m.has("cx") && m.has("cz")) {
+                        // 对端指定了区块（通常是基岩端玩家出生点周边）：强制补推，
+                        // 修复存档里遗留的坏地形
+                        int rcx = SyncMessage.i(m, "cx"), rcz = SyncMessage.i(m, "cz");
+                        int r = Math.min(4, SyncMessage.i(m, "radius"));
+                        getLogger().info("收到区块补推请求 (" + rcx + "," + rcz + ") 半径 " + r);
+                        forcePushChunks(Bukkit.getWorlds().get(0), 0, rcx, rcz, r * 2 + 1);
+                    } else {
+                        sendChunksAroundSpawn(Math.min(6, SyncMessage.i(m, "radius")));
+                    }
                 }
                 break;
             }
@@ -623,8 +632,9 @@ public final class JavaBridge extends JavaPlugin implements Listener {
             suppressBlockEvents = true;
             try {
                 for (int i = 0; i < blocks.length; i++) {
+                    // 编解码约定 blocks[y*256 + z*16 + x]（见 BedrockChunkCodec）
                     int y = i >>> 8, rem = i & 0xFF;
-                    int x = (cx << 4) | (rem >>> 4), z = (cz << 4) | (rem & 0x0F);
+                    int z = (cz << 4) | (rem >>> 4), x = (cx << 4) | (rem & 0x0F);
                     IBlockData data = stateToData(mapper.bedrockToState(blocks[i] >>> 4, blocks[i] & 0x0F));
                     if (data != null) {
                         w.getBlockAt(x, y, z).setBlockData(CraftBlockData.fromData(data), false);
@@ -678,7 +688,9 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         try {
             send(SyncMessage.withDim(SyncMessage.chunk(cx, cz,
                     BedrockChunkCodec.compressB64(BedrockChunkCodec.encode(raw))), dim));
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            getLogger().warning("推送区块失败 (" + cx + "," + cz + "): " + e.getMessage());
+        }
     }
 
     /** 不去重强制推送 size*size 区块（DIM_SYNC 补推用） */

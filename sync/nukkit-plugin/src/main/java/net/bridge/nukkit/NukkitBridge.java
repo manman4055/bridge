@@ -279,6 +279,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
         getServer().getScheduler().scheduleDelayedTask(() -> {
             if (p.isOnline()) checkUnbury(p);
         }, 30);
+        // 让 Java 端把玩家出生点周边地形强制补推一遍，修复存档里遗留的坏地形
+        send(SyncMessage.syncRequest(3, p.getFloorX() >> 4, p.getFloorZ() >> 4));
     }
 
     /** 在下界死亡的玩家重生后拉回主世界出生点（0.14.3 原生重生逻辑不处理跨维度） */
@@ -777,8 +779,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
             suppressBlockEvents = true;
             try {
                 for (int i = 0; i < blocks.length; i++) {
+                    // 编解码约定 blocks[y*256 + z*16 + x]（见 BedrockChunkCodec）
                     int y = i >>> 8, rem = i & 0xFF;
-                    int x = rem >>> 4, z = rem & 0x0F;
+                    int z = rem >>> 4, x = rem & 0x0F;
                     chunk.setBlock(x, y, z, blocks[i] >>> 4, blocks[i] & 0x0F);
                 }
             } finally {

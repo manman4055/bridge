@@ -142,6 +142,14 @@ public final class SyncMessage {
         return o;
     }
 
+    /** 指定区块坐标的同步请求：让对端把 (cx,cz) 周边地形强制补推过来 */
+    public static JsonObject syncRequest(int radius, int cx, int cz) {
+        JsonObject o = syncRequest(radius);
+        o.addProperty("cx", cx);
+        o.addProperty("cz", cz);
+        return o;
+    }
+
     // ====================== 维度同步（0=主世界, 1=下界）======================
 
     /** 给消息打维度标记；0 不写字段，兼容旧对端 */
