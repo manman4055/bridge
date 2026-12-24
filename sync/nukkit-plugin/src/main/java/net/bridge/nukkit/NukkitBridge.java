@@ -74,6 +74,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private String worldAuthority = "java";
     private int syncRadius = 3;
     private boolean suppressBlockEvents = false;
+    private long chunkBroadcastCount = 0;
 
     /** 对端玩家 id -> 虚拟实体信息 */
     private final Map<String, Virtual> remotePlayers = new LinkedHashMap<>();
@@ -752,7 +753,17 @@ public final class NukkitBridge extends PluginBase implements Listener {
             // 短 768 字节会导致客户端解析越界、地形渲染成乱码。这里按原生格式重新序列化。
             FullChunkDataPacket pk = new FullChunkDataPacket();
             pk.chunkX = cx; pk.chunkZ = cz; pk.order = 0; pk.data = serializeChunkNative(chunk);
-            broadcast(pk, dim);
+            // 发送必须走 batchDataPacket（BATCH 压缩封装），与 Nukkit 原生
+            // Player.sendChunk 完全一致；裸发 FullChunkDataPacket 客户端无法正确处理。
+            for (Player p : Server.getInstance().getOnlinePlayers().values()) {
+                if (dimOf(p.getLevel()) != dim) continue;
+                p.batchDataPacket(pk);
+            }
+            chunkBroadcastCount++;
+            if (chunkBroadcastCount % 50 == 1) {
+                getLogger().info("[BridgeSync] 区块广播 #" + chunkBroadcastCount
+                        + " (" + cx + "," + cz + ") dim=" + dim + " len=" + pk.data.length + " (BATCH 封装)");
+            }
         } catch (Exception e) {
             getLogger().warning("应用区块失败 dim=" + dim + " (" + cx + "," + cz + "): " + e.getMessage());
         }
