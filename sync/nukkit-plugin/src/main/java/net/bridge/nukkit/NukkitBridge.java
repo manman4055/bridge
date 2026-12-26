@@ -534,13 +534,11 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 }
                 initialBurstRemaining--;
                 priorityChunkKeys.remove(k);
-                getLogger().info("[RATE] native BURST allow (" + pk.chunkX + "," + pk.chunkZ + ") left=" + initialBurstRemaining);
                 return;
             }
             priorityChunkKeys.remove(k);
             if (nowTick - lastChunkSendTick >= 10) {
                 lastChunkSendTick = nowTick;
-                getLogger().info("[RATE] native allow (" + pk.chunkX + "," + pk.chunkZ + ") tick=" + nowTick);
                 return;
             }
             // 超出预算：拦截并排队，稍后由 tick 限速补发（去重防重复排队）
@@ -551,7 +549,6 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 } else {
                     pendingChunkPk.add(new Object[]{dim, pk});
                 }
-                getLogger().info("[RATE] native queue (" + pk.chunkX + "," + pk.chunkZ + ") q=" + pendingChunkPk.size());
             }
             return;
         }
@@ -1753,8 +1750,6 @@ public final class NukkitBridge extends PluginBase implements Listener {
             } finally {
                 inChunkDrain = false;
             }
-            getLogger().info("[RATE] drain send (" + pk.chunkX + "," + pk.chunkZ + ") q=" + pendingChunkPk.size()
-                    + " burst=" + initialBurstRemaining + " tick=" + nowTick);
             if (initialBurstRemaining > 0) initialBurstRemaining--;
             else lastChunkSendTick = nowTick;
         }
