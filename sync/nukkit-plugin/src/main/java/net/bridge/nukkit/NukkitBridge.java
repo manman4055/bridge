@@ -765,6 +765,58 @@ public final class NukkitBridge extends PluginBase implements Listener {
         return false;
     }
 
+    // ====================== 镜像生物范围清理（蜘蛛等贴图镜像走这里）======================
+
+    /** 该维度生物总数上限（真实+贴图镜像），防止进服瞬间存量生物涌上来刷屏 */
+    private static final int MOB_TOTAL_CAP = 30;
+
+    /** 统计某维度生物总数：真实镜像实体 + 贴图镜像 */
+    private int countMobsInDim(int dim) {
+        int n = 0;
+        for (Entity e : realEntities.values()) {
+            if (!e.closed && dimOf(e.getLevel()) == dim) n++;
+        }
+        for (Virtual v : remoteEntities.values()) {
+            if (v.dim == dim) n++;
+        }
+        return n;
+    }
+
+    /** 玩家所在区块及相邻 8 格（3×3）内是否有同维度玩家 */
+    private boolean nearAnyPlayer3x3(double x, double z, int dim) {
+        int pcx = ((int) x) >> 4, pcz = ((int) z) >> 4;
+        for (Player p : Server.getInstance().getOnlinePlayers().values()) {
+            if (dimOf(p.getLevel()) != dim) continue;
+            int dx = (((int) p.getX()) >> 4) - pcx, dz = (((int) p.getZ()) >> 4) - pcz;
+            if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) return true;
+        }
+        return false;
+    }
+
+    /**
+     * 贴图镜像生物范围清理：玩家周围 3×3 区块之外的镜像（蜘蛛等无法实体化的类型）
+     * 直接从客户端移除。此前镜像只增不删，玩家走开后蜘蛛还挂在原地。
+     * 玩家回到附近后，Java 端生物一移动就会重新同步出现。
+     */
+    private void tickMirrorCleanup() {
+        if (remoteEntities.isEmpty()) return;
+        List<String> gone = new ArrayList<>();
+        for (Map.Entry<String, Virtual> en : remoteEntities.entrySet()) {
+            Virtual v = en.getValue();
+            if (!nearAnyPlayer3x3(v.x, v.z, v.dim)) gone.add(en.getKey());
+        }
+        for (String key : gone) {
+            Virtual v = remoteEntities.remove(key);
+            if (v == null) continue;
+            RemoveEntityPacket pk = new RemoveEntityPacket();
+            pk.eid = v.eid;
+            broadcast(pk, v.dim);
+        }
+        if (!gone.isEmpty()) {
+            getLogger().info("[BridgeSync] 范围外镜像生物清理 " + gone.size() + " 只");
+        }
+    }
+
     // ====================== 地面合成（0.14 合成新版本物品）======================
 
     private static final class CraftRecipe {
@@ -1016,6 +1068,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
         tickElytra();
         tickCrafting();
         tickAnimalControl();
+        tickMirrorCleanup();
         // 限速发送区块包：每 tick 最多 2 个（约 8 个/秒），避免进服瞬间
         // 几十 个区块包挤在同一帧，客户端主线程解析不过来直接卡死
         int sendBudget = 2;
@@ -1089,16 +1142,20 @@ public final class NukkitBridge extends PluginBase implements Listener {
                     }
                 }
                 for (Entity ent : lv.getEntities()) {
-                    if (ent instanceof Player || realKeys.containsKey(ent.getId())) continue;
+                    if (ent instanceof Player) continue;
                     long eid = ent.getId();
                     int ecx = ent.getFloorX() >> 4, ecz = ent.getFloorZ() >> 4;
                     boolean near = nearChunks.contains((((long) ecx) << 32) ^ (ecz & 0xffffffffL));
                     if (!near) {
-                        // 范围外原生实体：直接删除，不同步（镜像实体已在上面 continue 排除）
+                        // 范围外实体一律删除：原生实体和真实镜像实体都清（玩家走开生物即消失）。
+                        // 镜像实体解除登记后，Java 端生物再次移动时会重新同步回来。
                         toRemove.add(ent);
                         lastEntityMove.remove(eid);
+                        String rk = realKeys.remove(eid);
+                        if (rk != null) realEntities.remove(rk);
                         continue;
                     }
+                    if (realKeys.containsKey(eid)) continue; // 范围内的真实镜像实体照常由 Java 驱动
                     double x = ent.getX(), y = ent.getY(), z = ent.getZ();
                     double[] last = lastEntityMove.get(eid);
                     if (last == null) {
@@ -1273,6 +1330,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 if (!nearAnyPlayer(x, z, dim)) {
                     break;
                 }
+                // 总数上限：该维度生物（真实+贴图镜像）已达上限时不再新增，
+                // 防止进服瞬间 Java 端存量生物一波波涌上来刷屏（2026-12-26 用户反馈）。
+                boolean atTotalCap = countMobsInDim(dim) >= MOB_TOTAL_CAP;
                 // 生物密度上限：附近同类型生物已达上限时不再实体化也不贴图，
                 // 防止镜像往返导致生物无限堆积（2026-12-26 冒猪事件）。
                 String capType = REAL_TYPES.get(String.valueOf(SyncMessage.s(m, "type")).toLowerCase());
@@ -1280,12 +1340,13 @@ public final class NukkitBridge extends PluginBase implements Listener {
                     break;
                 }
                 // 尝试实体化：生成 Nukkit 真实实体（有 AI、可击杀、有掉落）
-                if (spawnReal(key, SyncMessage.s(m, "type"), x, y, z, yaw, dim)) {
+                if (!atTotalCap && spawnReal(key, SyncMessage.s(m, "type"), x, y, z, yaw, dim)) {
                     break;
                 }
                 // 无法实体化的类型 → 贴图镜像
                 Virtual v = remoteEntities.get(key);
                 if (v == null) {
+                    if (atTotalCap) break; // 总数已达上限，不再新增镜像
                     int type = IdMapper.javaEntityToBedrock(SyncMessage.s(m, "type"));
                     v = new Virtual(EID.incrementAndGet(), type, SyncMessage.s(m, "name"), null,
                             x, y, z, yaw, pitch);
