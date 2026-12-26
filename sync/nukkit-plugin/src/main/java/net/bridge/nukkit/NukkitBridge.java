@@ -824,48 +824,52 @@ public final class NukkitBridge extends PluginBase implements Listener {
         }
     }
 
-    // ====================== 动物数量管控（猪羊牛共16只，鸡单独，慢速补充）======================
+    // ====================== 动物数量管控（每种最多5只，慢速补充）======================
 
-    private static final int ANIMAL_CAP = 16;
-    private static final long HERD_SPAWN_INTERVAL_TICKS = 1200L;  // 猪/羊/牛各60秒1只
-    private static final long CHICKEN_SPAWN_INTERVAL_TICKS = 2400L; // 鸡120秒1只
+    private static final int ANIMAL_CAP = 5;   // 同种生物上限：猪/羊/牛/鸡各 5 只
+    private static final long HERD_SPAWN_INTERVAL_TICKS = 1800L;  // 猪/羊/牛每90秒1只
+    private static final long CHICKEN_SPAWN_INTERVAL_TICKS = 1200L; // 鸡60秒1只
     private final java.util.Map<String, Long> lastSpawnByType = new HashMap<>();
     /** 动物补充计时：只在有玩家在线时累加（玩家不在线时暂停） */
     private long onlineAnimalTicks = 0;
 
     /**
      * 主世界动物数量管控：
-     * 1) 猪+羊+牛合计超过 16 只时，删掉离玩家最远的（进服瞬间区块自带的一大批 0.25 秒内清掉）；
-     *    鸡单独计，同样上限 16 只；
-     * 2) 低于上限时慢速补充：猪/羊/牛各每 60 秒补 1 只，鸡每 120 秒补 1 只，
-     *    在随机玩家 6~14 格外的地表生成（保证落在玩家周围 3×3 区块内，不会被范围清理删掉）；
+     * 1) 同种生物超过 5 只时，删掉离玩家最远的（进服瞬间区块自带的一大批 0.25 秒内清掉）；
+     * 2) 低于上限时慢速补充：开局立即补 1 只，之后猪/羊/牛轮流每 90 秒补 1 只，
+     *    鸡每 60 秒补 1 只，在随机玩家 6~14 格外的地表生成；
      * 3) 玩家周围 3×3 区块之外的原生动物由实体扫描直接删除（玩家走开即清）。
      * 只管 Nukkit 原生动物；Java 同步的镜像动物由 Java 端密度管控负责。
      */
     private void tickAnimalControl() {
         Level lv = levelOf(0);
         if (lv == null) return;
-        List<Entity> herd = new ArrayList<>();    // 猪+羊+牛
-        List<Entity> chickens = new ArrayList<>();
+        Map<String, List<Entity>> byType = new HashMap<>();
         for (Entity e : lv.getEntities()) {
             if (e.closed || (e instanceof Player)) continue;
             if (realKeys.containsKey(e.getId())) continue;
-            if (e instanceof EntityPig || e instanceof EntitySheep || e instanceof EntityCow) herd.add(e);
-            else if (e instanceof EntityChicken) chickens.add(e);
+            String t = null;
+            if (e instanceof EntityPig) t = "Pig";
+            else if (e instanceof EntitySheep) t = "Sheep";
+            else if (e instanceof EntityCow) t = "Cow";
+            else if (e instanceof EntityChicken) t = "Chicken";
+            if (t != null) byType.computeIfAbsent(t, k -> new ArrayList<>()).add(e);
         }
-        cullToCap(lv, herd, ANIMAL_CAP, "猪/羊/牛");
-        cullToCap(lv, chickens, ANIMAL_CAP, "鸡");
+        for (String type : new String[]{"Pig", "Sheep", "Cow", "Chicken"}) {
+            cullToCap(lv, byType.getOrDefault(type, new ArrayList<>()), ANIMAL_CAP, type);
+        }
         if (Server.getInstance().getOnlinePlayers().isEmpty()) return;
         // 补充计时只在有玩家在线时走：玩家不在线，倒计时暂停，
-        // 进服后从 0 开始数满 60/120 秒才补第一只
+        // 进服后立即补 1 只，之后按间隔慢慢补
         onlineAnimalTicks++;
         long now = onlineAnimalTicks;
         // 每 5 秒周期检查：卡在实体方块里的动物直接删除（无掉落）。
         // 此前卡方块的猪会窒息死亡掉猪肉，表现为"猪走开变成猪肉"。
         if (now % 100 == 0) {
             List<Entity> stuck = new ArrayList<>();
-            for (Entity e : herd) if (insideSolid(lv, e)) stuck.add(e);
-            for (Entity e : chickens) if (insideSolid(lv, e)) stuck.add(e);
+            for (List<Entity> list : byType.values()) {
+                for (Entity e : list) if (insideSolid(lv, e)) stuck.add(e);
+            }
             for (Entity e : stuck) {
                 try { e.close(); } catch (Exception ignored) {}
                 lastEntityMove.remove(e.getId());
@@ -887,19 +891,20 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 getLogger().info("[BridgeSync] 卡方块动物清理 " + stuck.size() + " 只（无掉落）");
             }
         }
-        // 猪/羊/牛：各每 60 秒补 1 只（合计不超上限才补）
-        if (herd.size() < ANIMAL_CAP) {
-            for (String type : new String[]{"Pig", "Sheep", "Cow"}) {
-                Long last = lastSpawnByType.get(type);
-                if (last != null && now - last < HERD_SPAWN_INTERVAL_TICKS) continue;
-                if (spawnAnimalSlow(lv, type)) {
-                    lastSpawnByType.put(type, now);
-                    getLogger().info("[BridgeSync] 慢速补 " + type + " 1 只（猪羊牛当前 " + (herd.size() + 1) + "/" + ANIMAL_CAP + "）");
-                }
-                break; // 每轮最多补 1 只，避免同一帧连刷
+        // 猪/羊/牛：开局立即补 1 只，之后轮流每 90 秒补 1 只（各类型不超 5）
+        for (String type : new String[]{"Pig", "Sheep", "Cow"}) {
+            List<Entity> list = byType.getOrDefault(type, new ArrayList<>());
+            if (list.size() >= ANIMAL_CAP) continue;
+            Long last = lastSpawnByType.get(type);
+            if (last != null && now - last < HERD_SPAWN_INTERVAL_TICKS) continue;
+            if (spawnAnimalSlow(lv, type)) {
+                lastSpawnByType.put(type, now);
+                getLogger().info("[BridgeSync] 慢速补 " + type + " 1 只（当前 " + (list.size() + 1) + "/" + ANIMAL_CAP + "）");
             }
+            break; // 每轮最多补 1 只，避免同一帧连刷
         }
-        // 鸡：每 120 秒补 1 只
+        // 鸡：开局立即补 1 只，之后每 60 秒补 1 只
+        List<Entity> chickens = byType.getOrDefault("Chicken", new ArrayList<>());
         if (chickens.size() < ANIMAL_CAP) {
             Long last = lastSpawnByType.get("Chicken");
             if (last == null || now - last >= CHICKEN_SPAWN_INTERVAL_TICKS) {
@@ -1278,6 +1283,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
         if (key != null) {
             realEntities.remove(key);
             lastEntityMove.remove(ent.getId());
+            // 通知 Java 端删掉原体：否则原体还活着会继续同步过来，
+            // 表现为"打死的猪又复活了/打猪没反应"
+            send(SyncMessage.entityDespawn(key));
         }
     }
 
