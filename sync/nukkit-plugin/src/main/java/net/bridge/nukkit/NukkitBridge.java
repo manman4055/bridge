@@ -445,9 +445,16 @@ public final class NukkitBridge extends PluginBase implements Listener {
     public void onEntityDeath(EntityDeathEvent e) {
         Entity ent = e.getEntity();
         if (ent instanceof BridgeEnderman) {
-            java.util.List<Item> drops = new java.util.ArrayList<>(java.util.Arrays.asList(e.getDrops()));
-            drops.add(Item.get(120, 0, 1)); // end_portal_frame
-            e.setDrops(drops.toArray(new Item[0]));
+            // 只在玩家亲手击杀时掉框架；对端同步来的 setHealth(0) 死亡不重复掉
+            boolean byPlayer = false;
+            if (ent.getLastDamageCause() instanceof EntityDamageByEntityEvent) {
+                byPlayer = ((EntityDamageByEntityEvent) ent.getLastDamageCause()).getDamager() instanceof Player;
+            }
+            if (byPlayer) {
+                java.util.List<Item> drops = new java.util.ArrayList<>(java.util.Arrays.asList(e.getDrops()));
+                drops.add(Item.get(120, 0, 1)); // end_portal_frame
+                e.setDrops(drops.toArray(new Item[0]));
+            }
         }
         String key = realKeys.remove(ent.getId());
         if (key != null) {
