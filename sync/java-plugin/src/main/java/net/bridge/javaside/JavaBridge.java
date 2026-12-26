@@ -94,15 +94,91 @@ public final class JavaBridge extends JavaPlugin implements Listener {
     /** 两座传送门的落点（主世界/下界），供 DIM_SYNC 时重发方块 */
     private final Map<Integer, int[]> portalAnchors = new HashMap<>();
 
-    // ====================== 末地（假末地：建在下界远处） ======================
-    /** 末地竞技场坐标（下界维度内远处，0.14 客户端没有第三维度，用下界顶包代替） */
-    private static final int END_ARENA_X = 2000, END_ARENA_Z = 2000;
-    /** 主世界演示末地门环位置（启动时建） */
-    private int[] endRingOverworld = null;
-    /** 玩家进末地门时记录的主世界入口（回程用） */
+    // ====================== 末地（真实末地维度，按需加载） ======================
+    /** 玩家进末地门时记录的入口坐标（回程用） */
     private final Map<String, double[]> endReturnPoints = new HashMap<>();
     /** 末地门冷却（毫秒时间戳），防来回抖动 */
     private final Map<String, Long> endCooldowns = new HashMap<>();
+    /** 末地按需加载：最近一次使用时间戳（毫秒） */
+    private volatile long endLastUse = 0;
+
+    /** 按需加载末地世界：未加载则创建（真实 THE_END 环境，主岛+末影人），并建回程门 */
+    private World ensureEndWorld() {
+        World ew = worldOf(2);
+        if (ew != null) {
+            endLastUse = System.currentTimeMillis();
+            return ew;
+        }
+        ew = new org.bukkit.WorldCreator("world_the_end").environment(World.Environment.THE_END).createWorld();
+        if (ew == null) return null;
+        getLogger().info("末地世界按需加载完成（玩家进末地门触发）");
+        // 原版末影龙 0.14 客户端没有贴图，移除真龙，用命名末影人代替
+        for (org.bukkit.entity.Entity e : ew.getEntities()) {
+            if (e instanceof org.bukkit.entity.EnderDragon) e.remove();
+        }
+        buildEndReturnPortal(ew);
+        endLastUse = System.currentTimeMillis();
+        return ew;
+    }
+
+    /** 无人使用末地时卸载（保存），释放内存 */
+    private void unloadEndIfIdle() {
+        World ew = worldOf(2);
+        if (ew == null) return;
+        for (Integer d : remotePlayerDims.values()) {
+            if (d != null && d == 2) return;
+        }
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (p.getWorld().getEnvironment() == World.Environment.THE_END) return;
+        }
+        if (System.currentTimeMillis() - endLastUse < NETHER_IDLE_UNLOAD_MS) return;
+        if (Bukkit.unloadWorld(ew, true)) {
+            getLogger().info("末地世界已按需卸载（无人使用，已保存）");
+        }
+    }
+
+    /** 末地安全落点：主岛中心附近螺旋找一块实心地面（避开 (0,0) 出口传送门基座） */
+    private static int[] endSpawnGround(World w) {
+        for (int r = 0; r < 24; r++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    int y = w.getHighestBlockYAt(dx, dz);
+                    if (y > 1 && w.getBlockAt(dx, y, dz).getType().isSolid()
+                            && w.getBlockAt(dx, y + 1, dz).getType() == Material.AIR) {
+                        return new int[]{dx, y + 1, dz};
+                    }
+                }
+            }
+        }
+        return new int[]{0, w.getHighestBlockYAt(0, 0) + 1, 0};
+    }
+
+    /** 在末地主岛出生点旁建回程门环（对应原版出口传送门）+ 生成末影龙（末影人代替） */
+    private void buildEndReturnPortal(World ew) {
+        try {
+            int[] g = endSpawnGround(ew);
+            int rx = g[0] + 6, rz = g[2] + 6;
+            int ry = ew.getHighestBlockYAt(rx, rz) + 1;
+            suppressBlockEvents = true;
+            try {
+                // 5×5 末地石基座，防止门环悬空
+                for (int dx = -2; dx <= 2; dx++) {
+                    for (int dz = -2; dz <= 2; dz++) {
+                        setPortalBlock(ew, rx + dx, ry - 1, rz + dz, Material.END_STONE, 2);
+                    }
+                }
+            } finally {
+                suppressBlockEvents = false;
+            }
+            buildEndRing(ew, rx, ry, rz, 2);
+            portalAnchors.put(2, new int[]{rx, ry, rz});
+            spawnArenaDragon(ew, g[0], g[1], g[2]);
+            getLogger().info("末地回程门已就绪: (" + rx + "," + ry + "," + rz + ")");
+        } catch (Exception e) {
+            getLogger().warning("建末地回程门失败: " + e.getMessage());
+        }
+    }
 
     @Override
     public void onEnable() {
@@ -120,8 +196,9 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         new BukkitRunnable() {
             @Override public void run() { tick(); }
         }.runTaskTimer(this, 10, 5);
-        // 下界按需卸载：每 10 秒检查一次，无人使用 5 分钟后卸载（保存）
+        // 下界/末地按需卸载：每 10 秒检查一次，无人使用 5 分钟后卸载（保存）
         Bukkit.getScheduler().runTaskTimer(this, this::unloadNetherIfIdle, 200L, 200L);
+        Bukkit.getScheduler().runTaskTimer(this, this::unloadEndIfIdle, 300L, 200L);
         // 服务器世界加载完成后：在主世界出生点与下界对应位置各建一座传送门
         Bukkit.getScheduler().runTaskLater(this, this::buildPortals, 100L);
         getLogger().info("BridgeSync 已启用: mode=" + mode + " target=" + host + ":" + port
@@ -249,15 +326,24 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                 dimOf(b.getWorld())));
     }
 
-    /** 0=主世界, 1=下界 */
+    /** 0=主世界, 1=下界, 2=末地 */
     private static int dimOf(World w) {
-        return w != null && w.getEnvironment() == World.Environment.NETHER ? 1 : 0;
+        if (w == null) return 0;
+        if (w.getEnvironment() == World.Environment.NETHER) return 1;
+        if (w.getEnvironment() == World.Environment.THE_END) return 2;
+        return 0;
     }
 
     private static World worldOf(int dim) {
         if (dim == 1) {
             for (World w : Bukkit.getWorlds()) {
                 if (w.getEnvironment() == World.Environment.NETHER) return w;
+            }
+            return null;
+        }
+        if (dim == 2) {
+            for (World w : Bukkit.getWorlds()) {
+                if (w.getEnvironment() == World.Environment.THE_END) return w;
             }
             return null;
         }
@@ -293,12 +379,6 @@ public final class JavaBridge extends JavaPlugin implements Listener {
             int py = ow.getHighestBlockYAt(px, pz) + 1;
             buildPortal(ow, px, py, pz, 0);
             portalAnchors.put(0, new int[]{px, py, pz});
-            // 演示末地门环：建在出生点附近（与下界门错开）；下界按需加载，不能放在下界检查之后
-            int ex = s.getBlockX() + 10, ez = s.getBlockZ() + 10;
-            int ey = ow.getHighestBlockYAt(ex, ez) + 1;
-            buildEndRing(ow, ex, ey, ez, 0);
-            endRingOverworld = new int[]{ex, ey, ez};
-            getLogger().info("演示末地门环已就绪: 主世界(" + ex + "," + ey + "," + ez + ")");
             World ne = worldOf(1);
             if (ne == null) {
                 getLogger().warning("下界未加载（按需加载，玩家踩门时才建）");
@@ -336,7 +416,6 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         if (ne == null) return null;
         getLogger().info("下界世界按需加载完成（玩家进传送门触发）");
         buildNetherPortal(ne);
-        buildEndArena(ne);
         netherLastUse = System.currentTimeMillis();
         return ne;
     }
@@ -390,11 +469,15 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         }
     }
 
-    /** 检查 (x,y,z) 是否为完整末地门环的内环方块：环中心在周围 3×3 内，12 格框架齐全 */
-    private static boolean isEndRingJava(World w, int x, int y, int z) {
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                if (isEndRingCenter(w, x + dx, y, z + dz)) return true;
+    /** 检查玩家脚部 (fx,fy,fz) 是否位于完整原版末地门环的内环 3×3 内：
+     *  框架与脚同层（内环空气，玩家自建门）或框架在脚下一层（内环羊毛/实心，回程门）。 */
+    private static boolean isEndRingAt(World w, int fx, int fy, int fz) {
+        if (fy <= 0) return false;
+        for (int cy = fy; cy >= fy - 1; cy--) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (isEndRingCenter(w, fx + dx, cy, fz + dz)) return true;
+                }
             }
         }
         return false;
@@ -410,38 +493,6 @@ public final class JavaBridge extends JavaPlugin implements Listener {
             }
         }
         return true;
-    }
-
-    /** 建末地竞技场：末地石平台 + 回程末地门环 + 末影龙（末影人代替） */
-    private void buildEndArena(World ne) {
-        try {
-            int ax = END_ARENA_X, az = END_ARENA_Z;
-            int ay = netherGroundY(ne, ax, az);
-            suppressBlockEvents = true;
-            try {
-                // 末地石平台 17×17，并清空上方 7 格空间
-                for (int dx = -8; dx <= 8; dx++) {
-                    for (int dz = -8; dz <= 8; dz++) {
-                        setPortalBlock(ne, ax + dx, ay - 1, az + dz, Material.END_STONE, 1);
-                        for (int dy = ay; dy <= ay + 6; dy++) {
-                            Block b = ne.getBlockAt(ax + dx, dy, az + dz);
-                            if (b.getType() != Material.AIR) {
-                                b.setType(Material.AIR, false);
-                                send(SyncMessage.withDim(SyncMessage.blockChange(ax + dx, dy, az + dz, 0, "java:portal"), 1));
-                            }
-                        }
-                    }
-                }
-            } finally {
-                suppressBlockEvents = false;
-            }
-            // 回程门环：平台一角（玩家从环边走上去，不会落在环内触发循环）
-            buildEndRing(ne, ax + 5, ay, az + 5, 1);
-            spawnArenaDragon(ne, ax, ay, az);
-            getLogger().info("末地竞技场已就绪: 下界(" + ax + "," + ay + "," + az + ")");
-        } catch (Exception e) {
-            getLogger().warning("建末地竞技场失败: " + e.getMessage());
-        }
     }
 
     /** 末影龙：0.14 没有末影龙贴图，用命名末影人代替 */
@@ -498,6 +549,14 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         send(SyncMessage.damage(target, by, (float) e.getDamage()));
     }
 
+    /** 末影人死亡掉落末地门框架：玩家击杀末影人收集框架，摆原版形状激活末地门 */
+    @EventHandler
+    public void onEntityDeath(org.bukkit.event.entity.EntityDeathEvent e) {
+        if (e.getEntity() instanceof org.bukkit.entity.Enderman) {
+            e.getDrops().add(new org.bukkit.inventory.ItemStack(Material.END_PORTAL_FRAME, 1));
+        }
+    }
+
     private void tick() {
         if (link != null && link.isConnected()) {
             // 玩家位置（含维度）+ 走到新区块时按需推送地形
@@ -515,9 +574,8 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                             SyncMessage.playerMove(id, l.getX(), l.getY(), l.getZ(), l.getYaw(), l.getPitch()), dim));
                 }
                 queueChunksAround(dim, l.getBlockX() >> 4, l.getBlockZ() >> 4, 3);
-                // 末地门检测（真实 Java 玩家）：站在完整环内的黑羊毛上触发末地旅行
-                Block below = p.getWorld().getBlockAt(l.getBlockX(), l.getBlockY() - 1, l.getBlockZ());
-                if (below.getType() == END_FLOOR_MAT && isEndRingJava(p.getWorld(), below.getX(), below.getY(), below.getZ())) {
+                // 末地门检测（真实 Java 玩家）：身处原版形状门环（12 框架齐全）的内环 3×3 中触发
+                if (isEndRingAt(p.getWorld(), l.getBlockX(), l.getBlockY(), l.getBlockZ())) {
                     long now = System.currentTimeMillis();
                     Long cd = endCooldowns.get(id);
                     if (cd == null || now > cd) {
@@ -526,26 +584,26 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                         double tx, tz;
                         if (toEnd) {
                             endReturnPoints.put(id, new double[]{l.getX(), l.getZ()});
-                            tx = END_ARENA_X + 0.5;
-                            tz = END_ARENA_Z + 0.5;
-                        } else {
-                            double[] ret = endReturnPoints.remove(id);
-                            if (ret != null) {
-                                tx = Math.floor(ret[0]) + 3.5;
-                                tz = ret[1];
-                            } else if (endRingOverworld != null) {
-                                tx = endRingOverworld[0] + 3.5;
-                                tz = endRingOverworld[2] + 0.5;
-                            } else {
-                                tx = l.getX();
-                                tz = l.getZ();
-                            }
                         }
-                        int targetDim = toEnd ? 1 : 0;
-                        World tw = targetDim == 1 ? ensureNetherWorld() : Bukkit.getWorlds().get(0);
+                        int targetDim = toEnd ? 2 : 0;
+                        World tw = toEnd ? ensureEndWorld() : Bukkit.getWorlds().get(0);
                         if (tw != null) {
-                            int ty = targetDim == 1 ? netherGroundY(tw, (int) tx, (int) tz)
-                                    : tw.getHighestBlockYAt((int) tx, (int) tz) + 1;
+                            if (toEnd) {
+                                int[] g = endSpawnGround(tw);
+                                tx = g[0] + 0.5;
+                                tz = g[2] + 0.5;
+                            } else {
+                                double[] ret = endReturnPoints.remove(id);
+                                if (ret != null) {
+                                    tx = Math.floor(ret[0]) + 3.5;
+                                    tz = ret[1];
+                                } else {
+                                    Location sp = tw.getSpawnLocation();
+                                    tx = sp.getX();
+                                    tz = sp.getZ();
+                                }
+                            }
+                            int ty = tw.getHighestBlockYAt((int) tx, (int) tz) + 1;
                             p.teleport(new Location(tw, tx, ty, tz, 0f, 0f));
                             getLogger().info(p.getName() + (toEnd ? " 进入末地传送门" : " 离开末地")
                                     + " -> " + (int) tx + "," + ty + "," + (int) tz);
@@ -566,6 +624,8 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                 int dim = dimOf(w);
                 for (org.bukkit.entity.Entity ent : w.getEntities()) {
                     if (ent instanceof Player || remoteEntities.containsValue(ent)) continue;
+                    // 原版末影龙不同步（0.14 客户端无贴图），末地用命名末影人代替
+                    if (ent instanceof org.bukkit.entity.EnderDragon) continue;
                     String key = "java:" + ent.getEntityId();
                     now.add(key);
                     boolean known = knownLocalEntities.contains(key);
@@ -804,28 +864,24 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                 String kind = m.has("kind") ? m.get("kind").getAsString() : null;
                 double x = SyncMessage.d(m, "x"), z = SyncMessage.d(m, "z");
                 boolean endTravel = "end".equals(kind);
+                // 下界/末地按需加载：平时不加载，玩家踩门时才加载
+                World w = dim == 1 ? ensureNetherWorld() : (dim == 2 ? ensureEndWorld() : worldOf(dim));
+                if (w == null) break;
                 if (endTravel) {
-                    // dim 字段是目标维度：1=进末地（去竞技场），0=回主世界
-                    if (dim == 1) {
-                        // 进末地：记住主世界入口，前往下界远处的末地竞技场
+                    // dim 字段是目标维度：2=进末地（落点由末地主岛出生点决定），0=回主世界入口
+                    if (dim == 2) {
                         endReturnPoints.put(id, new double[]{x, z});
-                        x = END_ARENA_X + 0.5;
-                        z = END_ARENA_Z + 0.5;
+                        int[] g = endSpawnGround(w);
+                        x = g[0] + 0.5;
+                        z = g[2] + 0.5;
                     } else {
-                        // 竞技场回程门：回主世界入口旁（不落回环内，防止循环触发）
                         double[] ret = endReturnPoints.remove(id);
                         if (ret != null) {
                             x = Math.floor(ret[0]) + 3.5;
                             z = ret[1];
-                        } else if (endRingOverworld != null) {
-                            x = endRingOverworld[0] + 3.5;
-                            z = endRingOverworld[2] + 0.5;
                         }
                     }
                 }
-                // 下界按需加载：平时不加载，玩家踩门时才加载
-                World w = dim == 1 ? ensureNetherWorld() : worldOf(dim);
-                if (w == null) break;
                 int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
                 int y = dim == 1 ? netherGroundY(w, bx, bz)
                         : w.getHighestBlockYAt(bx, bz) + 1;
@@ -862,12 +918,15 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                 if (dim == 1) {
                     int nx = s.getBlockX() / 8, nz = s.getBlockZ() / 8;
                     forcePushChunks(w, dim, (nx >> 4) - 3, (nz >> 4) - 3, 7);
+                } else if (dim == 2) {
+                    // 末地主岛：以 (0,0) 为中心重推
+                    forcePushChunks(w, dim, -3, -3, 7);
                 } else {
                     forcePushChunks(w, dim, (s.getBlockX() >> 4) - 3, (s.getBlockZ() >> 4) - 3, 7);
                 }
                 int[] anchor = portalAnchors.get(dim);
                 if (anchor != null) resendPortal(w, dim, anchor[0], anchor[1], anchor[2]);
-                getLogger().info("下界同步重推完成 dim=" + dim);
+                getLogger().info("维度同步重推完成 dim=" + dim);
                 break;
             }
             default:
