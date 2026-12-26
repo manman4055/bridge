@@ -120,6 +120,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private final Set<String> priorityChunkKeys = new HashSet<>();
     /** 开局突发额度：进服后前 9 个区块（3x3）按每 tick 2 个快速发完，之后转入限速 */
     private int initialBurstRemaining = 0;
+    /** 突发开始 tick（进服时刻），用于突发超时兜底 */
+    private long burstStartTick = Long.MIN_VALUE / 2;
     /** 上次限速发送区块的 tick；限速期每 10 tick（0.5 秒）最多发 1 个区块 */
     private long lastChunkSendTick = Long.MIN_VALUE / 2;
     /** drain 补发中：batchDataPacket 会再次触发 DataPacketSendEvent，
@@ -519,11 +521,23 @@ public final class NukkitBridge extends PluginBase implements Listener {
             // 已同步的区块放行，但同样要过限速闸口：Nukkit 原生发送（per-tick 限速
             // 高达 20 个/秒）不能绕开「每秒最多 2 个」的客户端节奏
             int nowTick = Server.getInstance().getTick();
+            String k = dim + ":" + pk.chunkX + "," + pk.chunkZ;
+            boolean isPriority = priorityChunkKeys.contains(k);
             if (initialBurstRemaining > 0) {
+                // 突发额度保留给出生点 3x3：非优先区块排队，防止预排队块抢光额度
+                if (!isPriority) {
+                    e.setCancelled(true);
+                    if (pendingChunkPkKeys.add(k)) {
+                        pendingChunkPk.add(new Object[]{dim, pk});
+                    }
+                    return;
+                }
                 initialBurstRemaining--;
+                priorityChunkKeys.remove(k);
                 getLogger().info("[RATE] native BURST allow (" + pk.chunkX + "," + pk.chunkZ + ") left=" + initialBurstRemaining);
                 return;
             }
+            priorityChunkKeys.remove(k);
             if (nowTick - lastChunkSendTick >= 10) {
                 lastChunkSendTick = nowTick;
                 getLogger().info("[RATE] native allow (" + pk.chunkX + "," + pk.chunkZ + ") tick=" + nowTick);
@@ -589,6 +603,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
         // 避免进服瞬间洪泛
         send(SyncMessage.withDim(SyncMessage.syncRequest(1, p.getFloorX() >> 4, p.getFloorZ() >> 4, false), dim));
         initialBurstRemaining = 9;
+        burstStartTick = Server.getInstance().getTick();
         // 出生点 3x3 标记为优先区块：插队最先发送，保证落地就有地形
         priorityChunkKeys.clear();
         int scx = p.getFloorX() >> 4, scz = p.getFloorZ() >> 4;
@@ -1684,7 +1699,17 @@ public final class NukkitBridge extends PluginBase implements Listener {
         int nowTick = Server.getInstance().getTick();
         int sendBudget;
         if (initialBurstRemaining > 0) {
-            sendBudget = 2;
+            // 突发期只发 3x3 优先区块；超过 10 秒 3x3 还没到就放弃突发，转入限速
+            if (priorityChunkPk.isEmpty()) {
+                if (nowTick - burstStartTick > 200) {
+                    initialBurstRemaining = 0;
+                    sendBudget = 0;
+                } else {
+                    sendBudget = 0;
+                }
+            } else {
+                sendBudget = 2;
+            }
         } else if (nowTick - lastChunkSendTick >= 10) {
             sendBudget = 1;
             lastChunkSendTick = nowTick;
