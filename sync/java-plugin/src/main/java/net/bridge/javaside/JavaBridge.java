@@ -552,7 +552,8 @@ public final class JavaBridge extends JavaPlugin implements Listener {
     /** 末影人死亡掉落末地门框架：玩家击杀末影人收集框架，摆原版形状激活末地门 */
     @EventHandler
     public void onEntityDeath(org.bukkit.event.entity.EntityDeathEvent e) {
-        if (e.getEntity() instanceof org.bukkit.entity.Enderman) {
+        // 只在玩家亲手击杀时掉框架，避免环境死亡或对端同步死亡重复掉落
+        if (e.getEntity() instanceof org.bukkit.entity.Enderman && e.getEntity().getKiller() != null) {
             e.getDrops().add(new org.bukkit.inventory.ItemStack(Material.END_PORTAL_FRAME, 1));
         }
     }
@@ -626,6 +627,8 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                     if (ent instanceof Player || remoteEntities.containsValue(ent)) continue;
                     // 原版末影龙不同步（0.14 客户端无贴图），末地用命名末影人代替
                     if (ent instanceof org.bukkit.entity.EnderDragon) continue;
+                    // 末影水晶同步过去会降级成猪贴图，不同步
+                    if (ent.getType().name().toLowerCase().contains("crystal")) continue;
                     String key = "java:" + ent.getEntityId();
                     now.add(key);
                     boolean known = knownLocalEntities.contains(key);
