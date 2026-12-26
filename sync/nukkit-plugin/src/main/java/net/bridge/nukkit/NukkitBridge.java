@@ -6,6 +6,7 @@ import cn.nukkit.block.Block;
 import cn.nukkit.blockentity.BlockEntitySpawnable;
 import cn.nukkit.entity.Entity;
 import cn.nukkit.entity.item.EntityItem;
+import cn.nukkit.entity.passive.EntityPig;
 import cn.nukkit.entity.data.EntityMetadata;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
@@ -642,6 +643,103 @@ public final class NukkitBridge extends PluginBase implements Listener {
         }
     }
 
+    // ====================== 猪数量管控（上限16只，慢速补充）======================
+
+    private static final int PIG_CAP = 16;
+    private static final long PIG_SPAWN_INTERVAL_TICKS = 600L; // 30秒最多补1只
+    private long lastPigSpawnTick = -1;
+
+    /**
+     * 主世界猪数量管控：
+     * 1) 超过 16 只时，删掉离玩家最远的（含进服瞬间区块自带的一大批，0.25 秒内清掉）；
+     * 2) 低于 16 只时，每 30 秒在随机玩家 20~40 格外的地表补 1 只，够打食物即可。
+     * 只清 Nukkit 原生猪；Java 同步的镜像猪由 Java 端密度管控负责。
+     */
+    private void tickPigControl() {
+        Level lv = levelOf(0);
+        if (lv == null) return;
+        List<Entity> nativePigs = new ArrayList<>();
+        int totalPigs = 0;
+        for (Entity e : lv.getEntities()) {
+            if (!(e instanceof EntityPig) || e.closed) continue;
+            totalPigs++;
+            if (!realKeys.containsKey(e.getId())) nativePigs.add(e);
+        }
+        // 超上限：删离玩家最远的原生猪
+        if (nativePigs.size() > 0 && totalPigs > PIG_CAP) {
+            final Level flv = lv;
+            nativePigs.sort((a, b) -> Double.compare(
+                    nearestPlayerDist2(flv, b.getX(), b.getZ()),
+                    nearestPlayerDist2(flv, a.getX(), a.getZ())));
+            int excess = Math.min(nativePigs.size(), totalPigs - PIG_CAP);
+            for (int i = 0; i < excess; i++) {
+                Entity e = nativePigs.get(i);
+                try { e.close(); } catch (Exception ignored) {}
+                lastEntityMove.remove(e.getId());
+            }
+            getLogger().info("[BridgeSync] 猪数量超限，已清理 " + excess + " 只（上限 " + PIG_CAP + "）");
+            return;
+        }
+        // 低于上限：每 30 秒补 1 只
+        if (totalPigs < PIG_CAP && !Server.getInstance().getOnlinePlayers().isEmpty()) {
+            long now = Server.getInstance().getTick();
+            if (lastPigSpawnTick < 0 || now - lastPigSpawnTick >= PIG_SPAWN_INTERVAL_TICKS) {
+                if (spawnPigSlow(lv)) {
+                    lastPigSpawnTick = now;
+                    getLogger().info("[BridgeSync] 慢速补猪 1 只（当前 " + (totalPigs + 1) + "/" + PIG_CAP + "）");
+                }
+            }
+        }
+    }
+
+    private static double nearestPlayerDist2(Level lv, double x, double z) {
+        double best = Double.MAX_VALUE;
+        for (Player p : Server.getInstance().getOnlinePlayers().values()) {
+            if (p.getLevel() != lv) continue;
+            double dx = p.getX() - x, dz = p.getZ() - z;
+            double d = dx * dx + dz * dz;
+            if (d < best) best = d;
+        }
+        return best;
+    }
+
+    /** 在随机玩家 20~40 格外的地表生成 1 只猪；区块未加载或位置不合适则跳过本轮 */
+    private boolean spawnPigSlow(Level lv) {
+        List<Player> players = new ArrayList<>();
+        for (Player p : Server.getInstance().getOnlinePlayers().values()) {
+            if (p.getLevel() == lv) players.add(p);
+        }
+        if (players.isEmpty()) return false;
+        java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
+        Player p = players.get(r.nextInt(players.size()));
+        for (int attempt = 0; attempt < 8; attempt++) {
+            double ang = r.nextDouble() * Math.PI * 2;
+            double dist = 20 + r.nextDouble() * 20;
+            int x = p.getFloorX() + (int) (Math.cos(ang) * dist);
+            int z = p.getFloorZ() + (int) (Math.sin(ang) * dist);
+            BaseFullChunk chunk = lv.getChunk(x >> 4, z >> 4, false);
+            if (chunk == null) continue;
+            int y = lv.getHighestBlockAt(x, z) + 1;
+            if (y <= 1 || y > 126) continue;
+            try {
+                CompoundTag nbt = new CompoundTag()
+                        .putList(new ListTag<DoubleTag>("Pos")
+                                .add(new DoubleTag("", x + 0.5)).add(new DoubleTag("", y)).add(new DoubleTag("", z + 0.5)))
+                        .putList(new ListTag<DoubleTag>("Motion")
+                                .add(new DoubleTag("", 0)).add(new DoubleTag("", 0)).add(new DoubleTag("", 0)))
+                        .putList(new ListTag<FloatTag>("Rotation")
+                                .add(new FloatTag("", 0)).add(new FloatTag("", 0)));
+                Entity ent = Entity.createEntity("Pig", chunk, nbt);
+                if (ent == null) return false;
+                ent.spawnToAll();
+                return true;
+            } catch (Exception ignored) {
+                return false;
+            }
+        }
+        return false;
+    }
+
     // ====================== 地面合成（0.14 合成新版本物品）======================
 
     private static final class CraftRecipe {
@@ -892,6 +990,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
         disableChunkCache();
         tickElytra();
         tickCrafting();
+        tickPigControl();
         // 限速发送区块包：每 tick 最多 2 个（约 8 个/秒），避免进服瞬间
         // 几十 个区块包挤在同一帧，客户端主线程解析不过来直接卡死
         int sendBudget = 2;
