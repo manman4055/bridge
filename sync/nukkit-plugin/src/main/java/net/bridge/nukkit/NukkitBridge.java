@@ -98,6 +98,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private final java.util.ArrayDeque<Object[]> pendingChunkPk = new java.util.ArrayDeque<>();
     /** 是否已成功关闭原生区块缓存（懒执行：世界在 onEnable 之后才加载） */
     private boolean cacheDisabled = false;
+    /** 新版本方块登记（dim:x,y,z → 中文名）：0.14 无贴图显示为兜底石头，挖掉时掉命名物品 */
+    private final Map<String, String> unknownBlocks = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** 对端玩家 id -> 虚拟实体信息 */
     private final Map<String, Virtual> remotePlayers = new LinkedHashMap<>();
@@ -390,12 +392,29 @@ public final class NukkitBridge extends PluginBase implements Listener {
 
     @EventHandler
     public void onBlockBreak(BlockBreakEvent e) {
-        broadcastBlock(e.getBlock(), "break");
+        Block b = e.getBlock();
+        // 新版本方块：0.14 无原生掉落，改掉命名石头（旧版贴图 + 新版名字）
+        String key = blockKey(b);
+        String name = unknownBlocks.remove(key);
+        if (name != null) {
+            e.setDrops(new Item[0]);
+            Item drop = Item.get(Item.STONE, 0, 1);
+            drop.setCustomName(name);
+            b.getLevel().dropItem(b.add(0.5, 0.5, 0.5), drop);
+        }
+        broadcastBlock(b, "break");
     }
 
     @EventHandler
     public void onBlockPlace(BlockPlaceEvent e) {
-        broadcastBlock(e.getBlock(), "place");
+        Block b = e.getBlock();
+        unknownBlocks.remove(blockKey(b));
+        broadcastBlock(b, "place");
+    }
+
+    private String blockKey(Block b) {
+        int dim = b.getLevel() != null ? dimOf(b.getLevel()) : 0;
+        return dim + ":" + (int) b.getX() + "," + (int) b.getY() + "," + (int) b.getZ();
     }
 
     private void broadcastBlock(Block b, String action) {
@@ -828,9 +847,12 @@ public final class NukkitBridge extends PluginBase implements Listener {
             case "BLOCK_CHANGE": {
                 int x = SyncMessage.i(m, "x"), y = SyncMessage.i(m, "y"), z = SyncMessage.i(m, "z");
                 int state = SyncMessage.i(m, "state");
+                int dim = SyncMessage.dimOf(m);
+                // 权威方块已变化，清掉旧登记（若是新版本方块，Java 端会随后补发 UNK_BLOCK）
+                unknownBlocks.remove(dim + ":" + x + "," + y + "," + z);
                 int packed = mapper.stateToBedrock(state);
                 int id = packed >>> 4, meta = packed & 0x0F;
-                Level level = levelOf(SyncMessage.dimOf(m));
+                Level level = levelOf(dim);
                 if (level == null) break;
                 suppressBlockEvents = true;
                 try {
@@ -842,7 +864,13 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 pk.records = new UpdateBlockPacket.Entry[]{
                         new UpdateBlockPacket.Entry(x, z, y, id, meta, UpdateBlockPacket.FLAG_ALL_PRIORITY)
                 };
-                broadcast(pk, SyncMessage.dimOf(m));
+                broadcast(pk, dim);
+                break;
+            }
+            case "UNK_BLOCK": {
+                // Java 端登记的新版本方块（0.14 无贴图，显示为兜底石头）
+                int x = SyncMessage.i(m, "x"), y = SyncMessage.i(m, "y"), z = SyncMessage.i(m, "z");
+                unknownBlocks.put(SyncMessage.dimOf(m) + ":" + x + "," + y + "," + z, SyncMessage.s(m, "name"));
                 break;
             }
             case "DAMAGE": {
@@ -1004,6 +1032,22 @@ public final class NukkitBridge extends PluginBase implements Listener {
             }
             BaseFullChunk chunk = level.getChunk(cx, cz, true);
             if (chunk == null) return;
+            // 区块地形是权威快照：先清该区块的旧登记（Java 端随后会重发 UNK_BLOCK）
+            String prefix = dim + ":";
+            int bx = cx << 4, bz = cz << 4;
+            unknownBlocks.entrySet().removeIf(en -> {
+                String k = en.getKey();
+                if (!k.startsWith(prefix)) return false;
+                int c1 = k.indexOf(',', prefix.length());
+                int c3 = k.lastIndexOf(',');
+                try {
+                    int x = Integer.parseInt(k.substring(prefix.length(), c1));
+                    int z = Integer.parseInt(k.substring(c3 + 1));
+                    return (x >> 4) == cx && (z >> 4) == cz && x >= bx && x < bx + 16 && z >= bz && z < bz + 16;
+                } catch (NumberFormatException nfe) {
+                    return false;
+                }
+            });
             suppressBlockEvents = true;
             try {
                 for (int i = 0; i < blocks.length; i++) {
