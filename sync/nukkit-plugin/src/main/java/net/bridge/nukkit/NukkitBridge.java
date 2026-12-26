@@ -565,6 +565,19 @@ public final class NukkitBridge extends PluginBase implements Listener {
 
     @EventHandler
     public void onPlayerLogin(PlayerLoginEvent e) {
+        // 突发与 3x3 优先标记必须在登录事件就武装：Nukkit 的出生点区块发送
+        // （sendNextChunk）在 PlayerJoinEvent 之前就开始，晚了会被限速拖慢
+        Player p = e.getPlayer();
+        int dim = dimOf(p.getLevel());
+        initialBurstRemaining = 9;
+        burstStartTick = Server.getInstance().getTick();
+        priorityChunkKeys.clear();
+        int scx = p.getFloorX() >> 4, scz = p.getFloorZ() >> 4;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                priorityChunkKeys.add(dim + ":" + (scx + dx) + "," + (scz + dz));
+            }
+        }
     }
 
     @EventHandler
@@ -601,18 +614,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
         // 其余区块由客户端按需请求，经限速队列线性向 Java 补齐（最多 2 个/秒），
         // 避免进服瞬间洪泛
         send(SyncMessage.withDim(SyncMessage.syncRequest(1, p.getFloorX() >> 4, p.getFloorZ() >> 4, false), dim));
-        initialBurstRemaining = 9;
-        burstStartTick = Server.getInstance().getTick();
-        // 出生点 3x3 标记为优先区块：插队最先发送，保证落地就有地形
-        priorityChunkKeys.clear();
-        int scx = p.getFloorX() >> 4, scz = p.getFloorZ() >> 4;
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                priorityChunkKeys.add(dim + ":" + (scx + dx) + "," + (scz + dz));
-            }
-        }
-        // Nukkit 在 PlayerJoinEvent 之前就开始发出生点区块（此时突发与优先标记
-        // 尚未设置，3x3 已被排进普通队列）：把它们搬回优先队列
+        // 突发与优先标记已在 PlayerLoginEvent 武装；此处把登录阶段已排队的
+        // 3x3 区块搬回优先队列（兜底）
         java.util.Iterator<Object[]> qit = pendingChunkPk.iterator();
         while (qit.hasNext()) {
             Object[] item = qit.next();
