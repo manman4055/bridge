@@ -1595,10 +1595,10 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 for (Player p : Server.getInstance().getOnlinePlayers().values()) {
                     if (dimOf(p.getLevel()) != dim) continue;
                     int pcx = p.getFloorX() >> 4, pcz = p.getFloorZ() >> 4;
-                    // ±1 区块（3×3，约 16 格）：走远 1 个区块后范围外生物即删。
-                    // 0.14 老客户端同步实体太多会卡死闪退，范围从严
-                    for (int dx = -1; dx <= 1; dx++) {
-                        for (int dz = -1; dz <= 1; dz++) {
+                    // ±2 区块（5×5，约 32 格）：以玩家当前位置为准，走远 2 个区块后范围外生物才删。
+                    // 0.14 老客户端同步实体太多会卡死闪退，范围不宜再大
+                    for (int dx = -2; dx <= 2; dx++) {
+                        for (int dz = -2; dz <= 2; dz++) {
                             nearChunks.add((((long) (pcx + dx)) << 32) ^ ((pcz + dz) & 0xffffffffL));
                         }
                     }
