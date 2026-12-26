@@ -821,6 +821,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private static final long HERD_SPAWN_INTERVAL_TICKS = 1200L;  // 猪/羊/牛各60秒1只
     private static final long CHICKEN_SPAWN_INTERVAL_TICKS = 2400L; // 鸡120秒1只
     private final java.util.Map<String, Long> lastSpawnByType = new HashMap<>();
+    /** 动物补充计时：只在有玩家在线时累加（玩家不在线时暂停） */
+    private long onlineAnimalTicks = 0;
 
     /**
      * 主世界动物数量管控：
@@ -845,7 +847,10 @@ public final class NukkitBridge extends PluginBase implements Listener {
         cullToCap(lv, herd, ANIMAL_CAP, "猪/羊/牛");
         cullToCap(lv, chickens, ANIMAL_CAP, "鸡");
         if (Server.getInstance().getOnlinePlayers().isEmpty()) return;
-        long now = Server.getInstance().getTick();
+        // 补充计时只在有玩家在线时走：玩家不在线，倒计时暂停，
+        // 进服后从 0 开始数满 60/120 秒才补第一只
+        onlineAnimalTicks++;
+        long now = onlineAnimalTicks;
         // 猪/羊/牛：各每 60 秒补 1 只（合计不超上限才补）
         if (herd.size() < ANIMAL_CAP) {
             for (String type : new String[]{"Pig", "Sheep", "Cow"}) {
