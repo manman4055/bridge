@@ -176,6 +176,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private final Map<UUID, Long> portalCooldown = new HashMap<>();
     // 防埋日志按 key 限流，避免被埋生物每条同步消息都刷一条警告
     private final Map<String, Long> buriedLogAt = new HashMap<>();
+    // 玩家上次防埋挪位记录（名字 -> [tick, 目标y, x, z]）：同目标 3 秒内不重复挪
+    private final Map<String, double[]> lastUnbury = new HashMap<>();
     /** 下界世界（Java 端同步区块的目标） */
     private volatile Level netherLevel;
     /** 末地世界（地形由 Java 端真实末地维度同步覆盖；客户端复用下界维度槽渲染）。
@@ -2375,17 +2377,52 @@ public final class NukkitBridge extends PluginBase implements Listener {
             return;
         }
         p.teleportImmediate(new Location(p.getX(), top + 1.01, p.getZ(), p.getYaw(), p.getPitch(), level));
+        // 同一目标 3 秒内不重复挪：客户端地形可能与服务端差一格，反复挪只会
+        // 来回转视角+循环传送（2026-12-27 用户报告），宁可交给客户端位置
+        long nowTick = Server.getInstance().getTick();
+        double[] last = lastUnbury.get(p.getName());
+        if (last != null && nowTick - (long) last[0] < 60
+                && Math.abs(last[1] - (top + 1.01)) < 0.5
+                && (int) last[2] == px && (int) last[3] == pz) {
+            return;
+        }
+        lastUnbury.put(p.getName(), new double[]{nowTick, top + 1.01, px, pz});
+        // 客户端地形落后于服务端（差一格就会反复判埋）：把脚下区块重发给客户端，
+        // 两边地形对齐后就不会再循环；同时解除呆住暂停让重发区块能立刻出去
+        int pdim = dimOf(level);
+        BaseFullChunk pchunk = level.getChunk(px >> 4, pz >> 4, false);
+        if (pchunk != null) {
+            FullChunkDataPacket rpk = new FullChunkDataPacket();
+            rpk.chunkX = px >> 4;
+            rpk.chunkZ = pz >> 4;
+            rpk.order = 0;
+            rpk.data = serializeChunkNative(pchunk);
+            priorityChunkPk.add(new Object[]{pdim, rpk});
+            lastMoveTick = nowTick;
+        }
         getLogger().info("[BridgeSync] 玩家 " + p.getName() + " 被埋在 (" + px + "," + fy + "," + pz
                 + ") 方块 " + feet + "/" + head + "，已挪到表面 y=" + (top + 1));
     }
 
     private static boolean isPassable(int id) {
-        if (id == 0 || isLiquid(id)) return true;
-        // 草丛(31)/枯木(32)/花(37,38)/蘑菇(39,40)/火把(50)/庄稼(59)等非实心方块
-        // 不能算"被埋"——之前只把空气和液体当可穿透，玩家站在草丛里就被
-        // 误判为被埋，每秒被传送一次，形成踩草弹跳死循环
+        // 只有碰撞盒占满整格的方块才算"埋人"：台阶(44)/栅栏(85)/门/雪层等半高或
+        // 薄方块，玩家可以正常站在里面或上面——按实心判断会把站在村庄台阶、
+        // 栅栏上的玩家反复挪到表面，造成来回转视角+循环传送（2026-12-27 用户报告）。
+        // 旧写法只放行草丛/花/火把等，漏掉了所有非整格方块。
+        return !isFullSolid(id);
+    }
+
+    /** 该方块的碰撞盒是否占满整格（相对方块自身坐标 0..1） */
+    private static boolean isFullSolid(int id) {
+        if (id == 0 || isLiquid(id)) return false;
         try {
-            return !cn.nukkit.block.Block.get(id).isSolid();
+            cn.nukkit.block.Block b = cn.nukkit.block.Block.get(id);
+            if (!b.isSolid()) return false;
+            cn.nukkit.math.AxisAlignedBB bb = b.getBoundingBox();
+            if (bb == null) return false;
+            return bb.minX <= 0.001 && bb.maxX >= 0.999
+                    && bb.minZ <= 0.001 && bb.maxZ >= 0.999
+                    && bb.minY <= 0.001 && bb.maxY >= 0.999;
         } catch (Exception e) {
             return false;
         }
