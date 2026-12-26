@@ -6,6 +6,7 @@ import cn.nukkit.block.Block;
 import cn.nukkit.blockentity.BlockEntitySpawnable;
 import cn.nukkit.entity.Entity;
 import cn.nukkit.entity.item.EntityItem;
+import cn.nukkit.entity.projectile.EntityArrow;
 import cn.nukkit.entity.passive.EntityPig;
 import cn.nukkit.entity.passive.EntitySheep;
 import cn.nukkit.entity.passive.EntityCow;
@@ -25,6 +26,7 @@ import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.event.player.PlayerRespawnEvent;
 import cn.nukkit.event.server.DataPacketSendEvent;
+import cn.nukkit.event.server.DataPacketReceiveEvent;
 import cn.nukkit.event.player.PlayerCommandPreprocessEvent;
 import cn.nukkit.item.Item;
 import cn.nukkit.level.Level;
@@ -41,6 +43,7 @@ import cn.nukkit.network.protocol.AddEntityPacket;
 import cn.nukkit.network.protocol.AddPlayerPacket;
 import cn.nukkit.network.protocol.DataPacket;
 import cn.nukkit.network.protocol.FullChunkDataPacket;
+import cn.nukkit.network.protocol.InteractPacket;
 import cn.nukkit.network.protocol.MoveEntityPacket;
 import cn.nukkit.network.protocol.MovePlayerPacket;
 import cn.nukkit.network.protocol.RemoveEntityPacket;
@@ -588,6 +591,47 @@ public final class NukkitBridge extends PluginBase implements Listener {
     @EventHandler
     public void onChat(PlayerChatEvent e) {
         send(SyncMessage.chat(e.getPlayer().getName(), e.getMessage()));
+    }
+
+    // ====================== 远距离攻击补丁 ======================
+
+    /**
+     * 原版核心处理攻击包时只放行 8 格内的目标（canInteract 8.0，还有朝向投影检查），
+     * 超出直接取消伤害事件——表现为"生物走远一点就打不到，点了没反应"。
+     * 这里补一条长距攻击通道：客户端点了谁就打谁，上限放宽到 20 格。
+     * 8 格内仍走原版路径（原版伤害表更精确），这里只补 8~20 格的空档，不会重复扣血。
+     */
+    private static final double EXTENDED_ATTACK_REACH = 20.0;
+
+    @EventHandler
+    public void onPacketReceive(DataPacketReceiveEvent e) {
+        if (!(e.getPacket() instanceof InteractPacket)) return;
+        InteractPacket pk = (InteractPacket) e.getPacket();
+        Player damager = e.getPlayer();
+        if (damager == null || !damager.isAlive() || !damager.loggedIn) return;
+        if (pk.action != InteractPacket.ACTION_RIGHT_CLICK
+                && pk.action != InteractPacket.ACTION_LEFT_CLICK) return;
+        Entity target = damager.getLevel().getEntity(pk.target);
+        if (target == null || !target.isAlive() || target instanceof Player
+                || target instanceof EntityItem || target instanceof EntityArrow) return;
+        // 只对动物和末影人生效
+        if (!(target instanceof EntityPig || target instanceof EntitySheep
+                || target instanceof EntityCow || target instanceof EntityChicken
+                || target instanceof BridgeEnderman)) return;
+        double distSq = damager.distanceSquared(target);
+        if (distSq <= 64.0 || distSq > EXTENDED_ATTACK_REACH * EXTENDED_ATTACK_REACH) return;
+        float dmg = attackDamageOf(damager.getInventory().getItemInHand());
+        target.attack(new EntityDamageByEntityEvent(damager, target,
+                EntityDamageEvent.CAUSE_ENTITY_ATTACK, dmg));
+    }
+
+    /** 简化版攻击伤害：剑 5、工具 2、空手 1（原版 8 格内走核心的精确伤害表） */
+    private static float attackDamageOf(Item held) {
+        if (held == null) return 1.0f;
+        switch (held.getId()) {
+            case 268: case 272: case 267: case 283: case 276: return 5.0f; // 各材质剑
+            default: return held.isTool() ? 2.0f : 1.0f;
+        }
     }
 
     // ====================== 管理员指令系统 ======================
