@@ -122,8 +122,21 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private int initialBurstRemaining = 0;
     /** 突发开始 tick（进服时刻），用于突发超时兜底 */
     private long burstStartTick = Long.MIN_VALUE / 2;
-    /** 上次限速发送区块的 tick；限速期每 10 tick（0.5 秒）最多发 1 个区块 */
+    /** 上次限速发送区块的 tick；限速期每秒最多 3 个区块 */
     private long lastChunkSendTick = Long.MIN_VALUE / 2;
+    /** 限速窗口（秒）与已发送数：跨 tick() 与拦截器两条路径共享额度 */
+    private int rateWindowSec = -1;
+    private int rateWindowSent = 0;
+
+    /** 限速闸口：每秒最多 3 个区块，放行返回 true */
+    private boolean tryChunkSendSlot(int nowTick) {
+        int sec = nowTick / 20;
+        if (sec != rateWindowSec) { rateWindowSec = sec; rateWindowSent = 0; }
+        if (rateWindowSent >= 3) return false;
+        rateWindowSent++;
+        lastChunkSendTick = nowTick;
+        return true;
+    }
     /** drain 补发中：batchDataPacket 会再次触发 DataPacketSendEvent，
      *  该标志让拦截器直接放行（预算已在 drain 处扣除），避免自己拦自己 */
     private boolean inChunkDrain = false;
@@ -537,8 +550,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 return;
             }
             priorityChunkKeys.remove(k);
-            if (nowTick - lastChunkSendTick >= 7) {
-                lastChunkSendTick = nowTick;
+            if (nowTick - lastChunkSendTick >= 5 && tryChunkSendSlot(nowTick)) {
                 return;
             }
             // 超出预算：拦截并排队，稍后由 tick 限速补发（去重防重复排队）
@@ -1740,7 +1752,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
         tickMobAI(Server.getInstance().getTick());
         tickMirrorCleanup();
         // 限速发送区块包：开局前 9 个（3x3）按每 tick 2 个快速发完；
-        // 之后每 7 tick（0.35 秒）最多发 1 个（约 2.9 个/秒，不超 3），避免进服瞬间
+        // 之后每秒最多 3 个（tick 每 5 tick 跑一次，按秒窗口计数），避免进服瞬间
         // 几十个区块包挤在同一帧，客户端主线程解析不过来直接卡死
         int nowTick = Server.getInstance().getTick();
         int sendBudget;
@@ -1756,9 +1768,10 @@ public final class NukkitBridge extends PluginBase implements Listener {
             } else {
                 sendBudget = 2;
             }
-        } else if (nowTick - lastChunkSendTick >= 7) {
+        } else if (nowTick - lastChunkSendTick >= 5
+                && (!priorityChunkPk.isEmpty() || !pendingChunkPk.isEmpty())
+                && tryChunkSendSlot(nowTick)) {
             sendBudget = 1;
-            lastChunkSendTick = nowTick;
         } else {
             sendBudget = 0;
         }
@@ -1780,7 +1793,6 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 inChunkDrain = false;
             }
             if (initialBurstRemaining > 0) initialBurstRemaining--;
-            else lastChunkSendTick = nowTick;
         }
         if (link != null && link.isConnected()) {
             long now = Server.getInstance().getTick();
