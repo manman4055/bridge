@@ -1773,7 +1773,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
             lastMoveTick = nowTick; // 无玩家时不暂停
         } else {
             double mx = moveRef.getX(), mz = moveRef.getZ();
-            if (Double.isNaN(lastRefX) || Math.abs(mx - lastRefX) + Math.abs(mz - lastRefZ) > 0.5) {
+            if (Double.isNaN(lastRefX) || Math.abs(mx - lastRefX) + Math.abs(mz - lastRefZ) > 0.05) {
                 lastRefX = mx; lastRefZ = mz;
                 lastMoveTick = nowTick;
             }
