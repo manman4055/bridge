@@ -578,6 +578,21 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 priorityChunkKeys.add(dim + ":" + (scx + dx) + "," + (scz + dz));
             }
         }
+        requeuePriorityChunks();
+    }
+
+    /** 把普通队列里已排队的 3x3 优先区块搬回优先队列（登录阶段可能已排队） */
+    private void requeuePriorityChunks() {
+        java.util.Iterator<Object[]> qit = pendingChunkPk.iterator();
+        while (qit.hasNext()) {
+            Object[] item = qit.next();
+            int d = (Integer) item[0];
+            FullChunkDataPacket qk = (FullChunkDataPacket) item[1];
+            if (priorityChunkKeys.contains(d + ":" + qk.chunkX + "," + qk.chunkZ)) {
+                priorityChunkPk.add(item);
+                qit.remove();
+            }
+        }
     }
 
     @EventHandler
@@ -614,18 +629,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
         // 其余区块由客户端按需请求，经限速队列线性向 Java 补齐（最多 2 个/秒），
         // 避免进服瞬间洪泛
         send(SyncMessage.withDim(SyncMessage.syncRequest(1, p.getFloorX() >> 4, p.getFloorZ() >> 4, false), dim));
-        // 突发与优先标记已在 PlayerLoginEvent 武装；此处把登录阶段已排队的
-        // 3x3 区块搬回优先队列（兜底）
-        java.util.Iterator<Object[]> qit = pendingChunkPk.iterator();
-        while (qit.hasNext()) {
-            Object[] item = qit.next();
-            int d = (Integer) item[0];
-            FullChunkDataPacket qk = (FullChunkDataPacket) item[1];
-            if (priorityChunkKeys.contains(d + ":" + qk.chunkX + "," + qk.chunkZ)) {
-                priorityChunkPk.add(item);
-                qit.remove();
-            }
-        }
+        // 突发与优先标记已在 PlayerLoginEvent 武装；此处把登录到进服之间
+        // 新排队的 3x3 区块搬回优先队列（兜底）
+        requeuePriorityChunks();
     }
 
     /** 在下界死亡的玩家重生后拉回主世界出生点（0.14.3 原生重生逻辑不处理跨维度） */
