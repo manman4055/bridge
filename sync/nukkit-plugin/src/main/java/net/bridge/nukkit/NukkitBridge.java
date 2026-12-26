@@ -174,6 +174,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private final Map<Long, double[]> lastEntityMove = new HashMap<>();
     /** 传送门冷却（uuid -> 下次可触发的 tick） */
     private final Map<UUID, Long> portalCooldown = new HashMap<>();
+    // 防埋日志按 key 限流，避免被埋生物每条同步消息都刷一条警告
+    private final Map<String, Long> buriedLogAt = new HashMap<>();
     /** 下界世界（Java 端同步区块的目标） */
     private volatile Level netherLevel;
     /** 末地世界（地形由 Java 端真实末地维度同步覆盖；客户端复用下界维度槽渲染）。
@@ -2106,8 +2108,13 @@ public final class NukkitBridge extends PluginBase implements Listener {
                         // 超过 0.5 格才更新，避免原地抖动；同时显式广播移动包保证客户端可见。
                         double dx = real.getX() - x, dy = real.getY() - y, dz = real.getZ() - z;
                         if (dx * dx + dy * dy + dz * dz > 0.25) {
-                            real.teleport(new Vector3(x, y, z));
-                            broadcastMoveReal(real, x, y, z, yaw, pitch, dim);
+                            // 目标点被埋时不硬拉回 Java 位置：否则实体化→闷死→重发
+                            // ENTITY_SPAWN→再实体化的死循环（2026-12-26 猪集体底下卡死冒猪肉）
+                            double uy = unburyY(levelOf(dim), x, y, z);
+                            if (!Double.isNaN(uy)) {
+                                real.teleport(new Vector3(x, uy, z));
+                                broadcastMoveReal(real, x, uy, z, yaw, pitch, dim);
+                            }
                         }
                         break;
                     }
@@ -2162,8 +2169,12 @@ public final class NukkitBridge extends PluginBase implements Listener {
                     float yaw = SyncMessage.f(m, "yaw"), pitch = SyncMessage.f(m, "pitch");
                     double dx = real.getX() - x, dy = real.getY() - y, dz = real.getZ() - z;
                     if (dx * dx + dy * dy + dz * dz > 0.25) {
-                        real.teleport(new Vector3(x, y, z));
-                        broadcastMoveReal(real, x, y, z, yaw, pitch, dim);
+                        // 同 ENTITY_SPAWN：目标点被埋时不硬拉回 Java 位置，防闷死循环
+                        double uy = unburyY(levelOf(dim), x, y, z);
+                        if (!Double.isNaN(uy)) {
+                            real.teleport(new Vector3(x, uy, z));
+                            broadcastMoveReal(real, x, uy, z, yaw, pitch, dim);
+                        }
                     }
                     break;
                 }
@@ -2367,6 +2378,29 @@ public final class NukkitBridge extends PluginBase implements Listener {
 
     private static boolean isLiquid(int id) {
         return id == 8 || id == 9 || id == 10 || id == 11;
+    }
+
+    /**
+     * 生物防埋检查（与玩家 checkUnbury 同口径）：目标点脚底(y)或头部(y+1)
+     * 所在列为实心方块时，返回该列表面 y（top+1.01，偏差 ≤12 格）；
+     * 偏差过大说明地形数据异常，返回 NaN（禁止挪动/实体化）；
+     * 未被埋返回原 y。level 为 null 时返回原 y（无法判断则不拦截）。
+     */
+    private double unburyY(Level level, double x, double y, double z) {
+        if (level == null) return y;
+        int px = (int) Math.floor(x), pz = (int) Math.floor(z);
+        int fy = (int) Math.floor(y);
+        int feet = level.getBlockIdAt(px, fy, pz);
+        int head = level.getBlockIdAt(px, fy + 1, pz);
+        if (isPassable(feet) && isPassable(head)) return y;
+        // 在水里/岩浆里不算被埋，不做处理
+        if (isLiquid(feet) || isLiquid(head)) return y;
+        int top = 127;
+        while (top > 0 && isPassable(level.getBlockIdAt(px, top, pz))) top--;
+        // 表面比脚高出太多（>12 格）说明地形数据异常，不硬挪，
+        // 避免把生物"弹射上天"；等区块数据修正后自然恢复
+        if (top + 1 - fy > 12) return Double.NaN;
+        return top + 1.01;
     }
 
     private void applyChunk(int cx, int cz, String dataB64, int dim) {
@@ -2606,6 +2640,26 @@ public final class NukkitBridge extends PluginBase implements Listener {
             if (level == null) return false;
             BaseFullChunk chunk = level.getChunk(((int) x) >> 4, ((int) z) >> 4, true);
             if (chunk == null) return false;
+            // 防埋：目标点在同步地形里是实心方块时，实体化会闷死→Java 重发
+            // ENTITY_SPAWN→再实体化的死循环（表现为猪集体底下卡死、猪肉狂掉）。
+            // 偏差 ≤12 格挪到列表面；偏差过大禁止实体化，改用贴图镜像兜底。
+            double uy = unburyY(level, x, y, z);
+            if (Double.isNaN(uy)) {
+                Long last = buriedLogAt.get(key);
+                long now = System.currentTimeMillis();
+                if (last == null || now - last > 60000) {
+                    buriedLogAt.put(key, now);
+                    getLogger().warning("Java 生物 " + javaType + " [" + key + "] 目标点 ("
+                            + ((int) x) + "," + ((int) y) + "," + ((int) z) + ") 被埋且偏差过大，"
+                            + "跳过实体化（防闷死循环），改用贴图镜像");
+                }
+                return false;
+            }
+            if (uy != y) {
+                getLogger().info("Java 生物 " + javaType + " [" + key + "] 目标点被埋，"
+                        + "从 y=" + ((int) y) + " 挪到表面 y=" + ((int) uy));
+                y = uy;
+            }
             CompoundTag nbt = new CompoundTag()
                     .putList(new ListTag<DoubleTag>("Pos")
                             .add(new DoubleTag("", x)).add(new DoubleTag("", y)).add(new DoubleTag("", z)))
