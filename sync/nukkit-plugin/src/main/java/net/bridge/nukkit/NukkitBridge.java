@@ -397,13 +397,28 @@ public final class NukkitBridge extends PluginBase implements Listener {
                     nextWanderAt.put(eid, now + 20);
                     continue;
                 }
-                int groundY = lv.getHighestBlockAt(bx, bz) + 1;
+                int topY = lv.getHighestBlockAt(bx, bz);
+                // 水面不作为行走地面：扫到实心会把动物按进水底，直接视为障碍停下
+                Block topB = lv.getBlock(new Vector3(bx, topY, bz));
+                if (topB != null && (topB.getId() == 8 || topB.getId() == 9
+                        || topB.getId() == 10 || topB.getId() == 11)) {
+                    ai.active = false;
+                    nextWanderAt.put(eid, now + 20);
+                    continue;
+                }
+                // 从最高非空气方块往下找第一个实心方块（跳过草丛/花等非实心装饰），
+                // 否则动物会被抬到草丛上方，表现为"踩草蹦迪"
+                int groundY = topY + 1;
+                while (groundY > 2 && !isSolidAt(lv, bx, groundY - 1, bz)) groundY--;
                 if (groundY <= 1 || groundY > 126) {
                     ai.active = false;
                     continue;
                 }
-                e.teleport(new Vector3(nx, groundY, nz));
-                broadcastMoveReal(e, nx, (float) groundY, nz, (float) e.getYaw(), 0, 0);
+                // 平地行走保持原高度：与脚下高度差 1 格以内不改变 Y，
+                // 避免每步瞬移到"重新计算的地面"造成反复弹跳
+                double ny = Math.abs(groundY - e.getY()) <= 1.0 ? e.getY() : groundY;
+                e.teleport(new Vector3(nx, ny, nz));
+                broadcastMoveReal(e, nx, ny, nz, (float) e.getYaw(), 0, 0);
                 continue;
             }
             // 空闲：到点随机闲逛 2~4 格
@@ -964,8 +979,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
     /**
      * 主世界动物数量管控：
      * 1) 同种生物超过 5 只时，删掉离玩家最远的（进服瞬间区块自带的一大批 0.25 秒内清掉）；
-     * 2) 低于上限时慢速补充：开局立即补 1 只，之后猪/羊/牛轮流每 90 秒补 1 只，
-     *    鸡每 60 秒补 1 只，在随机玩家 6~14 格外的地表生成；
+     * 2) 低于上限时慢速补充：开局从猪/羊/牛/鸡里随机选一种立即刷 1 只，
+     *    之后猪/羊/牛轮流每 90 秒补 1 只，鸡每 60 秒补 1 只，在随机玩家 6~14 格外的地表生成；
      * 3) 玩家周围 3×3 区块之外的原生动物由实体扫描直接删除（玩家走开即清）。
      * 只管 Nukkit 原生动物；Java 同步的镜像动物由 Java 端密度管控负责。
      */
@@ -1019,7 +1034,19 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 getLogger().info("[BridgeSync] 卡方块动物清理 " + stuck.size() + " 只（无掉落）");
             }
         }
-        // 猪/羊/牛：开局立即补 1 只，之后轮流每 90 秒补 1 只（各类型不超 5）
+        // 开局：从猪/羊/牛/鸡里随机选一种立即刷 1 只（每次进服随机一种）
+        if (lastSpawnByType.isEmpty()) {
+            java.util.concurrent.ThreadLocalRandom rnd = java.util.concurrent.ThreadLocalRandom.current();
+            String[] kinds = {"Pig", "Sheep", "Cow", "Chicken"};
+            String type = kinds[rnd.nextInt(kinds.length)];
+            if (byType.getOrDefault(type, new ArrayList<>()).size() < ANIMAL_CAP
+                    && spawnAnimalSlow(lv, type)) {
+                lastSpawnByType.put(type, now);
+                getLogger().info("[BridgeSync] 开局随机首刷 " + type + " 1 只");
+            }
+            return;
+        }
+        // 猪/羊/牛：轮流每 90 秒补 1 只（各类型不超 5）
         for (String type : new String[]{"Pig", "Sheep", "Cow"}) {
             List<Entity> list = byType.getOrDefault(type, new ArrayList<>());
             if (list.size() >= ANIMAL_CAP) continue;
@@ -1031,7 +1058,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
             }
             break; // 每轮最多补 1 只，避免同一帧连刷
         }
-        // 鸡：开局立即补 1 只，之后每 60 秒补 1 只
+        // 鸡：每 60 秒补 1 只
         List<Entity> chickens = byType.getOrDefault("Chicken", new ArrayList<>());
         if (chickens.size() < ANIMAL_CAP) {
             Long last = lastSpawnByType.get("Chicken");
@@ -1112,7 +1139,14 @@ public final class NukkitBridge extends PluginBase implements Listener {
             int z = p.getFloorZ() + (int) (Math.sin(ang) * dist);
             BaseFullChunk chunk = lv.getChunk(x >> 4, z >> 4, false);
             if (chunk == null) continue;
-            int y = lv.getHighestBlockAt(x, z) + 1;
+            int topY = lv.getHighestBlockAt(x, z);
+            // 水面不刷（扫到实心会把动物按进水底）
+            Block topB = lv.getBlock(new Vector3(x, topY, z));
+            if (topB != null && (topB.getId() == 8 || topB.getId() == 9
+                    || topB.getId() == 10 || topB.getId() == 11)) continue;
+            // 跳过草丛/花等非实心装饰，落到真实实心地面上
+            int y = topY + 1;
+            while (y > 2 && !isSolidAt(lv, x, y - 1, z)) y--;
             if (y <= 1 || y > 126) continue;
             // 脚+头两格都必须是非实体方块，避免刷进方块里窒息
             if (isSolidAt(lv, x, y, z) || isSolidAt(lv, x, y + 1, z)) continue;
