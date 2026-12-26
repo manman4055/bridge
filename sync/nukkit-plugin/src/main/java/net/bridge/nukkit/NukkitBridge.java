@@ -851,6 +851,33 @@ public final class NukkitBridge extends PluginBase implements Listener {
         // 进服后从 0 开始数满 60/120 秒才补第一只
         onlineAnimalTicks++;
         long now = onlineAnimalTicks;
+        // 每 5 秒周期检查：卡在实体方块里的动物直接删除（无掉落）。
+        // 此前卡方块的猪会窒息死亡掉猪肉，表现为"猪走开变成猪肉"。
+        if (now % 100 == 0) {
+            List<Entity> stuck = new ArrayList<>();
+            for (Entity e : herd) if (insideSolid(lv, e)) stuck.add(e);
+            for (Entity e : chickens) if (insideSolid(lv, e)) stuck.add(e);
+            for (Entity e : stuck) {
+                try { e.close(); } catch (Exception ignored) {}
+                lastEntityMove.remove(e.getId());
+                send(SyncMessage.entityDespawn("nukkit:" + e.getId()));
+            }
+            // 真实镜像生物同样检查：卡方块时通知 Java 无掉落移除
+            for (Map.Entry<String, Entity> en : new ArrayList<>(realEntities.entrySet())) {
+                Entity e = en.getValue();
+                if (e.closed) continue;
+                if (insideSolid(e.getLevel(), e)) {
+                    realEntities.remove(en.getKey());
+                    realKeys.remove(e.getId());
+                    lastEntityMove.remove(e.getId());
+                    try { e.close(); } catch (Exception ignored) {}
+                    send(SyncMessage.entityDespawn(en.getKey()));
+                }
+            }
+            if (!stuck.isEmpty()) {
+                getLogger().info("[BridgeSync] 卡方块动物清理 " + stuck.size() + " 只（无掉落）");
+            }
+        }
         // 猪/羊/牛：各每 60 秒补 1 只（合计不超上限才补）
         if (herd.size() < ANIMAL_CAP) {
             for (String type : new String[]{"Pig", "Sheep", "Cow"}) {
@@ -887,6 +914,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
             Entity e = list.get(i);
             try { e.close(); } catch (Exception ignored) {}
             lastEntityMove.remove(e.getId());
+            // 同步通知 Java 删掉对应镜像（无掉落），避免镜像留在 Java 世界窒息掉落
+            send(SyncMessage.entityDespawn("nukkit:" + e.getId()));
         }
         getLogger().info("[BridgeSync] " + label + "数量超限，已清理 " + excess + " 只（上限 " + cap + "）");
     }
@@ -902,15 +931,38 @@ public final class NukkitBridge extends PluginBase implements Listener {
         return best;
     }
 
+    /** 实体脚底是否卡在实体方块里（会窒息） */
+    private boolean insideSolid(Level lv, Entity e) {
+        return isSolidAt(lv, e.getFloorX(), e.getFloorY(), e.getFloorZ());
+    }
+
+    /** 指定坐标是否为实体方块；查不到时按实心处理（生成场景宁可不刷） */
+    private boolean isSolidAt(Level lv, int x, int y, int z) {
+        try {
+            Block b = lv.getBlock(new Vector3(x, y, z));
+            return b != null && b.isSolid();
+        } catch (Exception ex) {
+            return true;
+        }
+    }
+
     /** 在随机玩家 6~14 格外的地表生成 1 只动物；区块未加载或位置不合适则跳过本轮 */
     private boolean spawnAnimalSlow(Level lv, String type) {
         List<Player> players = new ArrayList<>();
         for (Player p : Server.getInstance().getOnlinePlayers().values()) {
             if (p.getLevel() == lv) players.add(p);
         }
-        if (players.isEmpty()) return false;
+        // 玩家在地下（挖矿）或高空（飞行）时不补充：地表刷出的动物与玩家体感无关，
+        // 还可能在玩家看不见的地方堆积
+        List<Player> surface = new ArrayList<>();
+        for (Player p : players) {
+            int sy = lv.getHighestBlockAt(p.getFloorX(), p.getFloorZ());
+            double dev = p.getY() - sy;
+            if (dev >= -8 && dev <= 20) surface.add(p);
+        }
+        if (surface.isEmpty()) return false;
         java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
-        Player p = players.get(r.nextInt(players.size()));
+        Player p = surface.get(r.nextInt(surface.size()));
         for (int attempt = 0; attempt < 8; attempt++) {
             double ang = r.nextDouble() * Math.PI * 2;
             double dist = 6 + r.nextDouble() * 8;
@@ -920,6 +972,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
             if (chunk == null) continue;
             int y = lv.getHighestBlockAt(x, z) + 1;
             if (y <= 1 || y > 126) continue;
+            // 脚+头两格都必须是非实体方块，避免刷进方块里窒息
+            if (isSolidAt(lv, x, y, z) || isSolidAt(lv, x, y + 1, z)) continue;
             try {
                 CompoundTag nbt = new CompoundTag()
                         .putList(new ListTag<DoubleTag>("Pos")
@@ -956,19 +1010,19 @@ public final class NukkitBridge extends PluginBase implements Listener {
         return n;
     }
 
-    /** 玩家所在区块及相邻 8 格（3×3）内是否有同维度玩家 */
-    private boolean nearAnyPlayer3x3(double x, double z, int dim) {
+    /** 玩家周围 ±3 区块（7×7）内是否有同维度玩家 */
+    private boolean nearAnyPlayer7x7(double x, double z, int dim) {
         int pcx = ((int) x) >> 4, pcz = ((int) z) >> 4;
         for (Player p : Server.getInstance().getOnlinePlayers().values()) {
             if (dimOf(p.getLevel()) != dim) continue;
             int dx = (((int) p.getX()) >> 4) - pcx, dz = (((int) p.getZ()) >> 4) - pcz;
-            if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) return true;
+            if (Math.abs(dx) <= 3 && Math.abs(dz) <= 3) return true;
         }
         return false;
     }
 
     /**
-     * 贴图镜像生物范围清理：玩家周围 3×3 区块之外的镜像（蜘蛛等无法实体化的类型）
+     * 贴图镜像生物范围清理：玩家周围 ±3 区块（7×7）之外的镜像（蜘蛛等无法实体化的类型）
      * 直接从客户端移除。此前镜像只增不删，玩家走开后蜘蛛还挂在原地。
      * 玩家回到附近后，Java 端生物一移动就会重新同步出现。
      */
@@ -977,7 +1031,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
         List<String> gone = new ArrayList<>();
         for (Map.Entry<String, Virtual> en : remoteEntities.entrySet()) {
             Virtual v = en.getValue();
-            if (!nearAnyPlayer3x3(v.x, v.z, v.dim)) gone.add(en.getKey());
+            if (!nearAnyPlayer7x7(v.x, v.z, v.dim)) gone.add(en.getKey());
         }
         for (String key : gone) {
             Virtual v = remoteEntities.remove(key);
@@ -1315,8 +1369,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 for (Player p : Server.getInstance().getOnlinePlayers().values()) {
                     if (dimOf(p.getLevel()) != dim) continue;
                     int pcx = p.getFloorX() >> 4, pcz = p.getFloorZ() >> 4;
-                    for (int dx = -1; dx <= 1; dx++) {
-                        for (int dz = -1; dz <= 1; dz++) {
+                    // ±3 区块（7×7）：玩家走过约 3 个区块后，范围外的生物才删除
+                    for (int dx = -3; dx <= 3; dx++) {
+                        for (int dz = -3; dz <= 3; dz++) {
                             nearChunks.add((((long) (pcx + dx)) << 32) ^ ((pcz + dz) & 0xffffffffL));
                         }
                     }
@@ -1327,12 +1382,18 @@ public final class NukkitBridge extends PluginBase implements Listener {
                     int ecx = ent.getFloorX() >> 4, ecz = ent.getFloorZ() >> 4;
                     boolean near = nearChunks.contains((((long) ecx) << 32) ^ (ecz & 0xffffffffL));
                     if (!near) {
-                        // 范围外实体一律删除：原生实体和真实镜像实体都清（玩家走开生物即消失）。
-                        // 镜像实体解除登记后，Java 端生物再次移动时会重新同步回来。
+                        // 范围外实体一律删除：原生实体和真实镜像实体都清（玩家走开约 3 区块后消失）。
+                        // 同时通知 Java 端删掉对应镜像（无掉落）——否则镜像留在 Java 世界
+                        // 卡进方块窒息死亡，表现为"猪走远变成猪肉"。
                         toRemove.add(ent);
                         lastEntityMove.remove(eid);
                         String rk = realKeys.remove(eid);
-                        if (rk != null) realEntities.remove(rk);
+                        if (rk != null) {
+                            realEntities.remove(rk);
+                            send(SyncMessage.entityDespawn(rk));
+                        } else {
+                            send(SyncMessage.entityDespawn("nukkit:" + eid));
+                        }
                         continue;
                     }
                     if (realKeys.containsKey(eid)) continue; // 范围内的真实镜像实体照常由 Java 驱动
