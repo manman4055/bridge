@@ -411,6 +411,14 @@ public final class NukkitBridge extends PluginBase implements Listener {
                     continue;
                 }
                 int topY = lv.getHighestBlockAt(bx, bz);
+                // 目标列有高出脚底 1 格以上的实心方块（树冠、高墙）时视为障碍：
+                // 否则下面的 groundY 会算到树顶，动物被一步瞬移上去，
+                // 表现为"被打一下就往上飞、卡在树顶下不来"
+                if (topY >= by + 2) {
+                    ai.active = false;
+                    nextWanderAt.put(eid, now + WANDER_INTERVAL_TICKS);
+                    continue;
+                }
                 // 水面不作为行走地面：扫到实心会把动物按进水底，直接视为障碍停下
                 Block topB = lv.getBlock(new Vector3(bx, topY, bz));
                 if (topB != null && (topB.getId() == 8 || topB.getId() == 9
@@ -425,6 +433,12 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 while (groundY > 2 && !isSolidAt(lv, bx, groundY - 1, bz)) groundY--;
                 if (groundY <= 1 || groundY > 126) {
                     ai.active = false;
+                    continue;
+                }
+                // 兜底：目标地面比当前脚底高出 1 格以上时绝不瞬移上去，直接停下
+                if (groundY > e.getY() + 1.0) {
+                    ai.active = false;
+                    nextWanderAt.put(eid, now + WANDER_INTERVAL_TICKS);
                     continue;
                 }
                 // 平地行走保持原高度：与脚下高度差 1 格以内不改变 Y，
