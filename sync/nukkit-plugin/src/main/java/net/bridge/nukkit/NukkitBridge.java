@@ -389,8 +389,10 @@ public final class NukkitBridge extends PluginBase implements Listener {
         getServer().getScheduler().scheduleDelayedTask(() -> {
             if (p.isOnline()) checkUnbury(p);
         }, 30);
-        // 让 Java 端把玩家出生点周边地形强制补推一遍，修复存档里遗留的坏地形
-        send(SyncMessage.withDim(SyncMessage.syncRequest(3, p.getFloorX() >> 4, p.getFloorZ() >> 4, true), dim));
+        // 让 Java 端把玩家出生点周边地形补推一遍（去重模式）：
+        // force=true 会在客户端反复重连登录时每次都强推 49 个区块，
+        // 数据洪泛又导致客户端超时重连，形成"提示刷多次、生物越刷越多"的循环
+        send(SyncMessage.withDim(SyncMessage.syncRequest(3, p.getFloorX() >> 4, p.getFloorZ() >> 4, false), dim));
     }
 
     /** 在下界死亡的玩家重生后拉回主世界出生点（0.14.3 原生重生逻辑不处理跨维度） */
@@ -983,7 +985,11 @@ public final class NukkitBridge extends PluginBase implements Listener {
                         .putList(new ListTag<FloatTag>("Rotation")
                                 .add(new FloatTag("", 0)).add(new FloatTag("", 0)));
                 Entity ent = Entity.createEntity(type, chunk, nbt);
-                if (ent == null) return false;
+                if (ent == null) {
+                    // 生成失败记下来（尤其羊），连续失败说明该类型有问题
+                    getLogger().warning("[BridgeSync] 生成 " + type + " 失败（createEntity 返回空）");
+                    return false;
+                }
                 ent.spawnToAll();
                 return true;
             } catch (Exception ignored) {
@@ -1010,19 +1016,19 @@ public final class NukkitBridge extends PluginBase implements Listener {
         return n;
     }
 
-    /** 玩家周围 ±2 区块（5×5，约 32 格）内是否有同维度玩家 */
-    private boolean nearAnyPlayer5x5(double x, double z, int dim) {
+    /** 玩家周围 ±1 区块（3×3，约 16 格）内是否有同维度玩家 */
+    private boolean nearAnyPlayer3x3(double x, double z, int dim) {
         int pcx = ((int) x) >> 4, pcz = ((int) z) >> 4;
         for (Player p : Server.getInstance().getOnlinePlayers().values()) {
             if (dimOf(p.getLevel()) != dim) continue;
             int dx = (((int) p.getX()) >> 4) - pcx, dz = (((int) p.getZ()) >> 4) - pcz;
-            if (Math.abs(dx) <= 2 && Math.abs(dz) <= 2) return true;
+            if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) return true;
         }
         return false;
     }
 
     /**
-     * 贴图镜像生物范围清理：玩家周围 ±2 区块（5×5）之外的镜像（蜘蛛等无法实体化的类型）
+     * 贴图镜像生物范围清理：玩家周围 ±1 区块（3×3）之外的镜像（蜘蛛等无法实体化的类型）
      * 直接从客户端移除。此前镜像只增不删，玩家走开后蜘蛛还挂在原地。
      * 玩家回到附近后，Java 端生物一移动就会重新同步出现。
      */
@@ -1031,7 +1037,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
         List<String> gone = new ArrayList<>();
         for (Map.Entry<String, Virtual> en : remoteEntities.entrySet()) {
             Virtual v = en.getValue();
-            if (!nearAnyPlayer5x5(v.x, v.z, v.dim)) gone.add(en.getKey());
+            if (!nearAnyPlayer3x3(v.x, v.z, v.dim)) gone.add(en.getKey());
         }
         for (String key : gone) {
             Virtual v = remoteEntities.remove(key);
@@ -1369,10 +1375,10 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 for (Player p : Server.getInstance().getOnlinePlayers().values()) {
                     if (dimOf(p.getLevel()) != dim) continue;
                     int pcx = p.getFloorX() >> 4, pcz = p.getFloorZ() >> 4;
-                    // ±2 区块（5×5，约 32 格）：玩家走远约 2 个区块后，范围外的生物才删除。
-                    // 0.14 老客户端同步实体太多会卡死，范围不宜再大
-                    for (int dx = -2; dx <= 2; dx++) {
-                        for (int dz = -2; dz <= 2; dz++) {
+                    // ±1 区块（3×3，约 16 格）：走远 1 个区块后范围外生物即删。
+                    // 0.14 老客户端同步实体太多会卡死闪退，范围从严
+                    for (int dx = -1; dx <= 1; dx++) {
+                        for (int dz = -1; dz <= 1; dz++) {
                             nearChunks.add((((long) (pcx + dx)) << 32) ^ ((pcz + dz) & 0xffffffffL));
                         }
                     }
