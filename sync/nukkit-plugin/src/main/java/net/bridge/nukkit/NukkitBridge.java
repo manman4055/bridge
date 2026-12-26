@@ -98,6 +98,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private final Set<String> syncedChunks = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** 已向 Java 端发起过补推请求的区块（去重，避免请求风暴） */
     private final Set<String> requestedChunks = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** 客户端请求但尚未同步的区块队列：限速向 Java 补齐，让地形线性加载 */
+    private final java.util.ArrayDeque<int[]> pendingChunkReqs = new java.util.ArrayDeque<>();
+    private final Set<String> pendingChunkReqKeys = new HashSet<>();
     /** 区块地形尚未同步时挂起的实体生成消息（key → 原始消息），地形同步后补生成 */
     private final Map<String, JsonObject> pendingSpawns = new HashMap<>();
     /** 待发送的区块包队列（{dim, FullChunkDataPacket}），tick 限速发送防客户端 ANR */
@@ -364,6 +367,11 @@ public final class NukkitBridge extends PluginBase implements Listener {
         } catch (Exception ignored) { return; }
         if (syncedChunks.contains(dim + ":" + pk.chunkX + "," + pk.chunkZ)) return;
         e.setCancelled(true);
+        // 客户端要的区块还没同步：排队限速向 Java 补齐（去重），实现线性加载
+        String reqKey = dim + ":" + pk.chunkX + "," + pk.chunkZ;
+        if (pendingChunkReqKeys.add(reqKey)) {
+            pendingChunkReqs.add(new int[]{dim, pk.chunkX, pk.chunkZ});
+        }
     }
 
     @EventHandler
@@ -389,10 +397,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
         getServer().getScheduler().scheduleDelayedTask(() -> {
             if (p.isOnline()) checkUnbury(p);
         }, 30);
-        // 让 Java 端把玩家出生点周边地形补推一遍（去重模式）：
-        // force=true 会在客户端反复重连登录时每次都强推 49 个区块，
-        // 数据洪泛又导致客户端超时重连，形成"提示刷多次、生物越刷越多"的循环
-        send(SyncMessage.withDim(SyncMessage.syncRequest(3, p.getFloorX() >> 4, p.getFloorZ() >> 4, false), dim));
+        // 只让 Java 端先同步出生点这 1 个区块（radius=0），保证玩家落地有地形；
+        // 其余区块由客户端按需请求，经限速队列线性向 Java 补齐，避免进服瞬间洪泛
+        send(SyncMessage.withDim(SyncMessage.syncRequest(0, p.getFloorX() >> 4, p.getFloorZ() >> 4, false), dim));
     }
 
     /** 在下界死亡的玩家重生后拉回主世界出生点（0.14.3 原生重生逻辑不处理跨维度） */
@@ -1435,6 +1442,24 @@ public final class NukkitBridge extends PluginBase implements Listener {
                         send(SyncMessage.withDim(SyncMessage.syncRequest(1,
                                 p.getFloorX() >> 4, p.getFloorZ() >> 4, false), dim2));
                     }
+                }
+                // 客户端请求的区块限速补齐：每秒最多 4 个，且只补仍在玩家
+                // 视距（±4 区块）内的，走远的不补——地形线性展开不洪泛
+                int reqBudget = 4;
+                while (reqBudget-- > 0 && !pendingChunkReqs.isEmpty()) {
+                    int[] rc = pendingChunkReqs.poll();
+                    String rk = rc[0] + ":" + rc[1] + "," + rc[2];
+                    pendingChunkReqKeys.remove(rk);
+                    if (syncedChunks.contains(rk)) continue;
+                    boolean wanted = false;
+                    for (Player p : Server.getInstance().getOnlinePlayers().values()) {
+                        if (dimOf(p.getLevel()) != rc[0]) continue;
+                        int dx = (p.getFloorX() >> 4) - rc[1], dz = (p.getFloorZ() >> 4) - rc[2];
+                        if (Math.abs(dx) <= 4 && Math.abs(dz) <= 4) { wanted = true; break; }
+                    }
+                    if (!wanted) continue;
+                    requestedChunks.add(rk);
+                    send(SyncMessage.withDim(SyncMessage.syncRequest(1, rc[1], rc[2], false), rc[0]));
                 }
             }
         }
