@@ -5,6 +5,7 @@ import cn.nukkit.Server;
 import cn.nukkit.block.Block;
 import cn.nukkit.blockentity.BlockEntitySpawnable;
 import cn.nukkit.entity.Entity;
+import cn.nukkit.entity.item.EntityItem;
 import cn.nukkit.entity.data.EntityMetadata;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
@@ -20,6 +21,7 @@ import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.event.player.PlayerRespawnEvent;
 import cn.nukkit.event.server.DataPacketSendEvent;
+import cn.nukkit.event.player.PlayerCommandPreprocessEvent;
 import cn.nukkit.item.Item;
 import cn.nukkit.level.Level;
 import cn.nukkit.level.Location;
@@ -100,6 +102,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private boolean cacheDisabled = false;
     /** 新版本方块登记（dim:x,y,z → 中文名）：0.14 无贴图显示为兜底石头，挖掉时掉命名物品 */
     private final Map<String, String> unknownBlocks = new java.util.concurrent.ConcurrentHashMap<>();
+    /** 管理员指令开关与密码（config.yml: admin-enabled / admin-password） */
+    private volatile boolean adminEnabled = false;
+    private volatile String adminPassword = "";
 
     /** 对端玩家 id -> 虚拟实体信息 */
     private final Map<String, Virtual> remotePlayers = new LinkedHashMap<>();
@@ -292,9 +297,12 @@ public final class NukkitBridge extends PluginBase implements Listener {
                         + "host: 127.0.0.1         # 对端服务端地址（mode=client 时生效）\n"
                         + "port: 25566             # 同步链路端口\n"
                         + "world-authority: java   # 世界权威：java 或 nukkit\n"
-                        + "sync-radius: 3          # 初次地形同步半径（区块）\n";
+                        + "sync-radius: 3          # 初次地形同步半径（区块）\n"
+                        + "admin-enabled: false    # 管理员指令开关：true 后玩家可用 /admin <密码> 升级管理员\n"
+                        + "admin-password: 123456  # /admin 密码（开启后务必修改）\n";
                 Files.write(cfg.toPath(), def.getBytes(StandardCharsets.UTF_8));
             }
+            boolean sawAdminEnabled = false, sawAdminPassword = false;
             for (String line : Files.readAllLines(cfg.toPath(), StandardCharsets.UTF_8)) {
                 line = line.trim();
                 int hash = line.indexOf('#');
@@ -309,6 +317,17 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 else if (k.equals("port")) port = Integer.parseInt(v);
                 else if (k.equals("world-authority")) worldAuthority = v;
                 else if (k.equals("sync-radius")) syncRadius = Integer.parseInt(v);
+                else if (k.equals("admin-enabled")) { adminEnabled = v.equalsIgnoreCase("true"); sawAdminEnabled = true; }
+                else if (k.equals("admin-password")) { adminPassword = v; sawAdminPassword = true; }
+            }
+            // 老配置文件没有管理员两键时补上默认值，方便直接改文件开启
+            if (!sawAdminEnabled || !sawAdminPassword) {
+                StringBuilder add = new StringBuilder();
+                if (!sawAdminEnabled) add.append("admin-enabled: false    # 管理员指令开关：true 后玩家可用 /admin <密码> 升级管理员\n");
+                if (!sawAdminPassword) add.append("admin-password: 123456  # /admin 密码（开启后务必修改）\n");
+                String cur = new String(Files.readAllBytes(cfg.toPath()), StandardCharsets.UTF_8);
+                Files.write(cfg.toPath(), (cur + add.toString()).getBytes(StandardCharsets.UTF_8));
+                getLogger().info("配置文件已补充管理员指令默认项（默认关闭）");
             }
         } catch (Exception e) {
             getLogger().warning("读取配置失败，使用默认值: " + e.getMessage());
@@ -390,6 +409,300 @@ public final class NukkitBridge extends PluginBase implements Listener {
         send(SyncMessage.chat(e.getPlayer().getName(), e.getMessage()));
     }
 
+    // ====================== 管理员指令系统 ======================
+
+    /** 常用方块名 → 0.14 方块 id（/setblock 用） */
+    private static final Map<String, Integer> BLOCK_NAMES = new HashMap<>();
+    static {
+        int[] ids = {1,2,3,4,5,7,12,13,14,15,16,17,20,21,24,35,37,38,41,42,46,47,48,
+            49,50,54,56,57,58,61,79,80,82,87,88,89,121};
+        String[] names = {"stone","grass","dirt","cobblestone","planks","bedrock","sand","gravel",
+            "gold_ore","iron_ore","coal_ore","log","glass","lapis_ore","sandstone","wool",
+            "yellow_flower","rose","gold_block","iron_block","tnt","bookshelf","mossy_cobblestone",
+            "obsidian","torch","chest","diamond_ore","diamond_block","crafting_table","furnace",
+            "ice","snow_block","clay","netherrack","soul_sand","glowstone","end_stone"};
+        for (int i = 0; i < names.length && i < ids.length; i++) BLOCK_NAMES.put(names[i], ids[i]);
+    }
+
+    @EventHandler
+    public void onCommand(PlayerCommandPreprocessEvent e) {
+        String msg = e.getMessage().trim();
+        if (!msg.startsWith("/")) return;
+        String[] parts = msg.substring(1).split("\\s+");
+        if (parts.length == 0 || parts[0].isEmpty()) return;
+        String cmd = parts[0].toLowerCase();
+        Player p = e.getPlayer();
+
+        if (cmd.equals("admin")) {
+            e.setCancelled(true);
+            if (!adminEnabled) {
+                p.sendMessage("§c管理员功能未开启（config.yml 里 admin-enabled 改为 true 并重启）");
+                return;
+            }
+            if (parts.length < 2 || !parts[1].equals(adminPassword)) {
+                p.sendMessage("§c密码错误");
+                getLogger().warning(p.getName() + " 尝试 /admin 密码失败");
+                return;
+            }
+            p.setOp(true);
+            p.sendMessage("§a密码正确，你已成为管理员，可用 /tp /gamemode /setblock");
+            getLogger().info(p.getName() + " 通过 /admin 升级为管理员");
+            return;
+        }
+
+        if (cmd.equals("crafts")) {
+            e.setCancelled(true);
+            p.sendMessage("§e=== 地面合成配方（把材料丢在脚边）===");
+            for (CraftRecipe r : RECIPES) {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < r.inputs.length; i++) {
+                    Item n = r.inputs[i];
+                    String cn = n.hasCustomName() ? n.getCustomName() : itemNameCn(n.getId());
+                    sb.append(cn).append("x").append(n.getCount());
+                    if (i < r.inputs.length - 1) sb.append(" + ");
+                }
+                p.sendMessage("§f" + r.name + " §7= " + sb);
+            }
+            return;
+        }
+
+        boolean isAdminCmd = cmd.equals("tp") || cmd.equals("gamemode") || cmd.equals("setblock");
+        if (!isAdminCmd) return;
+        e.setCancelled(true);
+        if (!p.isOp()) {
+            p.sendMessage("§c需要管理员权限，先用 /admin <密码> 升级");
+            return;
+        }
+        if (cmd.equals("tp")) handleTp(p, parts);
+        else if (cmd.equals("gamemode")) handleGamemode(p, parts);
+        else handleSetblock(p, parts);
+    }
+
+    private void handleTp(Player p, String[] parts) {
+        try {
+            if (parts.length >= 4) {
+                double x = Double.parseDouble(parts[1]);
+                double y = Double.parseDouble(parts[2]);
+                double z = Double.parseDouble(parts[3]);
+                if (y < 0 || y > 127) { p.sendMessage("§cY 需在 0-127"); return; }
+                p.teleportImmediate(new Location(x, y, z, p.getYaw(), p.getPitch(), p.getLevel()));
+                p.sendMessage("§a已传送到 " + (int) x + "," + (int) y + "," + (int) z);
+            } else if (parts.length == 2) {
+                Player t = null;
+                for (Player o : Server.getInstance().getOnlinePlayers().values()) {
+                    if (o.getName().equalsIgnoreCase(parts[1])) { t = o; break; }
+                }
+                if (t == null) { p.sendMessage("§c找不到玩家 " + parts[1]); return; }
+                if (dimOf(t.getLevel()) != dimOf(p.getLevel())) {
+                    p.sendMessage("§c目标在其他维度，暂不支持跨维度传送");
+                    return;
+                }
+                p.teleportImmediate(t.getLocation());
+                p.sendMessage("§a已传送到 " + t.getName());
+            } else {
+                p.sendMessage("§c用法: /tp <x> <y> <z> 或 /tp <玩家名>");
+            }
+        } catch (NumberFormatException nfe) {
+            p.sendMessage("§c坐标格式不对");
+        }
+    }
+
+    private void handleGamemode(Player p, String[] parts) {
+        if (parts.length < 2) { p.sendMessage("§c用法: /gamemode <0|1|survival|creative>"); return; }
+        String g = parts[1].toLowerCase();
+        int mode;
+        if (g.equals("0") || g.equals("s") || g.equals("survival")) mode = 0;
+        else if (g.equals("1") || g.equals("c") || g.equals("creative")) mode = 1;
+        else { p.sendMessage("§c未知模式 " + parts[1]); return; }
+        p.setGamemode(mode);
+        p.sendMessage("§a已切换到 " + (mode == 1 ? "创造" : "生存") + "模式");
+    }
+
+    private void handleSetblock(Player p, String[] parts) {
+        if (parts.length < 5) {
+            p.sendMessage("§c用法: /setblock <x> <y> <z> <方块名或id> [数据值]");
+            p.sendMessage("§7常用: stone grass dirt cobblestone planks sand glass log wool obsidian torch chest ...");
+            return;
+        }
+        try {
+            int x = (int) Double.parseDouble(parts[1]);
+            int y = (int) Double.parseDouble(parts[2]);
+            int z = (int) Double.parseDouble(parts[3]);
+            if (y < 0 || y > 127) { p.sendMessage("§cY 需在 0-127"); return; }
+            String name = parts[4].toLowerCase();
+            Integer id = BLOCK_NAMES.get(name);
+            if (id == null) {
+                try { id = Integer.parseInt(name); } catch (NumberFormatException e2) { id = null; }
+            }
+            if (id == null || id < 0 || id > 255) { p.sendMessage("§c不认识的方块名 " + parts[4]); return; }
+            int meta = parts.length >= 6 ? (Integer.parseInt(parts[5]) & 0x0F) : 0;
+            Level lv = p.getLevel();
+            int dim = dimOf(lv);
+            unknownBlocks.remove(dim + ":" + x + "," + y + "," + z);
+            suppressBlockEvents = true;
+            try {
+                lv.setBlock(new Vector3(x, y, z), Block.get(id, meta), false);
+            } finally {
+                suppressBlockEvents = false;
+            }
+            UpdateBlockPacket pk = new UpdateBlockPacket();
+            pk.records = new UpdateBlockPacket.Entry[]{
+                    new UpdateBlockPacket.Entry(x, z, y, id, meta, UpdateBlockPacket.FLAG_ALL_PRIORITY)
+            };
+            broadcast(pk, dim);
+            // 同步到 Java 权威端，防止被权威地形覆盖
+            send(SyncMessage.withDim(SyncMessage.blockChange(x, y, z, mapper.bedrockToState(id, meta),
+                    "nukkit:setblock"), dim));
+            p.sendMessage("§a已放置 " + id + ":" + meta + " @ " + x + "," + y + "," + z);
+        } catch (NumberFormatException nfe) {
+            p.sendMessage("§c参数格式不对");
+        }
+    }
+
+    // ====================== 鞘翅（改名胸甲可飞）======================
+
+    /** 玩家是否穿着名为「鞘翅」的胸甲（0.14 无鞘翅，用改名盔甲代替） */
+    private boolean hasElytraChest(Player p) {
+        try {
+            for (int slot = 36; slot <= 39; slot++) {
+                Item it = p.getInventory().getItem(slot);
+                if (it != null && isElytraItem(it)) return true;
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private static boolean isElytraItem(Item it) {
+        int id = it.getId();
+        // 皮革/锁链/铁/钻/金胸甲
+        if (id != 299 && id != 303 && id != 307 && id != 311 && id != 315) return false;
+        return it.hasCustomName() && it.getCustomName().contains("鞘翅");
+    }
+
+    /** 穿鞘翅 → 允许飞行；脱下 → 生存模式收回飞行 */
+    private void tickElytra() {
+        for (Player p : Server.getInstance().getOnlinePlayers().values()) {
+            boolean has = hasElytraChest(p);
+            if (has && !p.getAllowFlight()) {
+                p.setAllowFlight(true);
+                p.sendMessage("§b鞘翅已装备，双击跳跃起飞");
+            } else if (!has && p.getAllowFlight() && p.getGamemode() == 0) {
+                p.setAllowFlight(false);
+            }
+        }
+    }
+
+    // ====================== 地面合成（0.14 合成新版本物品）======================
+
+    private static final class CraftRecipe {
+        final String name;
+        final Item[] inputs;
+        final Item output;
+        CraftRecipe(String name, Item[] inputs, Item output) {
+            this.name = name;
+            this.inputs = inputs;
+            this.output = output;
+        }
+    }
+
+    /** 把材料丢在脚边即可合成；材料用 (id,数据值,名字) 精确匹配 */
+    private static final List<CraftRecipe> RECIPES = new ArrayList<>();
+    static {
+        // 鞘翅：线x2 + 皮革x2
+        RECIPES.add(new CraftRecipe("§b鞘翅",
+                new Item[]{Item.get(Item.STRING, 0, 2), Item.get(Item.LEATHER, 0, 2)},
+                Item.get(307).setCustomName("§b鞘翅")));
+        // 竹子：甘蔗x2
+        RECIPES.add(new CraftRecipe("§a竹子",
+                new Item[]{Item.get(338, 0, 2)},
+                Item.get(338).setCustomName("§a竹子")));
+        // 木桶：木板x4
+        RECIPES.add(new CraftRecipe("§6木桶",
+                new Item[]{Item.get(5, 0, 4)},
+                Item.get(1).setCustomName("§6木桶")));
+        // 灯笼：火把x1 + 铁锭x4
+        RECIPES.add(new CraftRecipe("§e灯笼",
+                new Item[]{Item.get(50, 0, 1), Item.get(Item.IRON_INGOT, 0, 4)},
+                Item.get(50).setCustomName("§e灯笼")));
+        // 钟：金锭x4 + 木板x1
+        RECIPES.add(new CraftRecipe("§e钟",
+                new Item[]{Item.get(Item.GOLD_INGOT, 0, 4), Item.get(5, 0, 1)},
+                Item.get(41).setCustomName("§e钟")));
+    }
+
+    private static String itemKey(Item i) {
+        return i.getId() + ":" + i.getDamage() + ":" + (i.hasCustomName() ? i.getCustomName() : "");
+    }
+
+    /** /crafts 展示用物品中文名 */
+    private static String itemNameCn(int id) {
+        switch (id) {
+            case 287: return "线";
+            case 334: return "皮革";
+            case 338: return "甘蔗";
+            case 5: return "木板";
+            case 50: return "火把";
+            case 265: return "铁锭";
+            case 266: return "金锭";
+            case 1: return "石头";
+            case 41: return "金块";
+            default: return "物品" + id;
+        }
+    }
+
+    /** 扫描玩家脚边掉落物，凑齐配方就合成 */
+    private void tickCrafting() {
+        for (Player p : Server.getInstance().getOnlinePlayers().values()) {
+            Level lv = p.getLevel();
+            Map<String, List<EntityItem>> near = new HashMap<>();
+            try {
+                for (Entity ent : lv.getEntities()) {
+                    if (!(ent instanceof EntityItem) || ent.closed) continue;
+                    if (ent.distanceSquared(p) > 6.25) continue; // 2.5 格内
+                    near.computeIfAbsent(itemKey(((EntityItem) ent).getItem()), k -> new ArrayList<>())
+                            .add((EntityItem) ent);
+                }
+            } catch (Exception ignored) { continue; }
+            if (near.isEmpty()) continue;
+            for (CraftRecipe r : RECIPES) {
+                if (!recipeMatched(r, near)) continue;
+                consumeInputs(r, near);
+                p.getInventory().addItem(r.output.clone());
+                p.sendMessage("§a合成成功: " + r.name);
+            }
+        }
+    }
+
+    private boolean recipeMatched(CraftRecipe r, Map<String, List<EntityItem>> near) {
+        for (Item need : r.inputs) {
+            List<EntityItem> list = near.get(itemKey(need));
+            if (list == null) return false;
+            int total = 0;
+            for (EntityItem ei : list) total += ei.getItem().getCount();
+            if (total < need.getCount()) return false;
+        }
+        return true;
+    }
+
+    private void consumeInputs(CraftRecipe r, Map<String, List<EntityItem>> near) {
+        for (Item need : r.inputs) {
+            int left = need.getCount();
+            for (EntityItem ei : near.get(itemKey(need))) {
+                if (left <= 0) break;
+                Item it = ei.getItem();
+                int take = Math.min(left, it.getCount());
+                left -= take;
+                int remain = it.getCount() - take;
+                ei.kill();
+                if (remain > 0) {
+                    Item rest = it.clone();
+                    rest.setCount(remain);
+                    ei.getLevel().dropItem(ei.getLocation(), rest);
+                }
+            }
+        }
+    }
+
     @EventHandler
     public void onBlockBreak(BlockBreakEvent e) {
         Block b = e.getBlock();
@@ -434,6 +747,12 @@ public final class NukkitBridge extends PluginBase implements Listener {
     public void onDamage(EntityDamageEvent e) {
         Entity victim = e.getEntity();
         boolean byEntity = e instanceof EntityDamageByEntityEvent;
+        // 穿鞘翅的玩家免疫摔落伤害（0.14 飞行落地会摔死，原版鞘翅也免疫）
+        if (victim instanceof Player && e.getCause() == EntityDamageEvent.CAUSE_FALL
+                && hasElytraChest((Player) victim)) {
+            e.setCancelled(true);
+            return;
+        }
         // 玩家的环境伤害（摔落/溺水等）不同步，与原有行为一致
         if (victim instanceof Player && !byEntity) return;
         String key = realKeys.get(victim.getId());
@@ -507,6 +826,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
     /** 每 0.25 秒扫描本地玩家与生物位置，节流广播 */
     private void tick() {
         disableChunkCache();
+        tickElytra();
+        tickCrafting();
         // 限速发送区块包：每 tick 最多 2 个（约 8 个/秒），避免进服瞬间
         // 几十 个区块包挤在同一帧，客户端主线程解析不过来直接卡死
         int sendBudget = 2;
