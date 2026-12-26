@@ -450,18 +450,68 @@ public final class NukkitBridge extends PluginBase implements Listener {
             return;
         }
 
+        if (cmd.equals("craft")) {
+            e.setCancelled(true);
+            if (parts.length < 2) {
+                p.sendMessage("§c用法: /craft <配方名或序号>，/crafts 查看全部配方");
+                return;
+            }
+            CraftRecipe r = findRecipe(parts[1]);
+            if (r == null) { p.sendMessage("§c没有这个配方，/crafts 查看全部"); return; }
+            // 统计背包材料（带自定义名字的物品不算材料，防止误扣）
+            Map<String, Integer> have = new HashMap<>();
+            for (Item it : p.getInventory().getContents().values()) {
+                if (it == null || it.getId() == 0 || it.hasCustomName()) continue;
+                String k = it.getId() + ":" + it.getDamage() + ":";
+                have.merge(k, it.getCount(), Integer::sum);
+            }
+            StringBuilder lack = new StringBuilder();
+            for (Item need : r.inputs) {
+                String k = need.getId() + ":" + need.getDamage() + ":";
+                int h = have.getOrDefault(k, 0);
+                if (h < need.getCount()) {
+                    if (lack.length() > 0) lack.append("、");
+                    lack.append(itemNameCn(need.getId())).append(" ").append(h).append("/").append(need.getCount());
+                }
+            }
+            if (lack.length() > 0) { p.sendMessage("§c材料不够，缺: " + lack); return; }
+            // 扣材料（先收集清空槽位，避免遍历时改背包）
+            int[] needLeft = new int[r.inputs.length];
+            for (int i = 0; i < r.inputs.length; i++) needLeft[i] = r.inputs[i].getCount();
+            List<Integer> clearSlots = new ArrayList<>();
+            for (Map.Entry<Integer, Item> en : p.getInventory().getContents().entrySet()) {
+                Item it = en.getValue();
+                if (it == null || it.getId() == 0 || it.hasCustomName()) continue;
+                for (int i = 0; i < r.inputs.length; i++) {
+                    if (needLeft[i] <= 0) continue;
+                    Item need = r.inputs[i];
+                    if (need.getId() == it.getId() && need.getDamage() == it.getDamage()) {
+                        int take = Math.min(needLeft[i], it.getCount());
+                        needLeft[i] -= take;
+                        it.setCount(it.getCount() - take);
+                        if (it.getCount() <= 0) clearSlots.add(en.getKey());
+                    }
+                }
+            }
+            for (int slot : clearSlots) p.getInventory().setItem(slot, Item.get(0));
+            p.getInventory().addItem(r.output.clone());
+            p.sendMessage("§a合成成功: " + r.name);
+            return;
+        }
+
         if (cmd.equals("crafts")) {
             e.setCancelled(true);
-            p.sendMessage("§e=== 地面合成配方（把材料丢在脚边）===");
-            for (CraftRecipe r : RECIPES) {
+            p.sendMessage("§e=== 合成配方（/craft 序号或名字，直接从背包扣料）===");
+            for (int i = 0; i < RECIPES.size(); i++) {
+                CraftRecipe r = RECIPES.get(i);
                 StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < r.inputs.length; i++) {
-                    Item n = r.inputs[i];
+                for (int j = 0; j < r.inputs.length; j++) {
+                    Item n = r.inputs[j];
                     String cn = n.hasCustomName() ? n.getCustomName() : itemNameCn(n.getId());
                     sb.append(cn).append("x").append(n.getCount());
-                    if (i < r.inputs.length - 1) sb.append(" + ");
+                    if (j < r.inputs.length - 1) sb.append(" + ");
                 }
-                p.sendMessage("§f" + r.name + " §7= " + sb);
+                p.sendMessage("§f" + (i + 1) + ". " + r.name + " §7= " + sb);
             }
             return;
         }
@@ -628,6 +678,20 @@ public final class NukkitBridge extends PluginBase implements Listener {
         RECIPES.add(new CraftRecipe("§e钟",
                 new Item[]{Item.get(Item.GOLD_INGOT, 0, 4), Item.get(5, 0, 1)},
                 Item.get(41).setCustomName("§e钟")));
+    }
+
+    /** /craft <配方名或序号>：按序号或去色名匹配配方 */
+    private static CraftRecipe findRecipe(String arg) {
+        try {
+            int idx = Integer.parseInt(arg.trim());
+            if (idx >= 1 && idx <= RECIPES.size()) return RECIPES.get(idx - 1);
+            return null;
+        } catch (NumberFormatException ignored) { }
+        String a = arg.trim();
+        for (CraftRecipe r : RECIPES) {
+            if (r.name.equals(a) || r.name.replaceAll("§.", "").equals(a)) return r;
+        }
+        return null;
     }
 
     private static String itemKey(Item i) {
