@@ -400,6 +400,13 @@ public final class NukkitBridge extends PluginBase implements Listener {
                     nextWanderAt.put(eid, now + WANDER_INTERVAL_TICKS);
                     continue;
                 }
+                // 目标区块尚未从 Java 同步时不移动：走进未同步区块后客户端没有
+                // 那里的地形，贴图和碰撞箱从此分家（"打不到猪"的根因之一）
+                if (!syncedChunks.contains("0:" + (bx >> 4) + "," + (bz >> 4))) {
+                    ai.active = false;
+                    nextWanderAt.put(eid, now + WANDER_INTERVAL_TICKS);
+                    continue;
+                }
                 int topY = lv.getHighestBlockAt(bx, bz);
                 // 水面不作为行走地面：扫到实心会把动物按进水底，直接视为障碍停下
                 Block topB = lv.getBlock(new Vector3(bx, topY, bz));
@@ -423,8 +430,10 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 // 朝向对准移动方向：不转头的话，动物面朝原方向往反方向挪，
                 // 看起来就像"一直在往后跳"
                 float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
-                e.teleport(new Vector3(nx, ny, nz));
-                e.setRotation(yaw, 0);
+                // 不用 teleport()：它带区块加载检查等副作用且每步瞬移，
+                // 客户端表现为一跳一跳。直接设置位置并广播移动包。
+                e.setPositionAndRotation(new Vector3(nx, ny, nz), yaw, 0);
+                e.setMotion(new Vector3(0, 0, 0)); // 清掉击退等残留速度，防止客户端运动插值把贴图甩飞
                 broadcastMoveReal(e, nx, ny, nz, yaw, 0, 0);
                 continue;
             }
@@ -558,6 +567,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 send(SyncMessage.entityDespawn("nukkit:" + ent.getId()));
             }
             lastEntityMove.remove(ent.getId());
+            broadcastRemoveEntity(ent); // 通知客户端删贴图
             try { ent.close(); } catch (Exception ignored) {}
         }
         // 贴图镜像从客户端移除
@@ -1071,12 +1081,24 @@ public final class NukkitBridge extends PluginBase implements Listener {
         int excess = list.size() - cap;
         for (int i = 0; i < excess; i++) {
             Entity e = list.get(i);
+            broadcastRemoveEntity(e);
             try { e.close(); } catch (Exception ignored) {}
             lastEntityMove.remove(e.getId());
             // 同步通知 Java 删掉对应镜像（无掉落），避免镜像留在 Java 世界窒息掉落
             send(SyncMessage.entityDespawn("nukkit:" + e.getId()));
         }
         getLogger().info("[BridgeSync] " + label + "数量超限，已清理 " + excess + " 只（上限 " + cap + "）");
+    }
+
+    /**
+     * 服务端删除实体前必须向客户端广播 RemoveEntityPacket：
+     * Entity.close() 只摘除服务端实体，客户端不知道，贴图会永远留在原地——
+     * 表现为"实体（碰撞箱）没了、贴图还在、怎么都打不到"。
+     */
+    private void broadcastRemoveEntity(Entity e) {
+        RemoveEntityPacket pk = new RemoveEntityPacket();
+        pk.eid = e.getId();
+        broadcast(pk, -1);
     }
 
     private static double nearestPlayerDist2(Level lv, double x, double z) {
@@ -1392,16 +1414,25 @@ public final class NukkitBridge extends PluginBase implements Listener {
         }
         // 玩家的环境伤害（摔落/溺水等）不同步，与原有行为一致
         if (victim instanceof Player && !byEntity) return;
-        // 原生动物受击逃跑：随机方向逃约 4 格（真实镜像生物由 Java 端原版 AI 反应）
+        // 原生动物受击逃跑：优先背向攻击者逃约 4 格（真实镜像生物由 Java 端原版 AI 反应）。
+        // 速度放慢到 0.4/步：太快客户端贴图跟不上，表现为"碰撞箱和贴图分家、打不到"
         if (byEntity && (victim instanceof EntityPig || victim instanceof EntitySheep
                 || victim instanceof EntityCow || victim instanceof EntityChicken)
                 && !realKeys.containsKey(victim.getId())) {
             java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
-            double ang = r.nextDouble() * Math.PI * 2;
+            double ang;
+            Entity damager = ((EntityDamageByEntityEvent) e).getDamager();
+            if (damager != null) {
+                // 背向攻击者 ±60° 的扇形方向逃
+                double away = Math.atan2(victim.getZ() - damager.getZ(), victim.getX() - damager.getX());
+                ang = away + (r.nextDouble() - 0.5) * Math.PI * 2.0 / 3.0;
+            } else {
+                ang = r.nextDouble() * Math.PI * 2;
+            }
             MobAI fai = new MobAI();
             fai.targetX = victim.getX() + Math.cos(ang) * 4;
             fai.targetZ = victim.getZ() + Math.sin(ang) * 4;
-            fai.speed = 0.8;
+            fai.speed = 0.4;
             fai.expireTick = Server.getInstance().getTick() + 100;
             fai.active = true;
             mobAI.put(victim.getId(), fai);
@@ -1452,6 +1483,13 @@ public final class NukkitBridge extends PluginBase implements Listener {
             // 通知 Java 端删掉原体：否则原体还活着会继续同步过来，
             // 表现为"打死的猪又复活了/打猪没反应"
             send(SyncMessage.entityDespawn(key));
+        } else if (ent instanceof EntityPig || ent instanceof EntitySheep
+                || ent instanceof EntityCow || ent instanceof EntityChicken) {
+            // 原生动物死亡：Java 端的镜像还活着，必须同步删掉，
+            // 否则 Java 世界留一头打不死的幽灵猪
+            mobAI.remove(ent.getId());
+            nextWanderAt.remove(ent.getId());
+            send(SyncMessage.entityDespawn("nukkit:" + ent.getId()));
         }
     }
 
@@ -1603,6 +1641,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
             }
             // 遍历结束后统一删除，避免并发修改实体列表
             for (Entity ent : toRemove) {
+                broadcastRemoveEntity(ent); // 先通知客户端删贴图，否则贴图残留原地打不到
                 try { if (!ent.closed) ent.close(); } catch (Exception ignored) {}
             }
             // 每秒例行检查：任何原因（地形覆盖、出生点失效、卡方块）导致的被埋都兜底挪出
