@@ -112,6 +112,10 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private final Map<String, JsonObject> pendingSpawns = new HashMap<>();
     /** 待发送的区块包队列（{dim, FullChunkDataPacket}），tick 限速发送防客户端 ANR */
     private final java.util.ArrayDeque<Object[]> pendingChunkPk = new java.util.ArrayDeque<>();
+    /** 开局突发额度：进服后前 9 个区块（3x3）按每 tick 2 个快速发完，之后转入限速 */
+    private int initialBurstRemaining = 0;
+    /** 上次限速发送区块的 tick；限速期每 10 tick（0.5 秒）最多发 1 个区块 */
+    private long lastChunkSendTick = Long.MIN_VALUE / 2;
     /** 是否已成功关闭原生区块缓存（懒执行：世界在 onEnable 之后才加载） */
     private boolean cacheDisabled = false;
     /** 新版本方块登记（dim:x,y,z → 中文名）：0.14 无贴图显示为兜底石头，挖掉时掉命名物品 */
@@ -544,9 +548,11 @@ public final class NukkitBridge extends PluginBase implements Listener {
         getServer().getScheduler().scheduleDelayedTask(() -> {
             if (p.isOnline()) checkUnbury(p);
         }, 30);
-        // 只让 Java 端先同步出生点这 1 个区块（radius=0），保证玩家落地有地形；
-        // 其余区块由客户端按需请求，经限速队列线性向 Java 补齐，避免进服瞬间洪泛
-        send(SyncMessage.withDim(SyncMessage.syncRequest(0, p.getFloorX() >> 4, p.getFloorZ() >> 4, false), dim));
+        // 开局先同步出生点 3x3（radius=1，9 个区块），保证玩家落地有地形可站；
+        // 其余区块由客户端按需请求，经限速队列线性向 Java 补齐（最多 2 个/秒），
+        // 避免进服瞬间洪泛
+        send(SyncMessage.withDim(SyncMessage.syncRequest(1, p.getFloorX() >> 4, p.getFloorZ() >> 4, false), dim));
+        initialBurstRemaining = 9;
     }
 
     /** 在下界死亡的玩家重生后拉回主世界出生点（0.14.3 原生重生逻辑不处理跨维度） */
@@ -1628,9 +1634,19 @@ public final class NukkitBridge extends PluginBase implements Listener {
         tickAnimalControl();
         tickMobAI(Server.getInstance().getTick());
         tickMirrorCleanup();
-        // 限速发送区块包：每 tick 最多 2 个（约 8 个/秒），避免进服瞬间
-        // 几十 个区块包挤在同一帧，客户端主线程解析不过来直接卡死
-        int sendBudget = 2;
+        // 限速发送区块包：开局前 9 个（3x3）按每 tick 2 个快速发完；
+        // 之后每 10 tick（0.5 秒）最多发 1 个（约 2 个/秒），避免进服瞬间
+        // 几十个区块包挤在同一帧，客户端主线程解析不过来直接卡死
+        int nowTick = Server.getInstance().getTick();
+        int sendBudget;
+        if (initialBurstRemaining > 0) {
+            sendBudget = 2;
+        } else if (nowTick - lastChunkSendTick >= 10) {
+            sendBudget = 1;
+            lastChunkSendTick = nowTick;
+        } else {
+            sendBudget = 0;
+        }
         while (sendBudget-- > 0 && !pendingChunkPk.isEmpty()) {
             Object[] item = pendingChunkPk.poll();
             int dim = (Integer) item[0];
@@ -1639,6 +1655,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 if (dimOf(p.getLevel()) != dim) continue;
                 p.batchDataPacket(pk);
             }
+            if (initialBurstRemaining > 0) initialBurstRemaining--;
         }
         if (link != null && link.isConnected()) {
             long now = Server.getInstance().getTick();
