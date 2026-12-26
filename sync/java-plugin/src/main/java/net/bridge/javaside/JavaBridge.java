@@ -34,6 +34,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -554,11 +555,21 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         send(SyncMessage.damage(target, by, (float) e.getDamage()));
     }
 
-    /** 末影人死亡掉落末地门框架：玩家击杀末影人收集框架，摆原版形状激活末地门 */
+    /**
+     * 生物死亡掉落处理：
+     * 1) 玩家亲手击杀末影人 → 额外掉末地门框架（收集框架摆原版形状激活末地门）；
+     * 2) 非玩家击杀（窒息等环境死亡、对端同步死亡）→ 清空掉落：
+     *    基岩玩家打死的生物在 Nukkit 端已有掉落，本端原体死亡再掉一份就成了
+     *    "地上捡不起来的猪肉"；环境死亡的掉落物同步到基岩端同样捡不起来。
+     */
     @EventHandler
     public void onEntityDeath(org.bukkit.event.entity.EntityDeathEvent e) {
-        // 只在玩家亲手击杀时掉框架，避免环境死亡或对端同步死亡重复掉落
-        if (e.getEntity() instanceof org.bukkit.entity.Enderman && e.getEntity().getKiller() != null) {
+        org.bukkit.event.entity.EntityDamageEvent cause = e.getEntity().getLastDamageCause();
+        boolean byPlayer = cause instanceof EntityDamageByEntityEvent
+                && ((EntityDamageByEntityEvent) cause).getDamager() instanceof Player;
+        if (!byPlayer) {
+            e.getDrops().clear();
+        } else if (e.getEntity() instanceof org.bukkit.entity.Enderman) {
             e.getDrops().add(new org.bukkit.inventory.ItemStack(Material.END_PORTAL_FRAME, 1));
         }
     }
