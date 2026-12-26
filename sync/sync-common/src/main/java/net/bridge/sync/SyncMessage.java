@@ -104,6 +104,24 @@ public final class SyncMessage {
         return o;
     }
 
+    /** 清空对端所有生物与掉落物（玩家全部退出时调用） */
+    public static JsonObject clearMobs() {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "CLEAR_MOBS");
+        return o;
+    }
+
+    /** 登记一个 0.14 无映射的新版本方块（坐标 + 中文名），挖掉时掉命名物品 */
+    public static JsonObject unkBlock(int x, int y, int z, String name) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "UNK_BLOCK");
+        o.addProperty("x", x);
+        o.addProperty("y", y);
+        o.addProperty("z", z);
+        o.addProperty("name", name);
+        return o;
+    }
+
     /** state 为 Java 1.14 blockStateId，双方通过 IdMapper 互转 */
     public static JsonObject blockChange(int x, int y, int z, int state, String source) {
         JsonObject o = new JsonObject();
