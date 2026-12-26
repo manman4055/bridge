@@ -2291,6 +2291,21 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 p.setDimension(); // 发 ChangeDimensionPacket（读取当前 level 的维度）
                 localPlayerDims.put(p.getUniqueId(), dim);
                 lastPlayerMove.remove(p.getUniqueId().toString());
+                // 换维度重新武装开局突发：客户端在新维度没有任何地形，且加载界面里
+                // 玩家无法移动——若沿用「呆住暂停补发」，区块会被无限期扣住，地形
+                // 永远发不出去，客户端卡死在加载界面（2026-12-27 地狱一直卡加载地形）
+                initialBurstRemaining = 16;
+                burstStartTick = Server.getInstance().getTick();
+                lastMoveTick = Server.getInstance().getTick();
+                lastRefX = Double.NaN; lastRefZ = Double.NaN;
+                priorityChunkKeys.clear();
+                int ncx = ((int) x) >> 4, ncz = ((int) z) >> 4;
+                for (int dx = -1; dx <= 2; dx++) {
+                    for (int dz = -1; dz <= 2; dz++) {
+                        priorityChunkKeys.add(dim + ":" + (ncx + dx) + "," + (ncz + dz));
+                    }
+                }
+                requeuePriorityChunks();
                 onLocalDimChanged(p, dim);
                 getLogger().info(p.getName() + " 已传送到 " + (dim == 1 ? "下界" : "主世界")
                         + " (" + (int) x + "," + (int) y + "," + (int) z + ")");
