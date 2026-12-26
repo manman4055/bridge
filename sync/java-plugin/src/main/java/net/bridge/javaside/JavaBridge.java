@@ -324,6 +324,11 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         int state = "break".equals(action) ? 0 : stateId(b);
         send(SyncMessage.withDim(SyncMessage.blockChange(b.getX(), b.getY(), b.getZ(), state, "java:" + action),
                 dimOf(b.getWorld())));
+        // Java 玩家放置了新版本方块：登记名字，基岩玩家挖掉时掉命名物品
+        if (!"break".equals(action) && mapper.isUnknownState(state)) {
+            send(SyncMessage.withDim(SyncMessage.unkBlock(b.getX(), b.getY(), b.getZ(), mapper.unknownName(state)),
+                    dimOf(b.getWorld())));
+        }
     }
 
     /** 0=主世界, 1=下界, 2=末地 */
@@ -1015,11 +1020,15 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         // 世界可能已被按需卸载（下界），跳过避免对已卸载世界读写
         if (Bukkit.getWorld(w.getName()) == null) return;
         int[] raw = new int[BedrockChunkCodec.HEIGHT * 256];
+        java.util.List<int[]> unknown = new java.util.ArrayList<>(); // 未知新版本方块 (x,y,z)
         for (int y = 0; y < BedrockChunkCodec.HEIGHT; y++) {
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
-                    raw[y * 256 + z * 16 + x] =
-                            mapper.stateToBedrock(stateId(w.getBlockAt((cx << 4) + x, y, (cz << 4) + z)));
+                    int sid = stateId(w.getBlockAt((cx << 4) + x, y, (cz << 4) + z));
+                    raw[y * 256 + z * 16 + x] = mapper.stateToBedrock(sid);
+                    if (mapper.isUnknownState(sid)) {
+                        unknown.add(new int[]{(cx << 4) + x, y, (cz << 4) + z});
+                    }
                 }
             }
         }
@@ -1037,6 +1046,13 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                     BedrockChunkCodec.compressB64(BedrockChunkCodec.encode(raw))), dim));
         } catch (Exception e) {
             getLogger().warning("推送区块失败 (" + cx + "," + cz + "): " + e.getMessage());
+        }
+        // 区块就位后再登记新版本方块（Nukkit 端应用区块时会先清旧登记，顺序不能反）
+        for (int[] p : unknown) {
+            int sid = stateId(w.getBlockAt(p[0], p[1], p[2]));
+            if (mapper.isUnknownState(sid)) {
+                send(SyncMessage.withDim(SyncMessage.unkBlock(p[0], p[1], p[2], mapper.unknownName(sid)), dim));
+            }
         }
     }
 
