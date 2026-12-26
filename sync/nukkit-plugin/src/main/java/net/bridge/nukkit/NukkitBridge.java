@@ -1010,19 +1010,19 @@ public final class NukkitBridge extends PluginBase implements Listener {
         return n;
     }
 
-    /** 玩家周围 ±3 区块（7×7）内是否有同维度玩家 */
-    private boolean nearAnyPlayer7x7(double x, double z, int dim) {
+    /** 玩家周围 ±2 区块（5×5，约 32 格）内是否有同维度玩家 */
+    private boolean nearAnyPlayer5x5(double x, double z, int dim) {
         int pcx = ((int) x) >> 4, pcz = ((int) z) >> 4;
         for (Player p : Server.getInstance().getOnlinePlayers().values()) {
             if (dimOf(p.getLevel()) != dim) continue;
             int dx = (((int) p.getX()) >> 4) - pcx, dz = (((int) p.getZ()) >> 4) - pcz;
-            if (Math.abs(dx) <= 3 && Math.abs(dz) <= 3) return true;
+            if (Math.abs(dx) <= 2 && Math.abs(dz) <= 2) return true;
         }
         return false;
     }
 
     /**
-     * 贴图镜像生物范围清理：玩家周围 ±3 区块（7×7）之外的镜像（蜘蛛等无法实体化的类型）
+     * 贴图镜像生物范围清理：玩家周围 ±2 区块（5×5）之外的镜像（蜘蛛等无法实体化的类型）
      * 直接从客户端移除。此前镜像只增不删，玩家走开后蜘蛛还挂在原地。
      * 玩家回到附近后，Java 端生物一移动就会重新同步出现。
      */
@@ -1031,7 +1031,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
         List<String> gone = new ArrayList<>();
         for (Map.Entry<String, Virtual> en : remoteEntities.entrySet()) {
             Virtual v = en.getValue();
-            if (!nearAnyPlayer7x7(v.x, v.z, v.dim)) gone.add(en.getKey());
+            if (!nearAnyPlayer5x5(v.x, v.z, v.dim)) gone.add(en.getKey());
         }
         for (String key : gone) {
             Virtual v = remoteEntities.remove(key);
@@ -1369,9 +1369,10 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 for (Player p : Server.getInstance().getOnlinePlayers().values()) {
                     if (dimOf(p.getLevel()) != dim) continue;
                     int pcx = p.getFloorX() >> 4, pcz = p.getFloorZ() >> 4;
-                    // ±3 区块（7×7）：玩家走过约 3 个区块后，范围外的生物才删除
-                    for (int dx = -3; dx <= 3; dx++) {
-                        for (int dz = -3; dz <= 3; dz++) {
+                    // ±2 区块（5×5，约 32 格）：玩家走远约 2 个区块后，范围外的生物才删除。
+                    // 0.14 老客户端同步实体太多会卡死，范围不宜再大
+                    for (int dx = -2; dx <= 2; dx++) {
+                        for (int dz = -2; dz <= 2; dz++) {
                             nearChunks.add((((long) (pcx + dx)) << 32) ^ ((pcz + dz) & 0xffffffffL));
                         }
                     }
