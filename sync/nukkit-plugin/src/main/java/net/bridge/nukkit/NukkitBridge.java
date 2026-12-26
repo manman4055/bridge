@@ -118,6 +118,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private int initialBurstRemaining = 0;
     /** 上次限速发送区块的 tick；限速期每 10 tick（0.5 秒）最多发 1 个区块 */
     private long lastChunkSendTick = Long.MIN_VALUE / 2;
+    /** drain 补发中：batchDataPacket 会再次触发 DataPacketSendEvent，
+     *  该标志让拦截器直接放行（预算已在 drain 处扣除），避免自己拦自己 */
+    private boolean inChunkDrain = false;
     /** 是否已成功关闭原生区块缓存（懒执行：世界在 onEnable 之后才加载） */
     private boolean cacheDisabled = false;
     /** 新版本方块登记（dim:x,y,z → 中文名）：0.14 无贴图显示为兜底石头，挖掉时掉命名物品 */
@@ -502,6 +505,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
     @EventHandler
     public void onPacketSend(DataPacketSendEvent e) {
         if (!(e.getPacket() instanceof FullChunkDataPacket)) return;
+        if (inChunkDrain) return; // drain 补发已扣预算，直接放行
         FullChunkDataPacket pk = (FullChunkDataPacket) e.getPacket();
         int dim;
         try {
@@ -1676,9 +1680,14 @@ public final class NukkitBridge extends PluginBase implements Listener {
             int dim = (Integer) item[0];
             FullChunkDataPacket pk = (FullChunkDataPacket) item[1];
             pendingChunkPkKeys.remove(dim + ":" + pk.chunkX + "," + pk.chunkZ);
-            for (Player p : Server.getInstance().getOnlinePlayers().values()) {
-                if (dimOf(p.getLevel()) != dim) continue;
-                p.batchDataPacket(pk);
+            inChunkDrain = true;
+            try {
+                for (Player p : Server.getInstance().getOnlinePlayers().values()) {
+                    if (dimOf(p.getLevel()) != dim) continue;
+                    p.batchDataPacket(pk);
+                }
+            } finally {
+                inChunkDrain = false;
             }
             getLogger().info("[RATE] drain send (" + pk.chunkX + "," + pk.chunkZ + ") q=" + pendingChunkPk.size()
                     + " burst=" + initialBurstRemaining + " tick=" + nowTick);
