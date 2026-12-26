@@ -112,6 +112,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private final Map<String, JsonObject> pendingSpawns = new HashMap<>();
     /** 待发送的区块包队列（{dim, FullChunkDataPacket}），tick 限速发送防客户端 ANR */
     private final java.util.ArrayDeque<Object[]> pendingChunkPk = new java.util.ArrayDeque<>();
+    /** 区块包队列去重键（dim:cx,cz），防止同一区块被原生路径反复排队 */
+    private final Set<String> pendingChunkPkKeys = new HashSet<>();
     /** 开局突发额度：进服后前 9 个区块（3x3）按每 tick 2 个快速发完，之后转入限速 */
     private int initialBurstRemaining = 0;
     /** 上次限速发送区块的 tick；限速期每 10 tick（0.5 秒）最多发 1 个区块 */
@@ -505,7 +507,26 @@ public final class NukkitBridge extends PluginBase implements Listener {
         try {
             dim = dimOf(e.getPlayer().getLevel());
         } catch (Exception ignored) { return; }
-        if (syncedChunks.contains(dim + ":" + pk.chunkX + "," + pk.chunkZ)) return;
+        if (syncedChunks.contains(dim + ":" + pk.chunkX + "," + pk.chunkZ)) {
+            // 已同步的区块放行，但同样要过限速闸口：Nukkit 原生发送（per-tick 限速
+            // 高达 20 个/秒）不能绕开「每秒最多 2 个」的客户端节奏
+            int nowTick = Server.getInstance().getTick();
+            if (initialBurstRemaining > 0) {
+                initialBurstRemaining--;
+                return;
+            }
+            if (nowTick - lastChunkSendTick >= 10) {
+                lastChunkSendTick = nowTick;
+                return;
+            }
+            // 超出预算：拦截并排队，稍后由 tick 限速补发（去重防重复排队）
+            e.setCancelled(true);
+            String k = dim + ":" + pk.chunkX + "," + pk.chunkZ;
+            if (pendingChunkPkKeys.add(k)) {
+                pendingChunkPk.add(new Object[]{dim, pk});
+            }
+            return;
+        }
         e.setCancelled(true);
         // 客户端要的区块还没同步：排队限速向 Java 补齐（去重），实现线性加载
         String reqKey = dim + ":" + pk.chunkX + "," + pk.chunkZ;
@@ -1651,11 +1672,13 @@ public final class NukkitBridge extends PluginBase implements Listener {
             Object[] item = pendingChunkPk.poll();
             int dim = (Integer) item[0];
             FullChunkDataPacket pk = (FullChunkDataPacket) item[1];
+            pendingChunkPkKeys.remove(dim + ":" + pk.chunkX + "," + pk.chunkZ);
             for (Player p : Server.getInstance().getOnlinePlayers().values()) {
                 if (dimOf(p.getLevel()) != dim) continue;
                 p.batchDataPacket(pk);
             }
             if (initialBurstRemaining > 0) initialBurstRemaining--;
+            else lastChunkSendTick = nowTick;
         }
         if (link != null && link.isConnected()) {
             long now = Server.getInstance().getTick();
