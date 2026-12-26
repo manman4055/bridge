@@ -706,6 +706,12 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                 String id = SyncMessage.s(m, "id");
                 String name = SyncMessage.s(m, "name");
                 int dim = SyncMessage.dimOf(m);
+                // 客户端反复重连时会重复 JOIN：先销毁旧镜像再重建，避免重复实体堆积
+                EntityPlayer stale = remotePlayers.remove(id);
+                if (stale != null) {
+                    broadcastPacket(new PacketPlayOutEntityDestroy(stale.getId()), -1);
+                    broadcastPacket(new PacketPlayOutPlayerInfo(PacketPlayOutPlayerInfo.EnumPlayerInfoAction.REMOVE_PLAYER, stale), -1);
+                }
                 EntityPlayer ep = createVirtualPlayer(id, name,
                         SyncMessage.d(m, "x"), SyncMessage.d(m, "y"), SyncMessage.d(m, "z"),
                         SyncMessage.f(m, "yaw"), SyncMessage.f(m, "pitch"));
