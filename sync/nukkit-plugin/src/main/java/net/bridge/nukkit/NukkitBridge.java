@@ -1681,7 +1681,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 p.batchDataPacket(pk);
             }
             getLogger().info("[RATE] drain send (" + pk.chunkX + "," + pk.chunkZ + ") q=" + pendingChunkPk.size()
-                    + " burst=" + initialBurstRemaining + " tick=" + nowTick + " tps=" + String.format("%.1f", Server.getInstance().getTPS()));
+                    + " burst=" + initialBurstRemaining + " tick=" + nowTick);
             if (initialBurstRemaining > 0) initialBurstRemaining--;
             else lastChunkSendTick = nowTick;
         }
