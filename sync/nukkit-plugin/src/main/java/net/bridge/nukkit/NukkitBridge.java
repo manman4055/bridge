@@ -14,6 +14,7 @@ import cn.nukkit.entity.passive.EntitySheep;
 import cn.nukkit.entity.passive.EntityCow;
 import cn.nukkit.entity.passive.EntityChicken;
 import cn.nukkit.entity.data.EntityMetadata;
+import cn.nukkit.entity.data.Skin;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.block.BlockBreakEvent;
@@ -48,6 +49,7 @@ import cn.nukkit.network.protocol.FullChunkDataPacket;
 import cn.nukkit.network.protocol.InteractPacket;
 import cn.nukkit.network.protocol.MoveEntityPacket;
 import cn.nukkit.network.protocol.MovePlayerPacket;
+import cn.nukkit.network.protocol.PlayerListPacket;
 import cn.nukkit.network.protocol.RemoveEntityPacket;
 import cn.nukkit.network.protocol.RemovePlayerPacket;
 import cn.nukkit.network.protocol.UpdateBlockPacket;
@@ -118,12 +120,6 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private volatile boolean adminEnabled = false;
     private volatile String adminPassword = "";
 
-    /** 出生点 NPC（玩家形象）：玩家靠近说话就回应「你好」 */
-    private volatile EntityHuman spawnNpc;
-    /** NPC 固定位置（回应逻辑用坐标判断，不依赖实体本体——区块重载会重建实体） */
-    private volatile double[] npcPos;
-    private static final String NPC_NAME = "Java玩家";
-    private static final double NPC_CHAT_RADIUS = 10.0;
 
     /** 对端玩家 id -> 虚拟实体信息 */
     private final Map<String, Virtual> remotePlayers = new LinkedHashMap<>();
@@ -204,9 +200,6 @@ public final class NukkitBridge extends PluginBase implements Listener {
         link = new SyncLink(mode, host, port, "nukkit", this::onSyncMessage);
         link.start();
         getServer().getScheduler().scheduleDelayedTask(this::tick, 10);
-        // 出生点 NPC：世界加载后生成，并周期性确保存在（存档残留会去重、被清理会补刷）
-        getServer().getScheduler().scheduleDelayedTask(this::ensureSpawnNpc, 100);
-        getServer().getScheduler().scheduleRepeatingTask(this::ensureSpawnNpc, 200);
         // 等默认世界加载完再创建/加载下界世界
         getServer().getScheduler().scheduleDelayedTask(this::ensureNether, 60);
         getLogger().info("BridgeSync 已启用: mode=" + mode + " target=" + host + ":" + port
@@ -532,6 +525,17 @@ public final class NukkitBridge extends PluginBase implements Listener {
         for (Virtual v : remotePlayers.values()) {
             if (v.dim == dim) p.dataPacket(buildAddPlayer(v));
         }
+        // 玩家列表是客户端全局的，把所有 Java 玩家镜像补进列表
+        if (!remotePlayers.isEmpty()) {
+            PlayerListPacket lp = new PlayerListPacket();
+            lp.type = PlayerListPacket.TYPE_ADD;
+            lp.entries = new PlayerListPacket.Entry[remotePlayers.size()];
+            int i = 0;
+            for (Virtual v : remotePlayers.values()) {
+                lp.entries[i++] = new PlayerListPacket.Entry(v.uuid, v.eid, v.name, listSkin());
+            }
+            p.dataPacket(lp);
+        }
         for (Virtual v : remoteEntities.values()) {
             if (v.dim == dim) p.dataPacket(buildAddEntity(v));
         }
@@ -616,116 +620,28 @@ public final class NukkitBridge extends PluginBase implements Listener {
 
     @EventHandler
     public void onChat(PlayerChatEvent e) {
-        send(SyncMessage.chat(e.getPlayer().getName(), e.getMessage()));
-        // 出生点 NPC：玩家在附近说话（或消息里带「你好」）就回应。
-        // 距离用固定坐标判断，不依赖实体本体（区块重载会重建实体）
-        try {
-            double[] pos = npcPos;
-            boolean near = false;
-            if (pos != null && e.getPlayer().getLevel() == Server.getInstance().getDefaultLevel()) {
-                double dx = e.getPlayer().getX() - pos[0], dy = e.getPlayer().getY() - pos[1],
-                        dz = e.getPlayer().getZ() - pos[2];
-                near = dx * dx + dy * dy + dz * dz <= NPC_CHAT_RADIUS * NPC_CHAT_RADIUS;
-            }
-            boolean greeted = e.getMessage() != null && e.getMessage().contains("你好");
-            if (near || greeted) {
+        // DIAG: 聊天 "plist" 触发三种列表包发送路径对照
+        if ("plist".equals(e.getMessage())) {
+            Virtual v = null;
+            for (Virtual vv : remotePlayers.values()) { v = vv; break; }
+            if (v != null) {
+                Player p = e.getPlayer();
+                PlayerListPacket a = buildPlayerListAdd(v);
+                p.dataPacket(a);
+                getLogger().info("[DIAG-chat] dataPacket 已调用");
+                PlayerListPacket b = buildPlayerListAdd(v);
+                p.batchDataPacket(b);
+                getLogger().info("[DIAG-chat] batchDataPacket 已调用");
+                PlayerListPacket c = buildPlayerListAdd(v);
                 getServer().getScheduler().scheduleDelayedTask(() -> {
-                    Server.getInstance().broadcastMessage("§f<§e" + NPC_NAME + "§f> §a你好");
+                    p.dataPacket(c);
+                    getLogger().info("[DIAG-chat] 延迟 dataPacket 已调用");
                 }, 10);
-            }
-        } catch (Exception ignored) {}
-    }
-
-    // ====================== 出生点 NPC ======================
-
-    /**
-     * 确保出生点 NPC 恰好存在一个：区块卸载重载后实体会从存档 NBT 重建（引用失效），
-     * 所以这里按名字重新认领，多余的清掉，一个都没有才补刷。每 10 秒跑一次。
-     */
-    private void ensureSpawnNpc() {
-        try {
-            Level ow = Server.getInstance().getDefaultLevel();
-            if (ow == null) return;
-            List<EntityHuman> found = new ArrayList<>();
-            for (Level lv : Server.getInstance().getLevels().values()) {
-                for (Entity ent : lv.getEntities()) {
-                    if (ent instanceof EntityHuman && !(ent instanceof Player) && !ent.closed) {
-                        found.add((EntityHuman) ent);
-                    }
-                }
-            }
-            // 优先认领名字匹配的；没有匹配的才清场重刷
-            EntityHuman keep = null;
-            for (EntityHuman h : found) {
-                if (keep == null && NPC_NAME.equals(h.getNameTag())) {
-                    keep = h;
-                    continue;
-                }
-                try { h.close(); } catch (Exception ignored) {}
-            }
-            if (keep == null && !found.isEmpty()) {
-                // 有人类实体但名字都不对（异常残留）：全部已关，重刷
-                keep = null;
-            } else if (keep != null) {
-                spawnNpc = keep;
-                if (npcPos == null) {
-                    npcPos = new double[]{keep.getX(), keep.getY(), keep.getZ()};
-                }
-                return;
-            }
-            spawnSpawnNpc(ow);
-        } catch (Exception ignored) {}
-    }
-
-    /** 在主世界出生点生成一个玩家形象的 NPC（客户端看到的就是一个真人玩家） */
-    private void spawnSpawnNpc(Level ow) {
-        try {
-            Vector3 spawn = ow.getSpawnLocation();
-            int x = (int) spawn.getX(), z = (int) spawn.getZ();
-            BaseFullChunk chunk = ow.getChunk(x >> 4, z >> 4, true);
-            if (chunk == null) return;
-            // 落到真实实心地面，避免卡进方块
-            int topY = ow.getHighestBlockAt(x, z);
-            int y = topY + 1;
-            while (y > 2 && !isSolidAt(ow, x, y - 1, z)) y--;
-            if (y <= 1 || y > 126) return;
-            CompoundTag nbt = new CompoundTag()
-                    .putList(new ListTag<DoubleTag>("Pos")
-                            .add(new DoubleTag("", x + 0.5)).add(new DoubleTag("", y)).add(new DoubleTag("", z + 0.5)))
-                    .putList(new ListTag<DoubleTag>("Motion")
-                            .add(new DoubleTag("", 0)).add(new DoubleTag("", 0)).add(new DoubleTag("", 0)))
-                    .putList(new ListTag<FloatTag>("Rotation")
-                            .add(new FloatTag("", 0)).add(new FloatTag("", 0)));
-            // 皮肤必须在构造前写入 NBT：EntityHuman 构造函数会用皮肤数据算 UUID
-            nbt.putCompound("Skin", new CompoundTag()
-                    .putByteArray("Data", npcSkin())
-                    .putString("ModelId", Skin.MODEL_STEVE));
-            EntityHuman npc = new EntityHuman(chunk, nbt);
-            npc.setNameTag(NPC_NAME);
-            npc.setNameTagVisible(true);
-            npc.spawnToAll();
-            spawnNpc = npc;
-            npcPos = new double[]{x + 0.5, y, z + 0.5};
-            getLogger().info("[BridgeSync] 出生点 NPC 已生成: " + NPC_NAME + " @ " + x + "," + y + "," + z);
-        } catch (Exception e) {
-            getLogger().warning("[BridgeSync] 出生点 NPC 生成失败: " + e);
-        }
-    }
-
-    /** 简单双色皮肤（64x32，头肤色/衣蓝色），满足 0.14 客户端 ≥8192 字节的要求 */
-    private static byte[] npcSkin() {
-        byte[] data = new byte[64 * 32 * 4];
-        for (int py = 0; py < 32; py++) {
-            boolean head = py < 16;
-            for (int px = 0; px < 64; px++) {
-                int i = (py * 64 + px) * 4;
-                data[i] = head ? (byte) 232 : (byte) 60;
-                data[i + 1] = head ? (byte) 190 : (byte) 90;
-                data[i + 2] = head ? (byte) 160 : (byte) 200;
-                data[i + 3] = (byte) 0xFF;
+            } else {
+                getLogger().info("[DIAG-chat] 无远程玩家");
             }
         }
-        return data;
+        send(SyncMessage.chat(e.getPlayer().getName(), e.getMessage()));
     }
 
     // ====================== 远距离攻击补丁 ======================
@@ -1788,8 +1704,6 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 }
                 for (Entity ent : lv.getEntities()) {
                     if (ent instanceof Player) continue;
-                    // 出生点 NPC：不镜像到 Java，也不参与范围清理（按名字认，防区块重载后引用失效）
-                    if (ent instanceof EntityHuman && NPC_NAME.equals(ent.getNameTag())) continue;
                     long eid = ent.getId();
                     int ecx = ent.getFloorX() >> 4, ecz = ent.getFloorZ() >> 4;
                     boolean near = nearChunks.contains((((long) ecx) << 32) ^ (ecz & 0xffffffffL));
@@ -1876,7 +1790,16 @@ public final class NukkitBridge extends PluginBase implements Listener {
     // 网络线程里直接 spawn/close 实体会触发 ConcurrentModificationException，
     // 因此统一调度到主线程处理（与 Java 侧一致）。
     private void onSyncMessage(JsonObject m) {
-        Server.getInstance().getScheduler().scheduleTask(() -> handleSyncMessage(m));
+        try {
+            getLogger().info("[DIAG2] 收到消息 t=" + (m == null ? "null" : SyncMessage.t(m)));
+        } catch (Throwable ignored) {}
+        Server.getInstance().getScheduler().scheduleTask(() -> {
+            try {
+                handleSyncMessage(m);
+            } catch (Throwable t) {
+                getLogger().warning("[DIAG2] handleSyncMessage 异常: " + t);
+            }
+        });
     }
 
     private void handleSyncMessage(JsonObject m) {
@@ -1907,7 +1830,23 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 v.dim = dim;
                 remotePlayers.put(id, v);
                 broadcast(buildAddPlayer(v), dim);
-                getLogger().info("Java 玩家进入: " + name + " dim=" + dim);
+                broadcast(buildPlayerListAdd(v), -1);
+                // DIAG: 三种发送方式对照，找出 PlayerListPacket 丢失路径
+                for (Player dp : Server.getInstance().getOnlinePlayers().values()) {
+                    PlayerListPacket pk2 = buildPlayerListAdd(v);
+                    pk2.encode();
+                    getLogger().info("[DIAG] 编码后 buffer len=" + pk2.getBuffer().length);
+                    Server.getInstance().batchPackets(new Player[]{dp}, new DataPacket[]{pk2}, false);
+                    getLogger().info("[DIAG] batchPackets 已调用");
+                    final PlayerListPacket pk3 = buildPlayerListAdd(v);
+                    final Player dpf = dp;
+                    getServer().getScheduler().scheduleDelayedTask(() -> {
+                        dpf.dataPacket(pk3);
+                        getLogger().info("[DIAG] 延迟 dataPacket 已调用");
+                    }, 20);
+                }
+                getLogger().info("Java 玩家进入: " + name + " dim=" + dim + " 玩家列表包已广播给 "
+                        + Server.getInstance().getOnlinePlayers().size() + " 人");
                 Server.getInstance().broadcastMessage("§b[Java] " + name + " 加入了游戏");
                 break;
             }
@@ -1919,6 +1858,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                     pk.eid = v.eid;
                     pk.uuid = v.uuid;
                     broadcast(pk, -1);
+                    broadcast(buildPlayerListRemove(v.uuid), -1);
                     Server.getInstance().broadcastMessage("§b[Java] " + v.name + " 退出了游戏");
                 }
                 break;
@@ -2515,6 +2455,32 @@ public final class NukkitBridge extends PluginBase implements Listener {
         pk.yaw = v.yaw; pk.pitch = v.pitch;
         pk.item = Item.get(0, 0, 0);
         pk.metadata = new EntityMetadata().putString(2, v.name); // 0.14 DATA_NAMETAG = 2
+        return pk;
+    }
+
+    /** Java 玩家镜像的玩家列表皮肤（64x32 单色，仅用于列表显示） */
+    private static Skin listSkin() {
+        byte[] data = new byte[64 * 32 * 4]; // 8192 字节单色皮肤
+        for (int i = 0; i < data.length; i += 4) {
+            data[i] = (byte) 0x9c; data[i + 1] = 0x6d; data[i + 2] = 0x4c; data[i + 3] = (byte) 0xff;
+        }
+        return new Skin(data, "geometry.humanoid.custom");
+    }
+
+    /** 把 Java 玩家镜像加进基岩端玩家列表（暂停菜单/玩家列表可见） */
+    private static PlayerListPacket buildPlayerListAdd(Virtual v) {
+        PlayerListPacket pk = new PlayerListPacket();
+        pk.type = PlayerListPacket.TYPE_ADD;
+        pk.entries = new PlayerListPacket.Entry[]{
+                new PlayerListPacket.Entry(v.uuid, v.eid, v.name, listSkin())
+        };
+        return pk;
+    }
+
+    private static PlayerListPacket buildPlayerListRemove(java.util.UUID uuid) {
+        PlayerListPacket pk = new PlayerListPacket();
+        pk.type = PlayerListPacket.TYPE_REMOVE;
+        pk.entries = new PlayerListPacket.Entry[]{ new PlayerListPacket.Entry(uuid) };
         return pk;
     }
 
