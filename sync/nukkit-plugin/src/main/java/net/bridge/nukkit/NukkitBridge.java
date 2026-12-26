@@ -537,7 +537,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 return;
             }
             priorityChunkKeys.remove(k);
-            if (nowTick - lastChunkSendTick >= 10) {
+            if (nowTick - lastChunkSendTick >= 7) {
                 lastChunkSendTick = nowTick;
                 return;
             }
@@ -1702,6 +1702,35 @@ public final class NukkitBridge extends PluginBase implements Listener {
         }
     }
 
+    /** 从普通队列里挑距玩家最近的区块（优先加载附近；无玩家时保持先进先出） */
+    private Object[] pollNearestChunk() {
+        if (pendingChunkPk.isEmpty()) return null;
+        Player ref = null;
+        for (Player p : Server.getInstance().getOnlinePlayers().values()) { ref = p; break; }
+        if (ref == null) return pendingChunkPk.poll();
+        int refDim = dimOf(ref.getLevel());
+        double px = ref.getX(), pz = ref.getZ();
+        Object[] best = null;
+        double bestD = Double.MAX_VALUE;
+        java.util.Iterator<Object[]> it = pendingChunkPk.iterator();
+        while (it.hasNext()) {
+            Object[] item = it.next();
+            int dim = (Integer) item[0];
+            FullChunkDataPacket pk = (FullChunkDataPacket) item[1];
+            double d;
+            if (dim == refDim) {
+                double dx = (pk.chunkX << 4) + 8 - px;
+                double dz = (pk.chunkZ << 4) + 8 - pz;
+                d = dx * dx + dz * dz;
+            } else {
+                d = Double.MAX_VALUE / 2; // 其他维度排最后
+            }
+            if (d < bestD) { bestD = d; best = item; }
+        }
+        if (best != null) pendingChunkPk.remove(best);
+        return best;
+    }
+
     /** 每 0.25 秒扫描本地玩家与生物位置，节流广播 */
     private void tick() {
         disableChunkCache();
@@ -1711,7 +1740,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
         tickMobAI(Server.getInstance().getTick());
         tickMirrorCleanup();
         // 限速发送区块包：开局前 9 个（3x3）按每 tick 2 个快速发完；
-        // 之后每 10 tick（0.5 秒）最多发 1 个（约 2 个/秒），避免进服瞬间
+        // 之后每 7 tick（0.35 秒）最多发 1 个（约 2.9 个/秒，不超 3），避免进服瞬间
         // 几十个区块包挤在同一帧，客户端主线程解析不过来直接卡死
         int nowTick = Server.getInstance().getTick();
         int sendBudget;
@@ -1727,7 +1756,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
             } else {
                 sendBudget = 2;
             }
-        } else if (nowTick - lastChunkSendTick >= 10) {
+        } else if (nowTick - lastChunkSendTick >= 7) {
             sendBudget = 1;
             lastChunkSendTick = nowTick;
         } else {
@@ -1735,7 +1764,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
         }
         while (sendBudget-- > 0 && (!priorityChunkPk.isEmpty() || !pendingChunkPk.isEmpty())) {
             Object[] item = priorityChunkPk.poll();
-            if (item == null) item = pendingChunkPk.poll();
+            if (item == null) item = pollNearestChunk();
             int dim = (Integer) item[0];
             FullChunkDataPacket pk = (FullChunkDataPacket) item[1];
             String k = dim + ":" + pk.chunkX + "," + pk.chunkZ;
@@ -1904,15 +1933,14 @@ public final class NukkitBridge extends PluginBase implements Listener {
     // 因此统一调度到主线程处理（与 Java 侧一致）。
     private void onSyncMessage(JsonObject m) {
         try {
-            getLogger().info("[DIAG2] 收到消息 t=" + (m == null ? "null" : SyncMessage.t(m)));
+            Server.getInstance().getScheduler().scheduleTask(() -> {
+                try {
+                    handleSyncMessage(m);
+                } catch (Throwable t) {
+                    getLogger().warning("[BridgeSync] handleSyncMessage 异常: " + t);
+                }
+            });
         } catch (Throwable ignored) {}
-        Server.getInstance().getScheduler().scheduleTask(() -> {
-            try {
-                handleSyncMessage(m);
-            } catch (Throwable t) {
-                getLogger().warning("[DIAG2] handleSyncMessage 异常: " + t);
-            }
-        });
     }
 
     private void handleSyncMessage(JsonObject m) {
