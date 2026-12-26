@@ -545,7 +545,6 @@ public final class NukkitBridge extends PluginBase implements Listener {
             }
             // 超出预算：拦截并排队，稍后由 tick 限速补发（去重防重复排队）
             e.setCancelled(true);
-            String k = dim + ":" + pk.chunkX + "," + pk.chunkZ;
             if (pendingChunkPkKeys.add(k)) {
                 if (priorityChunkKeys.contains(k)) {
                     priorityChunkPk.add(new Object[]{dim, pk});
