@@ -5,6 +5,8 @@ import cn.nukkit.Server;
 import cn.nukkit.block.Block;
 import cn.nukkit.blockentity.BlockEntitySpawnable;
 import cn.nukkit.entity.Entity;
+import cn.nukkit.entity.EntityHuman;
+import cn.nukkit.entity.data.Skin;
 import cn.nukkit.entity.item.EntityItem;
 import cn.nukkit.entity.projectile.EntityArrow;
 import cn.nukkit.entity.passive.EntityPig;
@@ -116,6 +118,13 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private volatile boolean adminEnabled = false;
     private volatile String adminPassword = "";
 
+    /** 出生点 NPC（玩家形象）：玩家靠近说话就回应「你好」 */
+    private volatile EntityHuman spawnNpc;
+    /** NPC 固定位置（回应逻辑用坐标判断，不依赖实体本体——区块重载会重建实体） */
+    private volatile double[] npcPos;
+    private static final String NPC_NAME = "Java玩家";
+    private static final double NPC_CHAT_RADIUS = 10.0;
+
     /** 对端玩家 id -> 虚拟实体信息 */
     private final Map<String, Virtual> remotePlayers = new LinkedHashMap<>();
     /** 对端生物 key -> 虚拟实体信息（贴图镜像，用于无法实体化的类型） */
@@ -195,6 +204,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
         link = new SyncLink(mode, host, port, "nukkit", this::onSyncMessage);
         link.start();
         getServer().getScheduler().scheduleDelayedTask(this::tick, 10);
+        // 出生点 NPC：世界加载后生成，并周期性确保存在（存档残留会去重、被清理会补刷）
+        getServer().getScheduler().scheduleDelayedTask(this::ensureSpawnNpc, 100);
+        getServer().getScheduler().scheduleRepeatingTask(this::ensureSpawnNpc, 200);
         // 等默认世界加载完再创建/加载下界世界
         getServer().getScheduler().scheduleDelayedTask(this::ensureNether, 60);
         getLogger().info("BridgeSync 已启用: mode=" + mode + " target=" + host + ":" + port
@@ -605,6 +617,115 @@ public final class NukkitBridge extends PluginBase implements Listener {
     @EventHandler
     public void onChat(PlayerChatEvent e) {
         send(SyncMessage.chat(e.getPlayer().getName(), e.getMessage()));
+        // 出生点 NPC：玩家在附近说话（或消息里带「你好」）就回应。
+        // 距离用固定坐标判断，不依赖实体本体（区块重载会重建实体）
+        try {
+            double[] pos = npcPos;
+            boolean near = false;
+            if (pos != null && e.getPlayer().getLevel() == Server.getInstance().getDefaultLevel()) {
+                double dx = e.getPlayer().getX() - pos[0], dy = e.getPlayer().getY() - pos[1],
+                        dz = e.getPlayer().getZ() - pos[2];
+                near = dx * dx + dy * dy + dz * dz <= NPC_CHAT_RADIUS * NPC_CHAT_RADIUS;
+            }
+            boolean greeted = e.getMessage() != null && e.getMessage().contains("你好");
+            if (near || greeted) {
+                getServer().getScheduler().scheduleDelayedTask(() -> {
+                    Server.getInstance().broadcastMessage("§f<§e" + NPC_NAME + "§f> §a你好");
+                }, 10);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    // ====================== 出生点 NPC ======================
+
+    /**
+     * 确保出生点 NPC 恰好存在一个：区块卸载重载后实体会从存档 NBT 重建（引用失效），
+     * 所以这里按名字重新认领，多余的清掉，一个都没有才补刷。每 10 秒跑一次。
+     */
+    private void ensureSpawnNpc() {
+        try {
+            Level ow = Server.getInstance().getDefaultLevel();
+            if (ow == null) return;
+            List<EntityHuman> found = new ArrayList<>();
+            for (Level lv : Server.getInstance().getLevels().values()) {
+                for (Entity ent : lv.getEntities()) {
+                    if (ent instanceof EntityHuman && !(ent instanceof Player) && !ent.closed) {
+                        found.add((EntityHuman) ent);
+                    }
+                }
+            }
+            // 优先认领名字匹配的；没有匹配的才清场重刷
+            EntityHuman keep = null;
+            for (EntityHuman h : found) {
+                if (keep == null && NPC_NAME.equals(h.getNameTag())) {
+                    keep = h;
+                    continue;
+                }
+                try { h.close(); } catch (Exception ignored) {}
+            }
+            if (keep == null && !found.isEmpty()) {
+                // 有人类实体但名字都不对（异常残留）：全部已关，重刷
+                keep = null;
+            } else if (keep != null) {
+                spawnNpc = keep;
+                if (npcPos == null) {
+                    npcPos = new double[]{keep.getX(), keep.getY(), keep.getZ()};
+                }
+                return;
+            }
+            spawnSpawnNpc(ow);
+        } catch (Exception ignored) {}
+    }
+
+    /** 在主世界出生点生成一个玩家形象的 NPC（客户端看到的就是一个真人玩家） */
+    private void spawnSpawnNpc(Level ow) {
+        try {
+            Vector3 spawn = ow.getSpawnLocation();
+            int x = (int) spawn.getX(), z = (int) spawn.getZ();
+            BaseFullChunk chunk = ow.getChunk(x >> 4, z >> 4, true);
+            if (chunk == null) return;
+            // 落到真实实心地面，避免卡进方块
+            int topY = ow.getHighestBlockAt(x, z);
+            int y = topY + 1;
+            while (y > 2 && !isSolidAt(ow, x, y - 1, z)) y--;
+            if (y <= 1 || y > 126) return;
+            CompoundTag nbt = new CompoundTag()
+                    .putList(new ListTag<DoubleTag>("Pos")
+                            .add(new DoubleTag("", x + 0.5)).add(new DoubleTag("", y)).add(new DoubleTag("", z + 0.5)))
+                    .putList(new ListTag<DoubleTag>("Motion")
+                            .add(new DoubleTag("", 0)).add(new DoubleTag("", 0)).add(new DoubleTag("", 0)))
+                    .putList(new ListTag<FloatTag>("Rotation")
+                            .add(new FloatTag("", 0)).add(new FloatTag("", 0)));
+            // 皮肤必须在构造前写入 NBT：EntityHuman 构造函数会用皮肤数据算 UUID
+            nbt.putCompound("Skin", new CompoundTag()
+                    .putByteArray("Data", npcSkin())
+                    .putString("ModelId", Skin.MODEL_STEVE));
+            EntityHuman npc = new EntityHuman(chunk, nbt);
+            npc.setNameTag(NPC_NAME);
+            npc.setNameTagVisible(true);
+            npc.spawnToAll();
+            spawnNpc = npc;
+            npcPos = new double[]{x + 0.5, y, z + 0.5};
+            getLogger().info("[BridgeSync] 出生点 NPC 已生成: " + NPC_NAME + " @ " + x + "," + y + "," + z);
+        } catch (Exception e) {
+            getLogger().warning("[BridgeSync] 出生点 NPC 生成失败: " + e);
+        }
+    }
+
+    /** 简单双色皮肤（64x32，头肤色/衣蓝色），满足 0.14 客户端 ≥8192 字节的要求 */
+    private static byte[] npcSkin() {
+        byte[] data = new byte[64 * 32 * 4];
+        for (int py = 0; py < 32; py++) {
+            boolean head = py < 16;
+            for (int px = 0; px < 64; px++) {
+                int i = (py * 64 + px) * 4;
+                data[i] = head ? (byte) 232 : (byte) 60;
+                data[i + 1] = head ? (byte) 190 : (byte) 90;
+                data[i + 2] = head ? (byte) 160 : (byte) 200;
+                data[i + 3] = (byte) 0xFF;
+            }
+        }
+        return data;
     }
 
     // ====================== 远距离攻击补丁 ======================
@@ -1667,6 +1788,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 }
                 for (Entity ent : lv.getEntities()) {
                     if (ent instanceof Player) continue;
+                    // 出生点 NPC：不镜像到 Java，也不参与范围清理（按名字认，防区块重载后引用失效）
+                    if (ent instanceof EntityHuman && NPC_NAME.equals(ent.getNameTag())) continue;
                     long eid = ent.getId();
                     int ecx = ent.getFloorX() >> 4, ecz = ent.getFloorZ() >> 4;
                     boolean near = nearChunks.contains((((long) ecx) << 32) ^ (ecz & 0xffffffffL));
