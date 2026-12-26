@@ -118,7 +118,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private final java.util.ArrayDeque<Object[]> priorityChunkPk = new java.util.ArrayDeque<>();
     /** 开局优先区块键（dim:cx,cz），发送后移除 */
     private final Set<String> priorityChunkKeys = new HashSet<>();
-    /** 开局突发额度：进服后前 9 个区块（3x3）按每 tick 2 个快速发完，之后转入限速 */
+    /** 开局突发额度：进服后前 16 个区块（4x4）按每 tick 2 个快速发完，之后转入限速 */
     private int initialBurstRemaining = 0;
     /** 突发开始 tick（进服时刻），用于突发超时兜底 */
     private long burstStartTick = Long.MIN_VALUE / 2;
@@ -127,6 +127,15 @@ public final class NukkitBridge extends PluginBase implements Listener {
     /** 限速窗口（秒）与已发送数：跨 tick() 与拦截器两条路径共享额度 */
     private int rateWindowSec = -1;
     private int rateWindowSent = 0;
+    /** 玩家上次移动的 tick 与上次参考位置：呆住不动超过 2 秒暂停区块补发 */
+    private long lastMoveTick = Long.MIN_VALUE / 2;
+    private double lastRefX = Double.NaN, lastRefZ = Double.NaN;
+
+    /** 玩家呆住不动超过 2 秒（且开局突发已结束）时暂停区块补发，一动就恢复 */
+    private boolean chunkSendPaused(int nowTick) {
+        if (initialBurstRemaining > 0) return false;
+        return nowTick - lastMoveTick > 40;
+    }
 
     /** 限速闸口：每秒最多 3 个区块，放行返回 true */
     private boolean tryChunkSendSlot(int nowTick) {
@@ -349,7 +358,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                         + "port: 25566             # 同步链路端口\n"
                         + "world-authority: java   # 世界权威：java 或 nukkit\n"
                         + "sync-radius: 3          # 初次地形同步半径（区块）\n"
-                        + "admin-enabled: false    # 管理员指令开关：true 后玩家可用 /admin <密码> 升级管理员\n"
+                        + "admin-enabled: true      # 管理员指令开关：true 后玩家可用 /admin <密码> 升级管理员\n"
                         + "admin-password: 123456  # /admin 密码（开启后务必修改）\n";
                 Files.write(cfg.toPath(), def.getBytes(StandardCharsets.UTF_8));
             }
@@ -371,14 +380,14 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 else if (k.equals("admin-enabled")) { adminEnabled = v.equalsIgnoreCase("true"); sawAdminEnabled = true; }
                 else if (k.equals("admin-password")) { adminPassword = v; sawAdminPassword = true; }
             }
-            // 老配置文件没有管理员两键时补上默认值，方便直接改文件开启
+            // 老配置文件没有管理员两键时补上默认值（默认开启，密码 123456）
             if (!sawAdminEnabled || !sawAdminPassword) {
                 StringBuilder add = new StringBuilder();
-                if (!sawAdminEnabled) add.append("admin-enabled: false    # 管理员指令开关：true 后玩家可用 /admin <密码> 升级管理员\n");
+                if (!sawAdminEnabled) add.append("admin-enabled: true      # 管理员指令开关：true 后玩家可用 /admin <密码> 升级管理员\n");
                 if (!sawAdminPassword) add.append("admin-password: 123456  # /admin 密码（开启后务必修改）\n");
                 String cur = new String(Files.readAllBytes(cfg.toPath()), StandardCharsets.UTF_8);
                 Files.write(cfg.toPath(), (cur + add.toString()).getBytes(StandardCharsets.UTF_8));
-                getLogger().info("配置文件已补充管理员指令默认项（默认关闭）");
+                getLogger().info("配置文件已补充管理员指令默认项（默认开启）");
             }
         } catch (Exception e) {
             getLogger().warning("读取配置失败，使用默认值: " + e.getMessage());
@@ -550,7 +559,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 return;
             }
             priorityChunkKeys.remove(k);
-            if (nowTick - lastChunkSendTick >= 5 && tryChunkSendSlot(nowTick)) {
+            if (!chunkSendPaused(nowTick) && nowTick - lastChunkSendTick >= 5 && tryChunkSendSlot(nowTick)) {
                 return;
             }
             // 超出预算：拦截并排队，稍后由 tick 限速补发（去重防重复排队）
@@ -574,23 +583,25 @@ public final class NukkitBridge extends PluginBase implements Listener {
 
     @EventHandler
     public void onPlayerLogin(PlayerLoginEvent e) {
-        // 突发与 3x3 优先标记必须在登录事件就武装：Nukkit 的出生点区块发送
+        // 突发与 4x4 优先标记必须在登录事件就武装：Nukkit 的出生点区块发送
         // （sendNextChunk）在 PlayerJoinEvent 之前就开始，晚了会被限速拖慢
         Player p = e.getPlayer();
         int dim = dimOf(p.getLevel());
-        initialBurstRemaining = 9;
+        initialBurstRemaining = 16;
         burstStartTick = Server.getInstance().getTick();
+        lastMoveTick = Server.getInstance().getTick();
+        lastRefX = Double.NaN; lastRefZ = Double.NaN;
         priorityChunkKeys.clear();
         int scx = p.getFloorX() >> 4, scz = p.getFloorZ() >> 4;
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
+        for (int dx = -1; dx <= 2; dx++) {
+            for (int dz = -1; dz <= 2; dz++) {
                 priorityChunkKeys.add(dim + ":" + (scx + dx) + "," + (scz + dz));
             }
         }
         requeuePriorityChunks();
     }
 
-    /** 把普通队列里已排队的 3x3 优先区块搬回优先队列（登录阶段可能已排队） */
+    /** 把普通队列里已排队的 4x4 优先区块搬回优先队列（登录阶段可能已排队） */
     private void requeuePriorityChunks() {
         java.util.Iterator<Object[]> qit = pendingChunkPk.iterator();
         while (qit.hasNext()) {
@@ -1755,9 +1766,21 @@ public final class NukkitBridge extends PluginBase implements Listener {
         // 之后每秒最多 3 个（tick 每 5 tick 跑一次，按秒窗口计数），避免进服瞬间
         // 几十个区块包挤在同一帧，客户端主线程解析不过来直接卡死
         int nowTick = Server.getInstance().getTick();
+        // 玩家移动检测：呆住不动时暂停区块补发（省流量，一动就恢复）
+        Player moveRef = null;
+        for (Player p : Server.getInstance().getOnlinePlayers().values()) { moveRef = p; break; }
+        if (moveRef == null) {
+            lastMoveTick = nowTick; // 无玩家时不暂停
+        } else {
+            double mx = moveRef.getX(), mz = moveRef.getZ();
+            if (Double.isNaN(lastRefX) || Math.abs(mx - lastRefX) + Math.abs(mz - lastRefZ) > 0.5) {
+                lastRefX = mx; lastRefZ = mz;
+                lastMoveTick = nowTick;
+            }
+        }
         int sendBudget;
         if (initialBurstRemaining > 0) {
-            // 突发期只发 3x3 优先区块；超过 10 秒 3x3 还没到就放弃突发，转入限速
+            // 突发期只发 4x4 优先区块；超过 10 秒还没到就放弃突发，转入限速
             if (priorityChunkPk.isEmpty()) {
                 if (nowTick - burstStartTick > 200) {
                     initialBurstRemaining = 0;
@@ -1768,7 +1791,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
             } else {
                 sendBudget = 2;
             }
-        } else if (nowTick - lastChunkSendTick >= 5
+        } else if (!chunkSendPaused(nowTick) && nowTick - lastChunkSendTick >= 5
                 && (!priorityChunkPk.isEmpty() || !pendingChunkPk.isEmpty())
                 && tryChunkSendSlot(nowTick)) {
             sendBudget = 1;
