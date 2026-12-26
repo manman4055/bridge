@@ -177,6 +177,14 @@ public final class NukkitBridge extends PluginBase implements Listener {
             return;
         }
         getServer().getPluginManager().registerEvents(this, this);
+        // 视野距离降为 4：默认 10（21×21=441 区块/人）是设备卡顿主因。
+        // 4 → 9×9=81 区块，画面够用，加载量降到 1/5。
+        try {
+            Server.getInstance().setPropertyInt("view-distance", 4);
+            getLogger().info("[BridgeSync] 视野距离已设为 4（原默认 10），减少区块加载");
+        } catch (Exception e) {
+            getLogger().warning("[BridgeSync] 设置视野距离失败: " + e.getMessage());
+        }
         // 区块缓存在 tick 里关（世界在插件启用之后才加载，这里拿不到 Level 实例）
         link = new SyncLink(mode, host, port, "nukkit", this::onSyncMessage);
         link.start();
@@ -520,7 +528,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
             return;
         }
 
-        boolean isAdminCmd = cmd.equals("tp") || cmd.equals("gamemode") || cmd.equals("setblock");
+        boolean isAdminCmd = cmd.equals("tp") || cmd.equals("gamemode") || cmd.equals("setblock")
+                || cmd.equals("fill") || cmd.equals("give") || cmd.equals("ban");
         if (!isAdminCmd) return;
         e.setCancelled(true);
         if (!p.isOp()) {
@@ -529,6 +538,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
         }
         if (cmd.equals("tp")) handleTp(p, parts);
         else if (cmd.equals("gamemode")) handleGamemode(p, parts);
+        else if (cmd.equals("fill")) handleFill(p, parts);
+        else if (cmd.equals("give")) handleGive(p, parts);
+        else if (cmd.equals("ban")) handleBan(p, parts);
         else handleSetblock(p, parts);
     }
 
@@ -570,6 +582,163 @@ public final class NukkitBridge extends PluginBase implements Listener {
         else { p.sendMessage("§c未知模式 " + parts[1]); return; }
         p.setGamemode(mode);
         p.sendMessage("§a已切换到 " + (mode == 1 ? "创造" : "生存") + "模式");
+    }
+
+    /** 解析方块名或数字 id（/setblock /fill /give 共用） */
+    private static Integer parseBlockOrItemId(String name) {
+        Integer id = BLOCK_NAMES.get(name.toLowerCase());
+        if (id == null) {
+            try { id = Integer.parseInt(name); } catch (NumberFormatException e2) { id = null; }
+        }
+        return id;
+    }
+
+    private void handleFill(Player p, String[] parts) {
+        if (parts.length < 8) {
+            p.sendMessage("§c用法: /fill <x1> <y1> <z1> <x2> <y2> <z2> <方块名或id> [数据值]");
+            p.sendMessage("§7例: /fill 100 70 60 110 70 70 stone");
+            return;
+        }
+        try {
+            int x1 = (int) Double.parseDouble(parts[1]), y1 = (int) Double.parseDouble(parts[2]), z1 = (int) Double.parseDouble(parts[3]);
+            int x2 = (int) Double.parseDouble(parts[4]), y2 = (int) Double.parseDouble(parts[5]), z2 = (int) Double.parseDouble(parts[6]);
+            String name = parts[7].toLowerCase();
+            Integer id = parseBlockOrItemId(name);
+            if (id == null || id < 0 || id > 255) { p.sendMessage("§c不认识的方块名 " + parts[7]); return; }
+            int meta = parts.length >= 9 ? (Integer.parseInt(parts[8]) & 0x0F) : 0;
+            int minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+            int minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+            int minZ = Math.min(z1, z2), maxZ = Math.max(z1, z2);
+            long volume = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+            if (minY < 0 || maxY > 127) { p.sendMessage("§cY 需在 0-127"); return; }
+            if (volume > 32768) { p.sendMessage("§c区域太大（" + volume + " 格），一次最多 32768 格"); return; }
+            Level lv = p.getLevel();
+            int dim = dimOf(lv);
+            suppressBlockEvents = true;
+            List<UpdateBlockPacket.Entry> records = new ArrayList<>();
+            try {
+                for (int x = minX; x <= maxX; x++) {
+                    for (int y = minY; y <= maxY; y++) {
+                        for (int z = minZ; z <= maxZ; z++) {
+                            lv.setBlock(new Vector3(x, y, z), Block.get(id, meta), false);
+                            unknownBlocks.remove(dim + ":" + x + "," + y + "," + z);
+                            records.add(new UpdateBlockPacket.Entry(x, z, y, id, meta, UpdateBlockPacket.FLAG_ALL_PRIORITY));
+                            send(SyncMessage.withDim(SyncMessage.blockChange(x, y, z, mapper.bedrockToState(id, meta),
+                                    "nukkit:fill"), dim));
+                        }
+                    }
+                }
+            } finally {
+                suppressBlockEvents = false;
+            }
+            // 分包广播，单包最多 512 条记录，避免一个巨型包卡客户端
+            for (int i = 0; i < records.size(); i += 512) {
+                UpdateBlockPacket pk = new UpdateBlockPacket();
+                pk.records = records.subList(i, Math.min(i + 512, records.size()))
+                        .toArray(new UpdateBlockPacket.Entry[0]);
+                broadcast(pk, dim);
+            }
+            p.sendMessage("§a已填充 " + volume + " 格 " + id + ":" + meta
+                    + " @ (" + minX + "," + minY + "," + minZ + ")-(" + maxX + "," + maxY + "," + maxZ + ")");
+        } catch (NumberFormatException nfe) {
+            p.sendMessage("§c参数格式不对");
+        }
+    }
+
+    /** /give 常用物品名（方块名走 BLOCK_NAMES） */
+    private static final Map<String, Integer> ITEM_NAMES = new HashMap<>();
+    static {
+        ITEM_NAMES.put("iron_ingot", 265); ITEM_NAMES.put("铁锭", 265);
+        ITEM_NAMES.put("gold_ingot", 266); ITEM_NAMES.put("金锭", 266);
+        ITEM_NAMES.put("diamond", 264);   ITEM_NAMES.put("钻石", 264);
+        ITEM_NAMES.put("string", 287);    ITEM_NAMES.put("线", 287);
+        ITEM_NAMES.put("leather", 334);   ITEM_NAMES.put("皮革", 334);
+        ITEM_NAMES.put("feather", 288);   ITEM_NAMES.put("羽毛", 288);
+        ITEM_NAMES.put("gunpowder", 289);
+        ITEM_NAMES.put("stick", 280);     ITEM_NAMES.put("木棍", 280);
+        ITEM_NAMES.put("sugar_cane", 338); ITEM_NAMES.put("cane", 338); ITEM_NAMES.put("甘蔗", 338);
+        ITEM_NAMES.put("wheat", 296);     ITEM_NAMES.put("小麦", 296);
+        ITEM_NAMES.put("seeds", 295);
+        ITEM_NAMES.put("apple", 260);     ITEM_NAMES.put("苹果", 260);
+        ITEM_NAMES.put("bread", 297);     ITEM_NAMES.put("面包", 297);
+        ITEM_NAMES.put("porkchop", 319);  ITEM_NAMES.put("生猪排", 319);
+        ITEM_NAMES.put("cooked_porkchop", 320); ITEM_NAMES.put("熟猪排", 320);
+        ITEM_NAMES.put("beef", 363);      ITEM_NAMES.put("生牛肉", 363);
+        ITEM_NAMES.put("cooked_beef", 364); ITEM_NAMES.put("牛排", 364);
+        ITEM_NAMES.put("chicken", 365);   ITEM_NAMES.put("生鸡肉", 365);
+        ITEM_NAMES.put("cooked_chicken", 366); ITEM_NAMES.put("熟鸡肉", 366);
+        ITEM_NAMES.put("bone", 352);      ITEM_NAMES.put("骨头", 352);
+        ITEM_NAMES.put("arrow", 262);     ITEM_NAMES.put("箭", 262);
+        ITEM_NAMES.put("bow", 261);       ITEM_NAMES.put("弓", 261);
+        ITEM_NAMES.put("diamond_sword", 276);
+        ITEM_NAMES.put("iron_sword", 267);
+        ITEM_NAMES.put("diamond_pickaxe", 278);
+        ITEM_NAMES.put("iron_pickaxe", 270);
+        ITEM_NAMES.put("bucket", 325);    ITEM_NAMES.put("铁桶", 325);
+        ITEM_NAMES.put("coal", 263);      ITEM_NAMES.put("煤炭", 263);
+        ITEM_NAMES.put("flint", 318);     ITEM_NAMES.put("燧石", 318);
+        ITEM_NAMES.put("ender_pearl", 368); ITEM_NAMES.put("末影珍珠", 368);
+    }
+
+    private void handleGive(Player p, String[] parts) {
+        // /give <物品名或id> [数量] 或 /give <玩家名> <物品名或id> [数量]
+        if (parts.length < 2) {
+            p.sendMessage("§c用法: /give <物品名或id> [数量] 或 /give <玩家名> <物品名或id> [数量]");
+            p.sendMessage("§7例: /give iron_ingot 64  /give YUMAN diamond 10");
+            return;
+        }
+        Player target = null;
+        String itemArg;
+        int count = 1;
+        // 第一个参数是在线玩家名 → 指定目标
+        for (Player o : Server.getInstance().getOnlinePlayers().values()) {
+            if (o.getName().equalsIgnoreCase(parts[1])) { target = o; break; }
+        }
+        if (target != null) {
+            if (parts.length < 3) { p.sendMessage("§c用法: /give <玩家名> <物品名或id> [数量]"); return; }
+            itemArg = parts[2];
+            if (parts.length >= 4) {
+                try { count = Integer.parseInt(parts[3]); } catch (NumberFormatException nfe) { count = -1; }
+            }
+        } else {
+            target = p;
+            itemArg = parts[1];
+            if (parts.length >= 3) {
+                try { count = Integer.parseInt(parts[2]); } catch (NumberFormatException nfe) { count = -1; }
+            }
+        }
+        if (count < 1 || count > 2304) { p.sendMessage("§c数量需在 1-2304"); return; }
+        Integer id = parseBlockOrItemId(itemArg);
+        if (id == null) id = ITEM_NAMES.get(itemArg.toLowerCase());
+        if (id == null || id < 0) { p.sendMessage("§c不认识的物品名 " + itemArg); return; }
+        Item item = Item.get(id, 0, count);
+        target.getInventory().addItem(item);
+        target.sendMessage("§a获得了 " + itemArg + " x" + count);
+        if (target != p) p.sendMessage("§a已给 " + target.getName() + " " + itemArg + " x" + count);
+    }
+
+    private void handleBan(Player p, String[] parts) {
+        if (parts.length < 2) {
+            p.sendMessage("§c用法: /ban <玩家名>");
+            p.sendMessage("§7用 /ban 玩家名 封禁，封禁后该玩家无法进服");
+            return;
+        }
+        String name = parts[1];
+        Server server = Server.getInstance();
+        if (server.getNameBans().isBanned(name.toLowerCase())) {
+            p.sendMessage("§c" + name + " 已被封禁");
+            return;
+        }
+        server.getNameBans().addBan(name.toLowerCase(), "被管理员封禁", null, "BridgeSync");
+        // 在线则立即踢出
+        for (Player o : server.getOnlinePlayers().values()) {
+            if (o.getName().equalsIgnoreCase(name)) {
+                o.kick("§c你已被封禁");
+                break;
+            }
+        }
+        getLogger().warning(p.getName() + " 封禁了玩家 " + name);
+        p.sendMessage("§a已封禁 " + name);
     }
 
     private void handleSetblock(Player p, String[] parts) {
@@ -1053,6 +1222,12 @@ public final class NukkitBridge extends PluginBase implements Listener {
             f.setAccessible(true);
             for (Level lv : getServer().getLevels().values()) {
                 f.setBoolean(lv, false);
+                // 已加载世界也压到 4（防止世界先于属性设置加载时仍用默认 10）
+                try {
+                    java.lang.reflect.Field vf = Level.class.getDeclaredField("viewDistance");
+                    vf.setAccessible(true);
+                    if (vf.getInt(lv) > 4) vf.setInt(lv, 4);
+                } catch (Exception ignored) {}
             }
             cacheDisabled = true;
             getLogger().info("[BridgeSync] 已关闭原生区块缓存（cacheChunks=false，共 "
