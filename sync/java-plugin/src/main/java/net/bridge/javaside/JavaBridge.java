@@ -801,6 +801,16 @@ public final class JavaBridge extends JavaPlugin implements Listener {
             }
             case "ENTITY_DESPAWN": {
                 String key = SyncMessage.s(m, "key");
+                if (key.startsWith("java:")) {
+                    // Nukkit 端主动删除的本地生物（范围清理/卡方块清理）→ 无掉落移除，
+                    // 避免其留在 Java 世界窒息死亡掉落（"猪走远变猪肉"根因）
+                    try {
+                        int jid = Integer.parseInt(key.substring(5));
+                        org.bukkit.entity.Entity jent = findEntity(jid);
+                        if (jent != null) jent.remove();
+                    } catch (NumberFormatException ignored) {}
+                    break;
+                }
                 org.bukkit.entity.Entity ent = remoteEntities.remove(key);
                 remoteEntityDims.remove(key);
                 if (ent != null) ent.remove();
