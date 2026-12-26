@@ -69,6 +69,12 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class NukkitBridge extends PluginBase implements Listener {
 
+    @Override
+    public void onLoad() {
+        // 注册自定义末影人（0.14.3 无自带实现），供 Java 端末影人实体化
+        cn.nukkit.entity.Entity.registerEntity("Enderman", BridgeEnderman.class);
+    }
+
     private static final AtomicLong EID = new AtomicLong(200000);
     private static final double EYE_OFFSET = 1.62; // Bedrock 脚底 Y ↔ Java 视点 Y
 
@@ -111,6 +117,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private final Map<UUID, Long> portalCooldown = new HashMap<>();
     /** 下界世界（Java 端同步区块的目标） */
     private volatile Level netherLevel;
+    /** 末地世界（地形由 Java 端真实末地维度同步覆盖；客户端复用下界维度槽渲染）。
+     *  static 便于 dimOf 静态方法按关卡身份区分维度。 */
+    private static volatile Level endLevel;
 
     /**
      * 可实体化为 Nukkit 真实实体的 Java 生物类型（Bukkit 小写类型名 → Nukkit 注册名）。
@@ -128,6 +137,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
         REAL_TYPES.put("wolf", "Wolf");
         REAL_TYPES.put("ocelot", "Ocelot");
         REAL_TYPES.put("creeper", "Creeper");
+        REAL_TYPES.put("enderman", "Enderman");
     }
 
     private static final class Virtual {
@@ -205,13 +215,50 @@ public final class NukkitBridge extends PluginBase implements Listener {
         }
     }
 
+    /** 创建/加载末地世界并打上维度标记（地形由 Java 端真实末地维度同步覆盖） */
+    private void ensureEnd() {
+        try {
+            Server server = Server.getInstance();
+            if (!server.isLevelGenerated("end")) {
+                Generator.addGenerator(BridgeVoidGen.class, "bridgevoid", Generator.TYPE_INFINITE);
+                server.generateLevel("end", 9528L, BridgeVoidGen.class);
+            }
+            if (!server.isLevelLoaded("end")) server.loadLevel("end");
+            Level lv = server.getLevelByName("end");
+            if (lv == null) {
+                getLogger().error("末地世界加载失败");
+                return;
+            }
+            if (lv.getDimension() != Level.DIMENSION_NETHER) {
+                // 0.14.3 客户端没有第三维度，复用下界维度槽渲染，用反射改维度标记
+                java.lang.reflect.Field f = Level.class.getDeclaredField("dimension");
+                f.setAccessible(true);
+                f.setInt(lv, Level.DIMENSION_NETHER);
+            }
+            lv.setSpawnLocation(new Vector3(8, 48, 8));
+            lv.setTime(Level.TIME_NIGHT);
+            lv.stopTime();
+            endLevel = lv;
+            getLogger().info("末地世界已就绪");
+            // 就绪后请求 Java 端重推末地落点地形
+            send(SyncMessage.dimSync(2));
+        } catch (Exception e) {
+            getLogger().error("末地世界创建失败: " + e.getMessage());
+        }
+    }
+
     private Level levelOf(int dim) {
         if (dim == 1) return netherLevel;
+        if (dim == 2) return endLevel;
         return Server.getInstance().getDefaultLevel();
     }
 
     private static int dimOf(Level lv) {
-        return lv != null && lv.getDimension() == Level.DIMENSION_NETHER ? 1 : 0;
+        if (lv == null) return 0;
+        // endLevel 与 netherLevel 的维度标记都是 NETHER（0.14 客户端没有第三维度），
+        // 用关卡身份区分：先比对末地，再比对下界
+        if (lv == endLevel) return 2;
+        return lv.getDimension() == Level.DIMENSION_NETHER ? 1 : 0;
     }
 
     /** 玩家切维度后：把同维度的镜像（Java 玩家/生物）重新发一份 */
@@ -229,7 +276,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private void onLocalDimChanged(Player p, int dim) {
         send(SyncMessage.playerDim(p.getUniqueId().toString(), dim));
         resendMirrorsTo(p);
-        getLogger().info(p.getName() + " 切换维度 -> " + (dim == 1 ? "下界" : "主世界"));
+        getLogger().info(p.getName() + " 切换维度 -> " + (dim == 1 ? "下界" : dim == 2 ? "末地" : "主世界"));
     }
 
     private void loadConfig() {
@@ -392,10 +439,16 @@ public final class NukkitBridge extends PluginBase implements Listener {
     /**
      * 生物死亡：清理映射。掉落由 EntityLiving 原生路径完成
      * （EntitySheep→羊毛、EntityCow→生牛肉、EntityPig→猪排、EntityChicken→鸡肉/羽毛）。
+     * 末影人死亡额外掉落末地门框架（id 120），用于玩家搭建原版形状的末地传送门。
      */
     @EventHandler
     public void onEntityDeath(EntityDeathEvent e) {
         Entity ent = e.getEntity();
+        if (ent instanceof BridgeEnderman) {
+            java.util.List<Item> drops = new java.util.ArrayList<>(java.util.Arrays.asList(e.getDrops()));
+            drops.add(Item.get(120, 0, 1)); // end_portal_frame
+            e.setDrops(drops.toArray(new Item[0]));
+        }
         String key = realKeys.remove(ent.getId());
         if (key != null) {
             realEntities.remove(key);
@@ -456,24 +509,23 @@ public final class NukkitBridge extends PluginBase implements Listener {
                             SyncMessage.playerMove(id, x, y, z, (float) p.getYaw(), (float) p.getPitch()), dim));
                 }
                 // 传送门检测：脚下踩到门方块（id 90）触发跨维度旅行；
-                // 站在完整末地门环内的黑羊毛（id 35）上触发末地旅行
+                // 身处原版形状末地门环（12 框架齐全）的内环 3×3 中触发末地旅行
                 if (now > portalCooldown.getOrDefault(p.getUniqueId(), 0L)) {
                     Level lv = p.getLevel();
                     int fx = (int) Math.floor(p.getX()), fy = (int) Math.floor(p.getY()), fz = (int) Math.floor(p.getZ());
                     int bid = lv.getBlockIdAt(fx, fy, fz);
-                    boolean isEnd = bid != 90
-                            && fy > 0
-                            && lv.getBlockIdAt(fx, fy - 1, fz) == 35
-                            && isEndPortalRing(lv, fx, fy - 1, fz);
+                    boolean isEnd = bid != 90 && isEndRingAt(lv, fx, fy, fz);
                     if (bid == 90 || isEnd) {
                         portalCooldown.put(p.getUniqueId(), now + 100); // 5 秒冷却防来回抖动
-                        int targetDim = dim == 0 ? 1 : 0;
+                        int targetDim;
                         if (isEnd) {
-                            // 末地门：目标落点由 Java 端决定（竞技场/回程）
+                            // 末地门：主世界 ↔ 末地；落点由 Java 端决定
+                            targetDim = dim == 2 ? 0 : 2;
                             send(SyncMessage.dimTravel(id, targetDim, p.getX(), p.getZ(), "end"));
                             getLogger().info(p.getName() + " 进入末地传送门 -> 请求前往 "
-                                    + (targetDim == 1 ? "末地竞技场" : "主世界"));
+                                    + (targetDim == 2 ? "末地" : "主世界"));
                         } else {
+                            targetDim = dim == 0 ? 1 : 0;
                             double tx = dim == 0 ? p.getX() / 8 : p.getX() * 8;
                             double tz = dim == 0 ? p.getZ() / 8 : p.getZ() * 8;
                             send(SyncMessage.dimTravel(id, targetDim, tx, tz));
@@ -825,6 +877,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 Player p = findPlayer(UUID.fromString(SyncMessage.s(m, "id")));
                 int dim = SyncMessage.i(m, "dim");
                 if (p == null) break;
+                if (dim == 2 && endLevel == null) ensureEnd(); // 末地按需加载
                 Level target = levelOf(dim);
                 if (target == null) break;
                 double x = SyncMessage.d(m, "x"), y = SyncMessage.d(m, "y"), z = SyncMessage.d(m, "z");
@@ -858,11 +911,15 @@ public final class NukkitBridge extends PluginBase implements Listener {
 
     /** 检查玩家是否被埋进实体方块（脚或头），是则挪到所在列最高实体方块的表面。
      *  覆盖地形、登录出生、每秒例行检查共用此逻辑，保证任何情况下玩家都不会卡在方块里。 */
-    /** 检查 (x,y,z) 是否为完整末地门环的内环方块：环中心在周围 3×3 内，12 格框架（id 120）齐全 */
-    private static boolean isEndPortalRing(Level lv, int x, int y, int z) {
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                if (isEndRingCenter(lv, x + dx, y, z + dz)) return true;
+    /** 检查玩家脚部 (fx,fy,fz) 是否位于完整原版末地门环的内环 3×3 内：
+     *  框架与脚同层（内环空气，玩家自建门）或框架在脚下一层（内环羊毛/实心，回程门）。 */
+    private static boolean isEndRingAt(Level lv, int fx, int fy, int fz) {
+        if (fy <= 0) return false;
+        for (int cy = fy; cy >= fy - 1; cy--) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (isEndRingCenter(lv, fx + dx, cy, fz + dz)) return true;
+                }
             }
         }
         return false;
