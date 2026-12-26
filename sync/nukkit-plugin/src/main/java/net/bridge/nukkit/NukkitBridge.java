@@ -268,11 +268,6 @@ public final class NukkitBridge extends PluginBase implements Listener {
 
     // ====================== 本端事件 → 对端 ======================
 
-    @EventHandler
-    public void onPlayerCreate(PlayerCreationEvent e) {
-        getLogger().info("[DBG] PlayerCreationEvent: " + e.getAddress() + ":" + e.getPort());
-    }
-
     /**
      * 单一地形来源：拦截 Nukkit 原生区块包。客户端只允许收到 Java 端同步的地形，
      * 否则两套生成器地形打架——树木换位置、客户端与服务端碰撞不一致导致
@@ -293,7 +288,6 @@ public final class NukkitBridge extends PluginBase implements Listener {
 
     @EventHandler
     public void onPlayerLogin(PlayerLoginEvent e) {
-        getLogger().info("[DBG] PlayerLoginEvent: " + e.getPlayer().getName() + " from " + e.getPlayer().getAddress());
     }
 
     @EventHandler
@@ -328,7 +322,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
             if (!p.isOnline() || dimOf(p.getLevel()) != 1) return;
             Level ow = Server.getInstance().getDefaultLevel();
             Vector3 spawn = ow.getSpawnLocation();
-            p.teleport(new Location(spawn.getX(), spawn.getY(), spawn.getZ(), 0, 0, ow));
+            p.teleportImmediate(new Location(spawn.getX(), spawn.getY(), spawn.getZ(), 0, 0, ow));
             p.setDimension();
             localPlayerDims.put(p.getUniqueId(), 0);
             onLocalDimChanged(p, 0);
@@ -360,7 +354,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private void broadcastBlock(Block b, String action) {
         if (suppressBlockEvents || b == null) return;
         int x = (int) b.getX(), y = (int) b.getY(), z = (int) b.getZ();
-        int state = mapper.bedrockToState(b.getId(), b.getDamage());
+        // 挖掉方块：事件里的 b 是被挖前的方块，发它的状态会让对端把方块复原。
+        // 必须发空气（state=0）。
+        int state = "break".equals(action) ? 0 : mapper.bedrockToState(b.getId(), b.getDamage());
         int dim = b.getLevel() != null ? dimOf(b.getLevel()) : 0;
         // 统一向对端广播权威方块变化；若本端非权威，对端会回传权威结果
         send(SyncMessage.withDim(SyncMessage.blockChange(x, y, z, state, "nukkit:" + action), dim));
@@ -372,13 +368,6 @@ public final class NukkitBridge extends PluginBase implements Listener {
     public void onDamage(EntityDamageEvent e) {
         Entity victim = e.getEntity();
         boolean byEntity = e instanceof EntityDamageByEntityEvent;
-        if (byEntity && e instanceof EntityDamageByEntityEvent
-                && ((EntityDamageByEntityEvent) e).getDamager() instanceof Player) {
-            // 诊断：基岩玩家攻击是否到达服务端、打中的是哪个实体
-            getLogger().info("[DBG] 玩家攻击 " + victim.getClass().getSimpleName()
-                    + " eid=" + victim.getId() + " dmg=" + e.getDamage()
-                    + " mapped=" + realKeys.containsKey(victim.getId()));
-        }
         // 玩家的环境伤害（摔落/溺水等）不同步，与原有行为一致
         if (victim instanceof Player && !byEntity) return;
         String key = realKeys.get(victim.getId());
@@ -466,17 +455,31 @@ public final class NukkitBridge extends PluginBase implements Listener {
                     send(SyncMessage.withDim(
                             SyncMessage.playerMove(id, x, y, z, (float) p.getYaw(), (float) p.getPitch()), dim));
                 }
-                // 传送门检测：脚下踩到门方块（id 90）触发跨维度旅行
+                // 传送门检测：脚下踩到门方块（id 90）触发跨维度旅行；
+                // 站在完整末地门环内的黑羊毛（id 35）上触发末地旅行
                 if (now > portalCooldown.getOrDefault(p.getUniqueId(), 0L)) {
-                    int bid = p.getLevel().getBlockIdAt((int) Math.floor(p.getX()), (int) Math.floor(p.getY()), (int) Math.floor(p.getZ()));
-                    if (bid == 90) {
+                    Level lv = p.getLevel();
+                    int fx = (int) Math.floor(p.getX()), fy = (int) Math.floor(p.getY()), fz = (int) Math.floor(p.getZ());
+                    int bid = lv.getBlockIdAt(fx, fy, fz);
+                    boolean isEnd = bid != 90
+                            && fy > 0
+                            && lv.getBlockIdAt(fx, fy - 1, fz) == 35
+                            && isEndPortalRing(lv, fx, fy - 1, fz);
+                    if (bid == 90 || isEnd) {
                         portalCooldown.put(p.getUniqueId(), now + 100); // 5 秒冷却防来回抖动
                         int targetDim = dim == 0 ? 1 : 0;
-                        double tx = dim == 0 ? p.getX() / 8 : p.getX() * 8;
-                        double tz = dim == 0 ? p.getZ() / 8 : p.getZ() * 8;
-                        send(SyncMessage.dimTravel(id, targetDim, tx, tz));
-                        getLogger().info(p.getName() + " 进入传送门 -> 请求前往 " + (targetDim == 1 ? "下界" : "主世界")
-                                + " (" + (int) tx + "," + (int) tz + ")");
+                        if (isEnd) {
+                            // 末地门：目标落点由 Java 端决定（竞技场/回程）
+                            send(SyncMessage.dimTravel(id, targetDim, p.getX(), p.getZ(), "end"));
+                            getLogger().info(p.getName() + " 进入末地传送门 -> 请求前往 "
+                                    + (targetDim == 1 ? "末地竞技场" : "主世界"));
+                        } else {
+                            double tx = dim == 0 ? p.getX() / 8 : p.getX() * 8;
+                            double tz = dim == 0 ? p.getZ() / 8 : p.getZ() * 8;
+                            send(SyncMessage.dimTravel(id, targetDim, tx, tz));
+                            getLogger().info(p.getName() + " 进入传送门 -> 请求前往 " + (targetDim == 1 ? "下界" : "主世界")
+                                    + " (" + (int) tx + "," + (int) tz + ")");
+                        }
                     }
                 }
             }
@@ -677,6 +680,18 @@ public final class NukkitBridge extends PluginBase implements Listener {
                         break;
                     }
                 }
+                // 附近没有玩家时不实体化：否则生物在无人区块反复生成→区块卸载
+                // →实体关闭→下一条 ENTITY_MOVE 再重建，客户端表现为生物不断冒出。
+                // 等玩家靠近（视距内）再实体化。
+                if (!nearAnyPlayer(x, z, dim)) {
+                    break;
+                }
+                // 生物密度上限：附近同类型生物已达上限时不再实体化也不贴图，
+                // 防止镜像往返导致生物无限堆积（2026-12-26 冒猪事件）。
+                String capType = REAL_TYPES.get(String.valueOf(SyncMessage.s(m, "type")).toLowerCase());
+                if (capType != null && nearbyRealCount(levelOf(dim), capType, x, y, z) >= MOB_DENSITY_CAP) {
+                    break;
+                }
                 // 尝试实体化：生成 Nukkit 真实实体（有 AI、可击杀、有掉落）
                 if (spawnReal(key, SyncMessage.s(m, "type"), x, y, z, yaw, dim)) {
                     break;
@@ -813,7 +828,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 Level target = levelOf(dim);
                 if (target == null) break;
                 double x = SyncMessage.d(m, "x"), y = SyncMessage.d(m, "y"), z = SyncMessage.d(m, "z");
-                p.teleport(new Location(x, y, z, 0, 0, target));
+                p.teleportImmediate(new Location(x, y, z, 0, 0, target));
+                // teleportImmediate 立即下发 MOVE_PLAYER mode=1（teleport() 会等 3×3 区块
+                // 全部走原生通道发完才发位置，而桥推送的区块不进 usedChunks，客户端永远收不到新坐标）
                 p.setDimension(); // 发 ChangeDimensionPacket（读取当前 level 的维度）
                 localPlayerDims.put(p.getUniqueId(), dim);
                 lastPlayerMove.remove(p.getUniqueId().toString());
@@ -841,6 +858,28 @@ public final class NukkitBridge extends PluginBase implements Listener {
 
     /** 检查玩家是否被埋进实体方块（脚或头），是则挪到所在列最高实体方块的表面。
      *  覆盖地形、登录出生、每秒例行检查共用此逻辑，保证任何情况下玩家都不会卡在方块里。 */
+    /** 检查 (x,y,z) 是否为完整末地门环的内环方块：环中心在周围 3×3 内，12 格框架（id 120）齐全 */
+    private static boolean isEndPortalRing(Level lv, int x, int y, int z) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (isEndRingCenter(lv, x + dx, y, z + dz)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isEndRingCenter(Level lv, int cx, int cy, int cz) {
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                int cheb = Math.max(Math.abs(dx), Math.abs(dz));
+                if (cheb != 2) continue;
+                if (Math.abs(dx) == 2 && Math.abs(dz) == 2) continue; // 四角无框架
+                if (lv.getBlockIdAt(cx + dx, cy, cz + dz) != 120) return false;
+            }
+        }
+        return true;
+    }
+
     private void checkUnbury(Player p) {
         Level level = p.getLevel();
         int px = p.getFloorX(), pz = p.getFloorZ();
@@ -859,7 +898,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                     + " 距脚 y=" + fy + " 相差过大，跳过挪位（疑似异常地形）");
             return;
         }
-        p.teleport(new Location(p.getX(), top + 1.01, p.getZ(), p.getYaw(), p.getPitch(), level));
+        p.teleportImmediate(new Location(p.getX(), top + 1.01, p.getZ(), p.getYaw(), p.getPitch(), level));
         getLogger().info("[BridgeSync] 玩家 " + p.getName() + " 被埋在 (" + px + "," + fy + "," + pz
                 + ") 方块 " + feet + "/" + head + "，已挪到表面 y=" + (top + 1));
     }
@@ -1047,6 +1086,42 @@ public final class NukkitBridge extends PluginBase implements Listener {
         }
     }
 
+    /** 视距半径（区块）：玩家周围该范围内才实体化 Java 生物 */
+    private static final int VIEW_RADIUS_CHUNKS = 9;
+
+    /** 生物密度上限：附近同类型生物达到该数量时不再实体化（2026-12-26 冒猪事件） */
+    private static final int MOB_DENSITY_CAP = 15;
+    /** 密度统计半径（格） */
+    private static final double MOB_DENSITY_RADIUS = 16.0;
+
+    /** 统计某维度中以 (x,y,z) 为中心、半径 MOB_DENSITY_RADIUS 内的同类型真实实体数量 */
+    private static int nearbyRealCount(Level level, String nukkitName, double x, double y, double z) {
+        if (level == null) return 0;
+        String cls = "Entity" + nukkitName;
+        int n = 0;
+        double r2 = MOB_DENSITY_RADIUS * MOB_DENSITY_RADIUS;
+        for (Entity e : level.getEntities()) {
+            if (e == null || e instanceof Player) continue;
+            if (!e.getClass().getSimpleName().equalsIgnoreCase(cls)) continue;
+            double dx = e.getX() - x, dy = e.getY() - y, dz = e.getZ() - z;
+            if (dx * dx + dy * dy + dz * dz <= r2) n++;
+        }
+        return n;
+    }
+
+    /** 是否有在线玩家在该维度的 (x,z) 附近（视距 + 1 区块内） */
+    private boolean nearAnyPlayer(double x, double z, int dim) {
+        Level lv = levelOf(dim);
+        if (lv == null) return false;
+        int pcx = ((int) x) >> 4, pcz = ((int) z) >> 4;
+        for (Player p : Server.getInstance().getOnlinePlayers().values()) {
+            if (p.getLevel() != lv) continue;
+            int dx = (((int) p.getX()) >> 4) - pcx, dz = (((int) p.getZ()) >> 4) - pcz;
+            if (Math.abs(dx) <= VIEW_RADIUS_CHUNKS && Math.abs(dz) <= VIEW_RADIUS_CHUNKS) return true;
+        }
+        return false;
+    }
+
     /**
      * 把 Java 侧生物实体化为 Nukkit 真实实体（有 AI、可击杀、有原生掉落）。
      * 类型不在 REAL_TYPES 内则返回 false，走贴图镜像。
@@ -1164,3 +1239,4 @@ public final class NukkitBridge extends PluginBase implements Listener {
         try { return UUID.fromString(s); } catch (Exception e) { return UUID.nameUUIDFromBytes(s.getBytes(StandardCharsets.UTF_8)); }
     }
 }
+
