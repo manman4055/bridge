@@ -170,14 +170,19 @@ public final class SyncMessage {
         return o.has("dim") ? o.get("dim").getAsInt() : 0;
     }
 
-    /** 基岩玩家踩进传送门 → 请求对端计算目标维度落点（Nukkit → Java） */
+    /** 基岩玩家踩进传送门 → 请求对端计算目标维度落点（Nukkit → Java）；kind="end" 表示末地门 */
     public static JsonObject dimTravel(String id, int targetDim, double x, double z) {
+        return dimTravel(id, targetDim, x, z, null);
+    }
+
+    public static JsonObject dimTravel(String id, int targetDim, double x, double z, String kind) {
         JsonObject o = new JsonObject();
         o.addProperty("t", "DIM_TRAVEL");
         o.addProperty("id", id);
         o.addProperty("dim", targetDim);
         o.addProperty("x", x);
         o.addProperty("z", z);
+        if (kind != null) o.addProperty("kind", kind);
         return o;
     }
 
