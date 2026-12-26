@@ -621,8 +621,12 @@ public final class NukkitBridge extends PluginBase implements Listener {
         double distSq = damager.distanceSquared(target);
         if (distSq <= 64.0 || distSq > EXTENDED_ATTACK_REACH * EXTENDED_ATTACK_REACH) return;
         float dmg = attackDamageOf(damager.getInventory().getItemInHand());
+        float before = target.getHealth();
         target.attack(new EntityDamageByEntityEvent(damager, target,
                 EntityDamageEvent.CAUSE_ENTITY_ATTACK, dmg));
+        getLogger().info("[BridgeSync] 长距攻击 " + target.getName() + " dmg=" + dmg
+                + " 距离=" + String.format("%.1f", Math.sqrt(damager.distanceSquared(target)))
+                + " 血量 " + before + " -> " + target.getHealth());
     }
 
     /** 简化版攻击伤害：剑 5、工具 2、空手 1（原版 8 格内走核心的精确伤害表） */
