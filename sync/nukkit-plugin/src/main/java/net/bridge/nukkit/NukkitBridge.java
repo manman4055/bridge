@@ -362,6 +362,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private final Map<Long, MobAI> mobAI = new HashMap<>();
     private final Map<Long, Long> nextWanderAt = new HashMap<>();
 
+    /** 空闲决策间隔：每 5 秒（100 tick）决定移动一次 */
+    private static final long WANDER_INTERVAL_TICKS = 100;
+
     /**
      * 原生动物 AI（0.14 的 Nukkit 动物没有自带行为）：
      * 空闲时每隔几秒随机朝一个方向走 2~4 格；被玩家打一下就随机朝某个方向
@@ -383,7 +386,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 double dist = Math.sqrt(dx * dx + dz * dz);
                 if (dist < 0.3 || now > ai.expireTick) {
                     ai.active = false;
-                    nextWanderAt.put(eid, now + r.nextLong(20, 60));
+                    nextWanderAt.put(eid, now + WANDER_INTERVAL_TICKS);
                     continue;
                 }
                 double step = Math.min(ai.speed, dist);
@@ -394,7 +397,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 // 前方脚+头是实心方块就停下，别撞墙
                 if (isSolidAt(lv, bx, by, bz) || isSolidAt(lv, bx, by + 1, bz)) {
                     ai.active = false;
-                    nextWanderAt.put(eid, now + 20);
+                    nextWanderAt.put(eid, now + WANDER_INTERVAL_TICKS);
                     continue;
                 }
                 int topY = lv.getHighestBlockAt(bx, bz);
@@ -403,7 +406,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 if (topB != null && (topB.getId() == 8 || topB.getId() == 9
                         || topB.getId() == 10 || topB.getId() == 11)) {
                     ai.active = false;
-                    nextWanderAt.put(eid, now + 20);
+                    nextWanderAt.put(eid, now + WANDER_INTERVAL_TICKS);
                     continue;
                 }
                 // 从最高非空气方块往下找第一个实心方块（跳过草丛/花等非实心装饰），
@@ -425,10 +428,10 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 broadcastMoveReal(e, nx, ny, nz, yaw, 0, 0);
                 continue;
             }
-            // 空闲：到点随机闲逛 2~4 格
+            // 空闲：每 5 秒决定移动一次，随机闲逛 2~4 格
             Long next = nextWanderAt.get(eid);
             if (next == null) {
-                nextWanderAt.put(eid, now + r.nextLong(20, 60));
+                nextWanderAt.put(eid, now + WANDER_INTERVAL_TICKS);
                 continue;
             }
             if (now < next) continue;
