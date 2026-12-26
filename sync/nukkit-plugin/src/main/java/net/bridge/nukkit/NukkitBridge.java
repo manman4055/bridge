@@ -417,8 +417,12 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 // 平地行走保持原高度：与脚下高度差 1 格以内不改变 Y，
                 // 避免每步瞬移到"重新计算的地面"造成反复弹跳
                 double ny = Math.abs(groundY - e.getY()) <= 1.0 ? e.getY() : groundY;
+                // 朝向对准移动方向：不转头的话，动物面朝原方向往反方向挪，
+                // 看起来就像"一直在往后跳"
+                float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
                 e.teleport(new Vector3(nx, ny, nz));
-                broadcastMoveReal(e, nx, ny, nz, (float) e.getYaw(), 0, 0);
+                e.setRotation(yaw, 0);
+                broadcastMoveReal(e, nx, ny, nz, yaw, 0, 0);
                 continue;
             }
             // 空闲：到点随机闲逛 2~4 格
@@ -1003,37 +1007,12 @@ public final class NukkitBridge extends PluginBase implements Listener {
         }
         if (Server.getInstance().getOnlinePlayers().isEmpty()) return;
         // 补充计时只在有玩家在线时走：玩家不在线，倒计时暂停，
-        // 进服后立即补 1 只，之后按间隔慢慢补
+        // 进服后随机首刷 1 只，之后按间隔慢慢补
         onlineAnimalTicks++;
         long now = onlineAnimalTicks;
-        // 每 5 秒周期检查：卡在实体方块里的动物直接删除（无掉落）。
-        // 此前卡方块的猪会窒息死亡掉猪肉，表现为"猪走开变成猪肉"。
-        if (now % 100 == 0) {
-            List<Entity> stuck = new ArrayList<>();
-            for (List<Entity> list : byType.values()) {
-                for (Entity e : list) if (insideSolid(lv, e)) stuck.add(e);
-            }
-            for (Entity e : stuck) {
-                try { e.close(); } catch (Exception ignored) {}
-                lastEntityMove.remove(e.getId());
-                send(SyncMessage.entityDespawn("nukkit:" + e.getId()));
-            }
-            // 真实镜像生物同样检查：卡方块时通知 Java 无掉落移除
-            for (Map.Entry<String, Entity> en : new ArrayList<>(realEntities.entrySet())) {
-                Entity e = en.getValue();
-                if (e.closed) continue;
-                if (insideSolid(e.getLevel(), e)) {
-                    realEntities.remove(en.getKey());
-                    realKeys.remove(e.getId());
-                    lastEntityMove.remove(e.getId());
-                    try { e.close(); } catch (Exception ignored) {}
-                    send(SyncMessage.entityDespawn(en.getKey()));
-                }
-            }
-            if (!stuck.isEmpty()) {
-                getLogger().info("[BridgeSync] 卡方块动物清理 " + stuck.size() + " 只（无掉落）");
-            }
-        }
+        // 卡方块检查只在生成那一刻做（spawnAnimalSlow 里的脚+头实心检查），
+        // 不做周期性全量扫描，保留性能
+
         // 开局：从猪/羊/牛/鸡里随机选一种立即刷 1 只（每次进服随机一种）
         if (lastSpawnByType.isEmpty()) {
             java.util.concurrent.ThreadLocalRandom rnd = java.util.concurrent.ThreadLocalRandom.current();
@@ -1046,23 +1025,31 @@ public final class NukkitBridge extends PluginBase implements Listener {
             }
             return;
         }
-        // 猪/羊/牛：轮流每 90 秒补 1 只（各类型不超 5）
+        // 猪/羊/牛：轮流每 90 秒补 1 只（各类型不超 5）。
+        // 首次见到该类型只记时间不刷：否则开局首刷一种后，
+        // 其他类型会因"无记录"被当成该立即补，跟着冒出来
         for (String type : new String[]{"Pig", "Sheep", "Cow"}) {
             List<Entity> list = byType.getOrDefault(type, new ArrayList<>());
             if (list.size() >= ANIMAL_CAP) continue;
             Long last = lastSpawnByType.get(type);
-            if (last != null && now - last < HERD_SPAWN_INTERVAL_TICKS) continue;
+            if (last == null) {
+                lastSpawnByType.put(type, now);
+                continue;
+            }
+            if (now - last < HERD_SPAWN_INTERVAL_TICKS) continue;
             if (spawnAnimalSlow(lv, type)) {
                 lastSpawnByType.put(type, now);
                 getLogger().info("[BridgeSync] 慢速补 " + type + " 1 只（当前 " + (list.size() + 1) + "/" + ANIMAL_CAP + "）");
             }
             break; // 每轮最多补 1 只，避免同一帧连刷
         }
-        // 鸡：每 60 秒补 1 只
+        // 鸡：每 60 秒补 1 只（首次只记时间，不立即刷）
         List<Entity> chickens = byType.getOrDefault("Chicken", new ArrayList<>());
         if (chickens.size() < ANIMAL_CAP) {
             Long last = lastSpawnByType.get("Chicken");
-            if (last == null || now - last >= CHICKEN_SPAWN_INTERVAL_TICKS) {
+            if (last == null) {
+                lastSpawnByType.put("Chicken", now);
+            } else if (now - last >= CHICKEN_SPAWN_INTERVAL_TICKS) {
                 if (spawnAnimalSlow(lv, "Chicken")) {
                     lastSpawnByType.put("Chicken", now);
                     getLogger().info("[BridgeSync] 慢速补鸡 1 只（当前 " + (chickens.size() + 1) + "/" + ANIMAL_CAP + "）");
