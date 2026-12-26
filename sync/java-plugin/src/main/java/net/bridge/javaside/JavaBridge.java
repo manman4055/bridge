@@ -745,6 +745,26 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                 }
                 break;
             }
+            case "CLEAR_MOBS": {
+                // 玩家全部退出：清空所有生物与掉落物（无掉落），下次进服世界干净，
+                // 开局只靠补充逻辑刷 1 只，不再出现存档里残留的一批
+                int removed = 0;
+                for (World w : Bukkit.getWorlds()) {
+                    for (org.bukkit.entity.Entity ent : w.getEntities()) {
+                        if (ent instanceof Player) continue;
+                        if (ent instanceof org.bukkit.entity.LivingEntity
+                                || ent instanceof org.bukkit.entity.Item) {
+                            ent.remove();
+                            removed++;
+                        }
+                    }
+                }
+                remoteEntities.clear();
+                remoteEntityDims.clear();
+                knownLocalEntities.clear();
+                getLogger().info("玩家全部退出，已清理生物与掉落物 " + removed + " 个");
+                break;
+            }
             case "PLAYER_MOVE": {
                 String id = SyncMessage.s(m, "id");
                 EntityPlayer ep = remotePlayers.get(id);
