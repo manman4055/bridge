@@ -611,6 +611,18 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 priorityChunkKeys.add(dim + ":" + (scx + dx) + "," + (scz + dz));
             }
         }
+        // Nukkit 在 PlayerJoinEvent 之前就开始发出生点区块（此时突发与优先标记
+        // 尚未设置，3x3 已被排进普通队列）：把它们搬回优先队列
+        java.util.Iterator<Object[]> qit = pendingChunkPk.iterator();
+        while (qit.hasNext()) {
+            Object[] item = qit.next();
+            int d = (Integer) item[0];
+            FullChunkDataPacket qk = (FullChunkDataPacket) item[1];
+            if (priorityChunkKeys.contains(d + ":" + qk.chunkX + "," + qk.chunkZ)) {
+                priorityChunkPk.add(item);
+                qit.remove();
+            }
+        }
     }
 
     /** 在下界死亡的玩家重生后拉回主世界出生点（0.14.3 原生重生逻辑不处理跨维度） */
