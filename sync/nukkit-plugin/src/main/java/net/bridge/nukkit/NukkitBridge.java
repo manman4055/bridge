@@ -423,6 +423,51 @@ public final class NukkitBridge extends PluginBase implements Listener {
         Player p = e.getPlayer();
         lastPlayerMove.remove(p.getUniqueId().toString());
         send(SyncMessage.playerQuit(p.getUniqueId().toString()));
+        // 玩家全部退出后清空所有生物与掉落物：存档里不再残留一批，
+        // 下次进服开局只靠补充逻辑立即刷 1 只，不会一上来就四五只
+        getServer().getScheduler().scheduleDelayedTask(() -> {
+            if (!Server.getInstance().getOnlinePlayers().isEmpty()) return;
+            clearAllMobs();
+        }, 10);
+    }
+
+    /** 清空所有世界的动物、掉落物与镜像，并重置补充计时（下次进服立即补 1 只） */
+    private void clearAllMobs() {
+        List<Entity> toRemove = new ArrayList<>();
+        for (Level lv : Server.getInstance().getLevels().values()) {
+            for (Entity ent : lv.getEntities()) {
+                if (ent instanceof Player || ent.closed) continue;
+                if (ent instanceof EntityPig || ent instanceof EntitySheep
+                        || ent instanceof EntityCow || ent instanceof EntityChicken
+                        || ent instanceof EntityItem) {
+                    toRemove.add(ent);
+                }
+            }
+        }
+        for (Entity ent : toRemove) {
+            String key = realKeys.remove(ent.getId());
+            if (key != null) {
+                realEntities.remove(key);
+                send(SyncMessage.entityDespawn(key));
+            } else {
+                send(SyncMessage.entityDespawn("nukkit:" + ent.getId()));
+            }
+            lastEntityMove.remove(ent.getId());
+            try { ent.close(); } catch (Exception ignored) {}
+        }
+        // 贴图镜像从客户端移除
+        for (Virtual v : remoteEntities.values()) {
+            RemoveEntityPacket pk = new RemoveEntityPacket();
+            pk.eid = v.eid;
+            broadcast(pk, v.dim);
+        }
+        remoteEntities.clear();
+        // Java 端原体全部清空（无掉落）
+        send(SyncMessage.clearMobs());
+        // 重置补充计时：下次进服立即补 1 只
+        lastSpawnByType.clear();
+        onlineAnimalTicks = 0;
+        getLogger().info("[BridgeSync] 玩家全部退出，已清理生物/掉落物 " + toRemove.size() + " 个");
     }
 
     @EventHandler
