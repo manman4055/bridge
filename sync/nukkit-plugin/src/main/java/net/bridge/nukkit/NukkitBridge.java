@@ -349,6 +349,89 @@ public final class NukkitBridge extends PluginBase implements Listener {
         }
     }
 
+    // ====================== 原生动物简单 AI（空闲闲逛 + 受击逃跑）======================
+
+    /** 单次移动任务：朝目标点走，到达或超时即停 */
+    private static final class MobAI {
+        double targetX, targetZ;
+        double speed;       // 每步（0.25 秒）移动格数
+        long expireTick;
+        boolean active;
+    }
+
+    private final Map<Long, MobAI> mobAI = new HashMap<>();
+    private final Map<Long, Long> nextWanderAt = new HashMap<>();
+
+    /**
+     * 原生动物 AI（0.14 的 Nukkit 动物没有自带行为）：
+     * 空闲时每隔几秒随机朝一个方向走 2~4 格；被玩家打一下就随机朝某个方向
+     * 逃约 4 格。真实镜像生物由 Java 端驱动位置，不参与本端 AI。
+     */
+    private void tickMobAI(long now) {
+        Level lv = levelOf(0);
+        if (lv == null) return;
+        java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
+        for (Entity e : lv.getEntities()) {
+            if (e.closed || (e instanceof Player)) continue;
+            if (!(e instanceof EntityPig || e instanceof EntitySheep
+                    || e instanceof EntityCow || e instanceof EntityChicken)) continue;
+            if (realKeys.containsKey(e.getId())) continue;
+            long eid = e.getId();
+            MobAI ai = mobAI.get(eid);
+            if (ai != null && ai.active) {
+                double dx = ai.targetX - e.getX(), dz = ai.targetZ - e.getZ();
+                double dist = Math.sqrt(dx * dx + dz * dz);
+                if (dist < 0.3 || now > ai.expireTick) {
+                    ai.active = false;
+                    nextWanderAt.put(eid, now + r.nextLong(20, 60));
+                    continue;
+                }
+                double step = Math.min(ai.speed, dist);
+                double nx = e.getX() + dx / dist * step;
+                double nz = e.getZ() + dz / dist * step;
+                int bx = (int) Math.floor(nx), bz = (int) Math.floor(nz);
+                int by = e.getFloorY();
+                // 前方脚+头是实心方块就停下，别撞墙
+                if (isSolidAt(lv, bx, by, bz) || isSolidAt(lv, bx, by + 1, bz)) {
+                    ai.active = false;
+                    nextWanderAt.put(eid, now + 20);
+                    continue;
+                }
+                int groundY = lv.getHighestBlockAt(bx, bz) + 1;
+                if (groundY <= 1 || groundY > 126) {
+                    ai.active = false;
+                    continue;
+                }
+                e.teleport(new Vector3(nx, groundY, nz));
+                broadcastMoveReal(e, nx, (float) groundY, nz, (float) e.getYaw(), 0, 0);
+                continue;
+            }
+            // 空闲：到点随机闲逛 2~4 格
+            Long next = nextWanderAt.get(eid);
+            if (next == null) {
+                nextWanderAt.put(eid, now + r.nextLong(20, 60));
+                continue;
+            }
+            if (now < next) continue;
+            double ang = r.nextDouble() * Math.PI * 2;
+            double d = 2 + r.nextDouble() * 2;
+            MobAI nai = new MobAI();
+            nai.targetX = e.getX() + Math.cos(ang) * d;
+            nai.targetZ = e.getZ() + Math.sin(ang) * d;
+            nai.speed = 0.3;
+            nai.expireTick = now + 200;
+            nai.active = true;
+            mobAI.put(eid, nai);
+        }
+        // 定期清理已不存在实体的 AI 状态
+        if (now % 200 == 0) {
+            Set<Long> alive = new HashSet<>();
+            for (Entity e : lv.getEntities()) alive.add(e.getId());
+            mobAI.keySet().removeIf(id -> !alive.contains(id));
+            nextWanderAt.keySet().removeIf(id -> !alive.contains(id));
+        }
+    }
+
     // ====================== 本端事件 → 对端 ======================
 
     /**
@@ -1285,6 +1368,20 @@ public final class NukkitBridge extends PluginBase implements Listener {
         }
         // 玩家的环境伤害（摔落/溺水等）不同步，与原有行为一致
         if (victim instanceof Player && !byEntity) return;
+        // 原生动物受击逃跑：随机方向逃约 4 格（真实镜像生物由 Java 端原版 AI 反应）
+        if (byEntity && (victim instanceof EntityPig || victim instanceof EntitySheep
+                || victim instanceof EntityCow || victim instanceof EntityChicken)
+                && !realKeys.containsKey(victim.getId())) {
+            java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
+            double ang = r.nextDouble() * Math.PI * 2;
+            MobAI fai = new MobAI();
+            fai.targetX = victim.getX() + Math.cos(ang) * 4;
+            fai.targetZ = victim.getZ() + Math.sin(ang) * 4;
+            fai.speed = 0.8;
+            fai.expireTick = Server.getInstance().getTick() + 100;
+            fai.active = true;
+            mobAI.put(victim.getId(), fai);
+        }
         String key = realKeys.get(victim.getId());
         String target;
         if (key != null) {
@@ -1368,6 +1465,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
         tickElytra();
         tickCrafting();
         tickAnimalControl();
+        tickMobAI(Server.getInstance().getTick());
         tickMirrorCleanup();
         // 限速发送区块包：每 tick 最多 2 个（约 8 个/秒），避免进服瞬间
         // 几十 个区块包挤在同一帧，客户端主线程解析不过来直接卡死
