@@ -114,6 +114,10 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private final java.util.ArrayDeque<Object[]> pendingChunkPk = new java.util.ArrayDeque<>();
     /** 区块包队列去重键（dim:cx,cz），防止同一区块被原生路径反复排队 */
     private final Set<String> pendingChunkPkKeys = new HashSet<>();
+    /** 开局 3x3 优先队列：进服后出生点周围 9 个区块插队最先发送 */
+    private final java.util.ArrayDeque<Object[]> priorityChunkPk = new java.util.ArrayDeque<>();
+    /** 开局优先区块键（dim:cx,cz），发送后移除 */
+    private final Set<String> priorityChunkKeys = new HashSet<>();
     /** 开局突发额度：进服后前 9 个区块（3x3）按每 tick 2 个快速发完，之后转入限速 */
     private int initialBurstRemaining = 0;
     /** 上次限速发送区块的 tick；限速期每 10 tick（0.5 秒）最多发 1 个区块 */
@@ -529,7 +533,11 @@ public final class NukkitBridge extends PluginBase implements Listener {
             e.setCancelled(true);
             String k = dim + ":" + pk.chunkX + "," + pk.chunkZ;
             if (pendingChunkPkKeys.add(k)) {
-                pendingChunkPk.add(new Object[]{dim, pk});
+                if (priorityChunkKeys.contains(k)) {
+                    priorityChunkPk.add(new Object[]{dim, pk});
+                } else {
+                    pendingChunkPk.add(new Object[]{dim, pk});
+                }
                 getLogger().info("[RATE] native queue (" + pk.chunkX + "," + pk.chunkZ + ") q=" + pendingChunkPk.size());
             }
             return;
@@ -581,6 +589,14 @@ public final class NukkitBridge extends PluginBase implements Listener {
         // 避免进服瞬间洪泛
         send(SyncMessage.withDim(SyncMessage.syncRequest(1, p.getFloorX() >> 4, p.getFloorZ() >> 4, false), dim));
         initialBurstRemaining = 9;
+        // 出生点 3x3 标记为优先区块：插队最先发送，保证落地就有地形
+        priorityChunkKeys.clear();
+        int scx = p.getFloorX() >> 4, scz = p.getFloorZ() >> 4;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                priorityChunkKeys.add(dim + ":" + (scx + dx) + "," + (scz + dz));
+            }
+        }
     }
 
     /** 在下界死亡的玩家重生后拉回主世界出生点（0.14.3 原生重生逻辑不处理跨维度） */
@@ -1675,11 +1691,14 @@ public final class NukkitBridge extends PluginBase implements Listener {
         } else {
             sendBudget = 0;
         }
-        while (sendBudget-- > 0 && !pendingChunkPk.isEmpty()) {
-            Object[] item = pendingChunkPk.poll();
+        while (sendBudget-- > 0 && (!priorityChunkPk.isEmpty() || !pendingChunkPk.isEmpty())) {
+            Object[] item = priorityChunkPk.poll();
+            if (item == null) item = pendingChunkPk.poll();
             int dim = (Integer) item[0];
             FullChunkDataPacket pk = (FullChunkDataPacket) item[1];
-            pendingChunkPkKeys.remove(dim + ":" + pk.chunkX + "," + pk.chunkZ);
+            String k = dim + ":" + pk.chunkX + "," + pk.chunkZ;
+            pendingChunkPkKeys.remove(k);
+            priorityChunkKeys.remove(k);
             inChunkDrain = true;
             try {
                 for (Player p : Server.getInstance().getOnlinePlayers().values()) {
@@ -2340,7 +2359,12 @@ public final class NukkitBridge extends PluginBase implements Listener {
             // Player.sendChunk 完全一致；裸发 FullChunkDataPacket 客户端无法正确处理。
             // 不直接发：进服时 Java 一次补推 49 个区块，客户端（低端机）一帧内
             // 解析 4MB 区块数据会卡死（ANR）。入队由 tick 限速发送。
-            pendingChunkPk.add(new Object[]{dim, pk});
+            String pkKey = dim + ":" + cx + "," + cz;
+            if (priorityChunkKeys.contains(pkKey)) {
+                priorityChunkPk.add(new Object[]{dim, pk});
+            } else {
+                pendingChunkPk.add(new Object[]{dim, pk});
+            }
             chunkBroadcastCount++;
             if (chunkBroadcastCount % 50 == 1) {
                 getLogger().info("[BridgeSync] 区块广播 #" + chunkBroadcastCount
