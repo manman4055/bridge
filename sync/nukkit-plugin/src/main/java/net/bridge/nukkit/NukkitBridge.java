@@ -110,6 +110,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private final Set<String> pendingChunkReqKeys = new HashSet<>();
     /** 区块地形尚未同步时挂起的实体生成消息（key → 原始消息），地形同步后补生成 */
     private final Map<String, JsonObject> pendingSpawns = new HashMap<>();
+    /** 已到生成时机的挂起生物队列：每 tick 只生成有限几只，避免开局突发时
+     *  上百只生物挤在同一帧生成（实体包与区块包在隧道里抢带宽，加剧丢包） */
+    private final java.util.ArrayDeque<JsonObject> deferredSpawns = new java.util.ArrayDeque<>();
     /** 待发送的区块包队列（{dim, FullChunkDataPacket}），tick 限速发送防客户端 ANR */
     private final java.util.ArrayDeque<Object[]> pendingChunkPk = new java.util.ArrayDeque<>();
     /** 区块包队列去重键（dim:cx,cz），防止同一区块被原生路径反复排队 */
@@ -605,6 +608,14 @@ public final class NukkitBridge extends PluginBase implements Listener {
         requeuePriorityChunks();
     }
 
+    /** 每 tick 最多生成 3 只挂起生物：摊平开局突发的实体包洪峰 */
+    private void tickDeferredSpawns() {
+        for (int i = 0; i < 3 && !deferredSpawns.isEmpty(); i++) {
+            JsonObject pm = deferredSpawns.pollFirst();
+            handleSyncMessage(pm);
+        }
+    }
+
     /** 把普通队列里已排队的 4x4 优先区块搬回优先队列（登录阶段可能已排队） */
     private void requeuePriorityChunks() {
         java.util.Iterator<Object[]> qit = pendingChunkPk.iterator();
@@ -689,6 +700,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
 
     /** 清空所有世界的动物、掉落物与镜像，并重置补充计时（下次进服立即补 1 只） */
     private void clearAllMobs() {
+        deferredSpawns.clear(); // 无人在线时不再分帧生成，避免凭空刷怪
         List<Entity> toRemove = new ArrayList<>();
         for (Level lv : Server.getInstance().getLevels().values()) {
             for (Entity ent : lv.getEntities()) {
@@ -1766,6 +1778,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
         tickAnimalControl();
         tickMobAI(Server.getInstance().getTick());
         tickMirrorCleanup();
+        tickDeferredSpawns();
         // 限速发送区块包：开局前 9 个（3x3）按每 tick 2 个快速发完；
         // 之后每秒最多 3 个（tick 每 5 tick 跑一次，按秒窗口计数），避免进服瞬间
         // 几十个区块包挤在同一帧，客户端主线程解析不过来直接卡死
@@ -2538,10 +2551,11 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 }
                 for (String k : ready) {
                     JsonObject pm = pendingSpawns.remove(k);
-                    handleSyncMessage(pm);
+                    // 不再同帧全部生成：入队分帧生成，摊平实体包突发
+                    deferredSpawns.add(pm);
                 }
                 if (!ready.isEmpty()) {
-                    getLogger().info("区块 (" + cx + "," + cz + ") 地形同步，补生成挂起生物 " + ready.size() + " 只");
+                    getLogger().info("区块 (" + cx + "," + cz + ") 地形同步，挂起生物 " + ready.size() + " 只转入分帧生成");
                 }
             }
             // 发送必须走 batchDataPacket（BATCH 压缩封装），与 Nukkit 原生
