@@ -15,6 +15,7 @@ import net.minecraft.server.v1_14_R1.PacketPlayOutEntityDestroy;
 import net.minecraft.server.v1_14_R1.PacketPlayOutEntityTeleport;
 import net.minecraft.server.v1_14_R1.PacketPlayOutNamedEntitySpawn;
 import net.minecraft.server.v1_14_R1.PacketPlayOutPlayerInfo;
+import net.minecraft.server.v1_14_R1.PacketPlayInUseEntity;
 import net.minecraft.server.v1_14_R1.PlayerInteractManager;
 import net.minecraft.server.v1_14_R1.WorldServer;
 import com.mojang.authlib.GameProfile;
@@ -269,6 +270,7 @@ public final class JavaBridge extends JavaPlugin implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
+        injectPvpInterceptor(p);
         send(SyncMessage.playerJoin(p.getUniqueId().toString(), p.getName(),
                 p.getLocation().getX(), p.getLocation().getY(), p.getLocation().getZ(),
                 p.getLocation().getYaw(), p.getLocation().getPitch(), (float) p.getHealth()));
@@ -289,6 +291,79 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         Player p = e.getPlayer();
         lastPlayerMove.remove(p.getUniqueId().toString());
         send(SyncMessage.playerQuit(p.getUniqueId().toString()));
+    }
+
+    // ====================== 跨端 PVP（Java → Bedrock）======================
+
+    /**
+     * 向玩家网络管道注入攻击拦截器：镜像基岩玩家不是世界内实体，原版攻击路径
+     * 找不到目标会静默忽略。这里在 packet_handler 之前截获 PacketPlayInUseEntity，
+     * 目标是镜像且动作是 ATTACK 时取消原包并把伤害转发给基岩端。
+     */
+    private void injectPvpInterceptor(Player p) {
+        try {
+            Object conn = ((CraftPlayer) p).getHandle().playerConnection;
+            java.lang.reflect.Field nmf = conn.getClass().getField("networkManager");
+            Object nm = nmf.get(conn);
+            java.lang.reflect.Field chf = nm.getClass().getField("channel");
+            io.netty.channel.Channel ch = (io.netty.channel.Channel) chf.get(nm);
+            if (ch.pipeline().get("bridgepvp") != null) return;
+            ch.pipeline().addBefore("packet_handler", "bridgepvp",
+                    new io.netty.channel.ChannelInboundHandlerAdapter() {
+                        @Override
+                        public void channelRead(io.netty.channel.ChannelHandlerContext ctx, Object msg) throws Exception {
+                            if (msg instanceof PacketPlayInUseEntity && handleMirrorAttack(p, (PacketPlayInUseEntity) msg)) {
+                                return; // 已转发伤害，丢弃原包
+                            }
+                            super.channelRead(ctx, msg);
+                        }
+                    });
+        } catch (Throwable t) {
+            getLogger().warning("PVP 拦截器注入失败 " + p.getName() + ": " + t);
+        }
+    }
+
+    /** 目标是镜像且为攻击时转发伤害并返回 true；否则返回 false 放行原包 */
+    private boolean handleMirrorAttack(Player damager, PacketPlayInUseEntity pk) {
+        try {
+            java.lang.reflect.Field af = PacketPlayInUseEntity.class.getDeclaredField("action");
+            af.setAccessible(true);
+            Object action = af.get(pk);
+            if (action != PacketPlayInUseEntity.EnumEntityUseAction.ATTACK) return false;
+            int eid = pk.getEntityId();
+            String bedrockId = null;
+            for (Map.Entry<String, EntityPlayer> en : remotePlayers.entrySet()) {
+                if (en.getValue().getId() == eid) {
+                    bedrockId = en.getKey();
+                    break;
+                }
+            }
+            if (bedrockId == null) return false;
+            float dmg = attackDamageOf(damager.getInventory().getItemInMainHand());
+            send(SyncMessage.damage(bedrockId, damager.getUniqueId().toString(), dmg));
+            getLogger().info("[BridgeSync] PVP " + damager.getName() + " -> Bedrock:" + bedrockId
+                    + " dmg=" + dmg);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 简化攻击伤害：剑 4~7、工具 2、空手 1（与基岩端 attackDamageOf 同口径） */
+    private static float attackDamageOf(org.bukkit.inventory.ItemStack held) {
+        if (held == null) return 1.0f;
+        switch (held.getType()) {
+            case WOODEN_SWORD: case GOLDEN_SWORD: return 4.0f;
+            case STONE_SWORD: return 5.0f;
+            case IRON_SWORD: return 6.0f;
+            case DIAMOND_SWORD: return 7.0f;
+            default:
+                if (held.getType().name().endsWith("_AXE") || held.getType().name().endsWith("_PICKAXE")
+                        || held.getType().name().endsWith("_SHOVEL") || held.getType().name().endsWith("_HOE")) {
+                    return 2.0f;
+                }
+                return 1.0f;
+        }
     }
 
     @EventHandler
