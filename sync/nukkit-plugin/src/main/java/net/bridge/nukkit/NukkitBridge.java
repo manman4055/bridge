@@ -2027,6 +2027,11 @@ public final class NukkitBridge extends PluginBase implements Listener {
             case "HELLO": {
                 String side = SyncMessage.s(m, "side");
                 getLogger().info("对端服务端已握手: " + side);
+                // 对端（重）连上来：本端已同步的区块状态可能已与对端脱节
+                //（对端重启后 pushedChunks 清空，不会再推这些区块），
+                // 必须清空本端同步记录，让对端按当前会话重新全量同步，
+                // 否则表现为"一个区块都加载不出来"（2026-12-27 单独重启基岩端后全图空白）
+                syncedChunks.clear();
                 // 链路建立后：上报在线玩家 + 请求地形同步
                 for (Player p : Server.getInstance().getOnlinePlayers().values()) {
                     send(SyncMessage.playerJoin(p.getUniqueId().toString(), p.getName(),

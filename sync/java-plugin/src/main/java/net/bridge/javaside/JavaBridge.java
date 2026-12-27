@@ -694,6 +694,11 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         switch (t) {
             case "HELLO": {
                 getLogger().info("对端服务端已握手: " + SyncMessage.s(m, "side"));
+                // 对端（重）连上来：它的已同步区块记录是空的（重启后内存态清零），
+                // 本端 pushedChunks 若保留旧会话记录，会把补推请求全部去重跳过，
+                // 对端一个区块都收不到（2026-12-27 单独重启基岩端后全图空白）。
+                // 必须清空，按当前会话重新全量同步。
+                pushedChunks.clear();
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     int dim = dimOf(p.getWorld());
                     send(SyncMessage.withDim(SyncMessage.playerJoin(p.getUniqueId().toString(), p.getName(),
