@@ -37,14 +37,22 @@ public final class SyncLink {
     private final Thread worker;
 
     public SyncLink(String mode, String host, int port, String side, Listener listener) {
+        this(mode, host, port, side, listener, null);
+    }
+
+    /** onConnect 在链路每次接通时回调（网络线程），可用于发送握手附加消息 */
+    public SyncLink(String mode, String host, int port, String side, Listener listener, Runnable onConnect) {
         this.mode = mode;
         this.host = host;
         this.port = port;
         this.side = side;
         this.listener = listener;
+        this.onConnect = onConnect;
         this.worker = new Thread(this::loop, "bridgesync-link-" + side);
         this.worker.setDaemon(true);
     }
+
+    private final Runnable onConnect;
 
     public void start() {
         worker.start();
@@ -93,6 +101,9 @@ public final class SyncLink {
                 connected = true;
                 send(SyncMessage.hello(side));
                 log("[BridgeSync] " + side + " 对端服务端已连接: " + s.getRemoteSocketAddress());
+                if (onConnect != null) {
+                    try { onConnect.run(); } catch (Throwable t) { log("[BridgeSync] onConnect 回调异常: " + t); }
+                }
                 listener.onConnect();
 
                 try (BufferedReader r = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8))) {

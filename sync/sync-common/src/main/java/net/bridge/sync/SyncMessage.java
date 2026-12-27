@@ -76,6 +76,33 @@ public final class SyncMessage {
         return o;
     }
 
+    /** 玩家死亡播报（双向）：text 为本端已格式化的死亡消息，对端原样广播 */
+    public static JsonObject death(String text) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "DEATH");
+        o.addProperty("text", text);
+        return o;
+    }
+
+    /** 重生点同步（Java → Nukkit）：对端把主世界出生点设为同一位置 */
+    public static JsonObject spawnPoint(double x, double y, double z) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "SPAWN");
+        o.addProperty("x", x);
+        o.addProperty("y", y);
+        o.addProperty("z", z);
+        return o;
+    }
+
+    /** 管理员配置同步（Nukkit → Java）：对端 /admin 使用同一开关与密码 */
+    public static JsonObject adminCfg(boolean enabled, String password) {
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "ADMIN_CFG");
+        o.addProperty("enabled", enabled);
+        o.addProperty("password", password);
+        return o;
+    }
+
     /** type 为 Java 实体类型名（如 minecraft:zombie）；key 全局唯一，形如 java:123 */
     public static JsonObject entitySpawn(String key, String type, double x, double y, double z,
                                          float yaw, float pitch, float health, String customName) {

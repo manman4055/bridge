@@ -296,6 +296,74 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         send(SyncMessage.chat(e.getPlayer().getName(), e.getMessage()));
     }
 
+    /** Java 玩家死亡 → 死亡消息同步给基岩端（本端由 Paper 原生广播） */
+    @EventHandler
+    public void onPlayerDeath(org.bukkit.event.entity.PlayerDeathEvent e) {
+        try {
+            String text = e.getDeathMessage() != null ? e.getDeathMessage() : e.getEntity().getName() + " died";
+            send(SyncMessage.death(text));
+        } catch (Exception ignored) {}
+    }
+
+    // ====================== 管理员指令（与基岩端同一开关与密码） ======================
+
+    /** 管理员指令开关与密码（由基岩端经链路同步） */
+    private volatile boolean adminEnabled = false;
+    private volatile String adminPassword = "";
+
+    @EventHandler
+    public void onPlayerCommand(org.bukkit.event.player.PlayerCommandPreprocessEvent e) {
+        String msg = e.getMessage().trim();
+        if (!msg.startsWith("/")) return;
+        String[] parts = msg.substring(1).split("\\s+");
+        if (parts.length == 0 || parts[0].isEmpty()) return;
+        String cmd = parts[0].toLowerCase();
+
+        if (cmd.equals("admin")) {
+            e.setCancelled(true);
+            Player p = e.getPlayer();
+            if (!adminEnabled) {
+                p.sendMessage("§c管理员功能未开启（基岩端 config.yml 里 admin-enabled 改为 true 并重启）");
+                return;
+            }
+            if (parts.length < 2 || !parts[1].equals(adminPassword)) {
+                p.sendMessage("§c密码错误");
+                getLogger().warning(p.getName() + " 尝试 /admin 密码失败");
+                return;
+            }
+            p.setOp(true);
+            p.sendMessage("§a密码正确，你已成为管理员，可用 /tp /gamemode /setblock /fill /give /ban");
+            getLogger().info(p.getName() + " 通过 /admin 升级为管理员");
+            return;
+        }
+
+        // /tp <玩家名>：基岩玩家不在 Bukkit 玩家列表里（是虚拟镜像），原版命令找不到，
+        // 这里补一条跨端找人传送通道；其余 /tp（坐标、真实玩家）交给原版处理
+        if (cmd.equals("tp") && parts.length == 2 && e.getPlayer().isOp()) {
+            String name = parts[1];
+            if (Bukkit.getPlayerExact(name) != null) return;
+            String mirrorId = null;
+            EntityPlayer mirror = null;
+            for (Map.Entry<String, EntityPlayer> en : remotePlayers.entrySet()) {
+                if (en.getValue().getName() != null && en.getValue().getName().equalsIgnoreCase(name)) {
+                    mirrorId = en.getKey();
+                    mirror = en.getValue();
+                    break;
+                }
+            }
+            if (mirror == null) return;
+            e.setCancelled(true);
+            Player p = e.getPlayer();
+            int dim = remotePlayerDims.getOrDefault(mirrorId, 0);
+            World w = worldOf(dim);
+            if (w == null) { p.sendMessage("§c目标所在维度未加载"); return; }
+            p.teleport(new Location(w, mirror.locX, mirror.locY, mirror.locZ, p.getLocation().getYaw(),
+                    p.getLocation().getPitch()));
+            p.sendMessage("§a已传送到 " + mirror.getName());
+            getLogger().info(p.getName() + " 跨端传送到基岩玩家 " + mirror.getName() + " dim=" + dim);
+        }
+    }
+
     @EventHandler
     public void onTeleport(PlayerTeleportEvent e) {
         // 跨维度传送（下界门/指令等）→ 通知 Nukkit 刷新该玩家镜像的维度
@@ -719,6 +787,9 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                 }
                 if ("java".equals(worldAuthority)) {
                     sendChunksAroundSpawn(syncRadius);
+                    // 重生点同步：以 Java 主世界出生点为唯一重生点，基岩端跟随
+                    Location sp = Bukkit.getWorlds().get(0).getSpawnLocation();
+                    send(SyncMessage.spawnPoint(sp.getX(), sp.getY(), sp.getZ()));
                     // 下界：把传送门落点周边地形也推过去
                     World ne = worldOf(1);
                     if (ne != null) {
@@ -728,6 +799,13 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                 } else {
                     send(SyncMessage.syncRequest(syncRadius));
                 }
+                break;
+            }
+            case "ADMIN_CFG": {
+                // 基岩端同步来的管理员开关与密码（/admin 两端通用）
+                adminEnabled = m.has("enabled") && m.get("enabled").getAsBoolean();
+                adminPassword = SyncMessage.s(m, "password");
+                getLogger().info("管理员配置已同步: enabled=" + adminEnabled);
                 break;
             }
             case "PLAYER_JOIN": {
