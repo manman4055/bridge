@@ -144,11 +144,11 @@ public final class NukkitBridge extends PluginBase implements Listener {
         return nowTick - lastMoveTick > 40;
     }
 
-    /** 限速闸口：每秒最多 3 个区块，放行返回 true */
+    /** 限速闸口：每秒最多 2 个区块，放行返回 true */
     private boolean tryChunkSendSlot(int nowTick) {
         int sec = nowTick / 20;
         if (sec != rateWindowSec) { rateWindowSec = sec; rateWindowSent = 0; }
-        if (rateWindowSent >= 3) return false;
+        if (rateWindowSent >= 2) return false;
         rateWindowSent++;
         lastChunkSendTick = nowTick;
         return true;
@@ -173,6 +173,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private final Map<String, Entity> realEntities = new HashMap<>();
     /** 本地真实实体 eid -> 对端 key */
     private final Map<Long, String> realKeys = new HashMap<>();
+    /** 对端生物 key -> 上次真实实体被移除/关闭的 tick：冷却期内不再实体化（防生成→清理→再生成死循环） */
+    private final Map<String, Long> realRespawnCooldown = new HashMap<>();
     /** 本地玩家上次广播位置 */
     private final Map<String, double[]> lastPlayerMove = new HashMap<>();
     /** 本地玩家上次所在维度 */
@@ -603,13 +605,13 @@ public final class NukkitBridge extends PluginBase implements Listener {
         // （sendNextChunk）在 PlayerJoinEvent 之前就开始，晚了会被限速拖慢
         Player p = e.getPlayer();
         int dim = dimOf(p.getLevel());
-        initialBurstRemaining = 16;
+        initialBurstRemaining = 9;
         burstStartTick = Server.getInstance().getTick();
         lastMoveTick = Server.getInstance().getTick();
         lastRefX = Double.NaN; lastRefZ = Double.NaN;
         priorityChunkKeys.clear();
         int scx = p.getFloorX() >> 4, scz = p.getFloorZ() >> 4;
-        for (int dx = -1; dx <= 2; dx++) {
+        for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 2; dz++) {
                 priorityChunkKeys.add(dim + ":" + (scx + dx) + "," + (scz + dz));
             }
@@ -1919,6 +1921,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
                         String rk = realKeys.remove(eid);
                         if (rk != null) {
                             realEntities.remove(rk);
+                            // 记录冷却：该 key 刚被范围清理，短时间内不再实体化，
+                            // 否则 Java 端下一条同步消息又生成，生成→清理每秒循环刷包
+                            realRespawnCooldown.put(rk, (long) Server.getInstance().getTick());
                             send(SyncMessage.entityDespawn(rk));
                         } else {
                             send(SyncMessage.entityDespawn("nukkit:" + eid));
@@ -2115,6 +2120,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
                         // 实体已随区块卸载被关闭，清理映射，等待下一条消息重建
                         realEntities.remove(key);
                         realKeys.remove(real.getId());
+                        // 冷却：刚被卸载/关闭的 key 短期内不再实体化，防生成→关闭循环
+                        realRespawnCooldown.put(key, (long) Server.getInstance().getTick());
                         break;
                     }
                     // 镜像生物换维度：关闭旧的，走下面流程重建
@@ -2143,10 +2150,19 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 }
                 // 附近没有玩家时不实体化：否则生物在无人区块反复生成→区块卸载
                 // →实体关闭→下一条 ENTITY_MOVE 再重建，客户端表现为生物不断冒出。
-                // 等玩家靠近（视距内）再实体化。
-                if (!nearAnyPlayer(x, z, dim)) {
+                // 范围必须与范围清理一致（真实实体清理 = 玩家 ±2 区块 5×5）：
+                // 此前用视距 9 区块放行，2~9 区块之间的生物生成后立刻被清理删掉，
+                // 下一条同步消息再生成，每秒循环刷包把客户端卡死（2026-12-27 猪卡死刷猪肉）。
+                boolean near5x5 = nearAnyPlayerRadius(x, z, dim, 2);
+                boolean near3x3 = nearAnyPlayer3x3(x, z, dim);
+                if (!near5x5 && !near3x3) {
                     break;
                 }
+                // 冷却期：该 key 的真实实体刚被移除/关闭（范围清理、死亡、区块卸载），
+                // 10 秒内不再实体化，改走贴图镜像（无 AI 无掉落），打断任何残余循环
+                int nowTickCd = Server.getInstance().getTick();
+                Long cdAt = realRespawnCooldown.get(key);
+                boolean spawnCooled = cdAt != null && nowTickCd - cdAt < 200;
                 // 总数上限：该维度生物（真实+贴图镜像）已达上限时不再新增，
                 // 防止进服瞬间 Java 端存量生物一波波涌上来刷屏（2026-12-26 用户反馈）。
                 boolean atTotalCap = countMobsInDim(dim) >= MOB_TOTAL_CAP;
@@ -2156,11 +2172,16 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 if (capType != null && nearbyRealCount(levelOf(dim), capType, x, y, z) >= MOB_DENSITY_CAP) {
                     break;
                 }
-                // 尝试实体化：生成 Nukkit 真实实体（有 AI、可击杀、有掉落）
-                if (!atTotalCap && spawnReal(key, SyncMessage.s(m, "type"), x, y, z, yaw, dim)) {
+                // 尝试实体化：生成 Nukkit 真实实体（有 AI、可击杀、有掉落）。
+                // 仅限玩家 5×5 内（与清理范围一致）且不在冷却期
+                if (!spawnCooled && near5x5 && !atTotalCap
+                        && spawnReal(key, SyncMessage.s(m, "type"), x, y, z, yaw, dim)) {
                     break;
                 }
-                // 无法实体化的类型 → 贴图镜像
+                // 无法实体化的类型 → 贴图镜像（仅玩家 3×3 内，与镜像清理范围一致）
+                if (!near3x3) {
+                    break;
+                }
                 Virtual v = remoteEntities.get(key);
                 if (v == null) {
                     if (atTotalCap) break; // 总数已达上限，不再新增镜像
@@ -2185,6 +2206,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
                     if (real.closed) {
                         realEntities.remove(key);
                         realKeys.remove(real.getId());
+                        // 冷却：刚被卸载/关闭的 key 短期内不再实体化，防生成→关闭循环
+                        realRespawnCooldown.put(key, (long) Server.getInstance().getTick());
                         break;
                     }
                     double x = SyncMessage.d(m, "x"), y = SyncMessage.d(m, "y"), z = SyncMessage.d(m, "z");
@@ -2316,13 +2339,13 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 // 换维度重新武装开局突发：客户端在新维度没有任何地形，且加载界面里
                 // 玩家无法移动——若沿用「呆住暂停补发」，区块会被无限期扣住，地形
                 // 永远发不出去，客户端卡死在加载界面（2026-12-27 地狱一直卡加载地形）
-                initialBurstRemaining = 16;
+                initialBurstRemaining = 9;
                 burstStartTick = Server.getInstance().getTick();
                 lastMoveTick = Server.getInstance().getTick();
                 lastRefX = Double.NaN; lastRefZ = Double.NaN;
                 priorityChunkKeys.clear();
                 int ncx = ((int) x) >> 4, ncz = ((int) z) >> 4;
-                for (int dx = -1; dx <= 2; dx++) {
+                for (int dx = -1; dx <= 1; dx++) {
                     for (int dz = -1; dz <= 2; dz++) {
                         priorityChunkKeys.add(dim + ":" + (ncx + dx) + "," + (ncz + dz));
                     }
@@ -2689,13 +2712,18 @@ public final class NukkitBridge extends PluginBase implements Listener {
 
     /** 是否有在线玩家在该维度的 (x,z) 附近（视距 + 1 区块内） */
     private boolean nearAnyPlayer(double x, double z, int dim) {
+        return nearAnyPlayerRadius(x, z, dim, VIEW_RADIUS_CHUNKS);
+    }
+
+    /** 是否有在线玩家在该维度的 (x,z) 附近 ±radius 区块（(2r+1)×(2r+1)）内 */
+    private boolean nearAnyPlayerRadius(double x, double z, int dim, int radius) {
         Level lv = levelOf(dim);
         if (lv == null) return false;
         int pcx = ((int) x) >> 4, pcz = ((int) z) >> 4;
         for (Player p : Server.getInstance().getOnlinePlayers().values()) {
             if (p.getLevel() != lv) continue;
             int dx = (((int) p.getX()) >> 4) - pcx, dz = (((int) p.getZ()) >> 4) - pcz;
-            if (Math.abs(dx) <= VIEW_RADIUS_CHUNKS && Math.abs(dz) <= VIEW_RADIUS_CHUNKS) return true;
+            if (Math.abs(dx) <= radius && Math.abs(dz) <= radius) return true;
         }
         return false;
     }
