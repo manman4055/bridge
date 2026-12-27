@@ -103,11 +103,15 @@ public final class NukkitBridge extends PluginBase implements Listener {
     /** 已从 Java 端同步过地形并广播给客户端的区块（dim:cx,cz）。
      *  单一地形来源：客户端只允许收到 Java 端地形，Nukkit 原生地形一律拦截。 */
     private final Set<String> syncedChunks = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    /** 已向 Java 端发起过补推请求的区块（去重，避免请求风暴） */
-    private final Set<String> requestedChunks = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** 已向 Java 端发起过补推请求的区块 → 上次请求时刻（tick）。
+     *  超时未同步则允许重新请求：请求或响应在隧道中丢失时，若永久去重，
+     *  该区块在客户端将永远不可见（能交互但无贴图、进不去）。 */
+    private final Map<String, Long> requestedChunks = new java.util.concurrent.ConcurrentHashMap<>();
     /** 客户端请求但尚未同步的区块队列：限速向 Java 补齐，让地形线性加载 */
     private final java.util.ArrayDeque<int[]> pendingChunkReqs = new java.util.ArrayDeque<>();
     private final Set<String> pendingChunkReqKeys = new HashSet<>();
+    /** 上次把在线玩家数据落盘的时刻（tick） */
+    private long lastPlayerSaveTick = 0;
     /** 区块地形尚未同步时挂起的实体生成消息（key → 原始消息），地形同步后补生成 */
     private final Map<String, JsonObject> pendingSpawns = new HashMap<>();
     /** 已到生成时机的挂起生物队列：每 tick 只生成有限几只，避免开局突发时
@@ -338,6 +342,11 @@ public final class NukkitBridge extends PluginBase implements Listener {
     /** 玩家切维度后：把同维度的镜像（Java 玩家/生物）重新发一份 */
     private void resendMirrorsTo(Player p) {
         int dim = dimOf(p.getLevel());
+        // 在线列表是全局的：先补列表项（机器人常驻，玩家后进服时列表里必须有它），
+        // 再补同维度实体
+        if (!remotePlayers.isEmpty()) {
+            p.dataPacket(buildPlayerListAddAll());
+        }
         for (Virtual v : remotePlayers.values()) {
             if (v.dim == dim) p.dataPacket(buildAddPlayer(v));
         }
@@ -1942,10 +1951,13 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 for (Player p : Server.getInstance().getOnlinePlayers().values()) {
                     checkUnbury(p);
                     // 单一地形来源补推：玩家所在区块尚未从 Java 同步过时，
-                    // 向 Java 端请求该区块（去重，避免请求风暴）
+                    // 向 Java 端请求该区块；超过 5 秒仍未同步则允许重新请求
+                    //（请求/响应可能丢包，永久去重会导致区块永远加载不出来）
                     int dim2 = dimOf(p.getLevel());
                     String key = dim2 + ":" + (p.getFloorX() >> 4) + "," + (p.getFloorZ() >> 4);
-                    if (!syncedChunks.contains(key) && requestedChunks.add(key)) {
+                    Long lastReq = requestedChunks.get(key);
+                    if (!syncedChunks.contains(key) && (lastReq == null || now - lastReq >= 100)) {
+                        requestedChunks.put(key, now);
                         send(SyncMessage.withDim(SyncMessage.syncRequest(1,
                                 p.getFloorX() >> 4, p.getFloorZ() >> 4, false), dim2));
                     }
@@ -1965,8 +1977,17 @@ public final class NukkitBridge extends PluginBase implements Listener {
                         if (Math.abs(dx) <= 4 && Math.abs(dz) <= 4) { wanted = true; break; }
                     }
                     if (!wanted) continue;
-                    requestedChunks.add(rk);
+                    requestedChunks.put(rk, now);
                     send(SyncMessage.withDim(SyncMessage.syncRequest(1, rc[1], rc[2], false), rc[0]));
+                }
+            }
+            // 每 20 秒把在线玩家的位置/背包落盘：Nukkit 的 save-all 只存地形不存玩家，
+            // 玩家数据只在退出时写盘；若玩家长期在线，换棒恢复存档后会
+            // 被送回上次退出时的位置（表现为"坐标总被传回出生点"）
+            if (now - lastPlayerSaveTick >= 400) {
+                lastPlayerSaveTick = now;
+                for (Player p : Server.getInstance().getOnlinePlayers().values()) {
+                    try { p.save(); } catch (Exception ignored) {}
                 }
             }
         }
@@ -2022,24 +2043,10 @@ public final class NukkitBridge extends PluginBase implements Listener {
                         SyncMessage.f(m, "yaw"), SyncMessage.f(m, "pitch"));
                 v.dim = dim;
                 remotePlayers.put(id, v);
-                broadcast(buildAddPlayer(v), dim);
+                // 先挂在线列表（列表先于实体，客户端按此顺序处理），再生成实体
                 broadcast(buildPlayerListAdd(v), -1);
-                // DIAG: 三种发送方式对照，找出 PlayerListPacket 丢失路径
-                for (Player dp : Server.getInstance().getOnlinePlayers().values()) {
-                    PlayerListPacket pk2 = buildPlayerListAdd(v);
-                    pk2.encode();
-                    getLogger().info("[DIAG] 编码后 buffer len=" + pk2.getBuffer().length);
-                    Server.getInstance().batchPackets(new Player[]{dp}, new DataPacket[]{pk2}, false);
-                    getLogger().info("[DIAG] batchPackets 已调用");
-                    final PlayerListPacket pk3 = buildPlayerListAdd(v);
-                    final Player dpf = dp;
-                    getServer().getScheduler().scheduleDelayedTask(() -> {
-                        dpf.dataPacket(pk3);
-                        getLogger().info("[DIAG] 延迟 dataPacket 已调用");
-                    }, 20);
-                }
-                getLogger().info("Java 玩家进入: " + name + " dim=" + dim + " 玩家列表包已广播给 "
-                        + Server.getInstance().getOnlinePlayers().size() + " 人");
+                broadcast(buildAddPlayer(v), dim);
+                getLogger().info("Java 玩家进入: " + name + " dim=" + dim);
                 Server.getInstance().broadcastMessage("§b[Java] " + name + " 加入了游戏");
                 break;
             }
@@ -2775,6 +2782,18 @@ public final class NukkitBridge extends PluginBase implements Listener {
         pk.entries = new PlayerListPacket.Entry[]{
                 new PlayerListPacket.Entry(v.uuid, v.eid, v.name, listSkin())
         };
+        return pk;
+    }
+
+    /** 一次挂全部 Java 玩家镜像的列表项（玩家进服/切维度补发用） */
+    private PlayerListPacket buildPlayerListAddAll() {
+        Virtual[] vs = remotePlayers.values().toArray(new Virtual[0]);
+        PlayerListPacket pk = new PlayerListPacket();
+        pk.type = PlayerListPacket.TYPE_ADD;
+        pk.entries = new PlayerListPacket.Entry[vs.length];
+        for (int i = 0; i < vs.length; i++) {
+            pk.entries[i] = new PlayerListPacket.Entry(vs[i].uuid, vs[i].eid, vs[i].name, listSkin());
+        }
         return pk;
     }
 

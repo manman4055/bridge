@@ -1057,15 +1057,19 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                 int cx = pcx + dx, cz = pcz + dz;
                 String key = dim + ":" + cx + "," + cz;
                 if (pushedChunks.contains(key)) continue;
-                pushedChunks.add(key);
-                pushChunk(w, dim, cx, cz);
+                // 只有真正推送成功才标记已推：跳过（未生成）或发送失败都不标记，
+                // 否则该区块永远不会再补推，客户端表现为"死活不加载"
+                if (pushChunk(w, dim, cx, cz)) {
+                    pushedChunks.add(key);
+                }
             }
         }
     }
 
-    private void pushChunk(World w, int dim, int cx, int cz) {
+    /** 推送单个区块；返回是否真正发出（false=未生成跳过或发送失败，允许重试） */
+    private boolean pushChunk(World w, int dim, int cx, int cz) {
         // 世界可能已被按需卸载（下界），跳过避免对已卸载世界读写
-        if (Bukkit.getWorld(w.getName()) == null) return;
+        if (Bukkit.getWorld(w.getName()) == null) return false;
         int[] raw = new int[BedrockChunkCodec.HEIGHT * 256];
         java.util.List<int[]> unknown = new java.util.ArrayList<>(); // 未知新版本方块 (x,y,z)
         for (int y = 0; y < BedrockChunkCodec.HEIGHT; y++) {
@@ -1086,13 +1090,14 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         }
         if (allAir) {
             getLogger().info("跳过未生成区块 (" + cx + "," + cz + ") dim=" + dim);
-            return;
+            return false;
         }
         try {
             send(SyncMessage.withDim(SyncMessage.chunk(cx, cz,
                     BedrockChunkCodec.compressB64(BedrockChunkCodec.encode(raw))), dim));
         } catch (Exception e) {
             getLogger().warning("推送区块失败 (" + cx + "," + cz + "): " + e.getMessage());
+            return false;
         }
         // 区块就位后再登记新版本方块（Nukkit 端应用区块时会先清旧登记，顺序不能反）
         for (int[] p : unknown) {
@@ -1101,14 +1106,16 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                 send(SyncMessage.withDim(SyncMessage.unkBlock(p[0], p[1], p[2], mapper.unknownName(sid)), dim));
             }
         }
+        return true;
     }
 
-    /** 不去重强制推送 size*size 区块（DIM_SYNC 补推用）；推送或跳过都标记已推，防止重复请求 */
+    /** 不去重强制推送 size*size 区块（DIM_SYNC 补推用）；只有推送成功才标记，未生成的允许后续重试 */
     private void forcePushChunks(World w, int dim, int pcx, int pcz, int size) {
         for (int dx = 0; dx < size; dx++) {
             for (int dz = 0; dz < size; dz++) {
-                pushedChunks.add(dim + ":" + (pcx + dx) + "," + (pcz + dz));
-                pushChunk(w, dim, pcx + dx, pcz + dz);
+                if (pushChunk(w, dim, pcx + dx, pcz + dz)) {
+                    pushedChunks.add(dim + ":" + (pcx + dx) + "," + (pcz + dz));
+                }
             }
         }
     }
