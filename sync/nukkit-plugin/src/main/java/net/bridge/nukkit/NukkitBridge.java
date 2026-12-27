@@ -1221,8 +1221,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
     // ====================== 动物数量管控（每种最多5只，慢速补充）======================
 
     private static final int ANIMAL_CAP = 2;   // 同种生物上限：猪/羊/牛/鸡各 2 只（2026-12-27 生物过多卡死，5→2）
-    private static final long HERD_SPAWN_INTERVAL_TICKS = 3600L;  // 猪/羊/牛每3分钟1只（2026-12-27 1800→3600）
-    private static final long CHICKEN_SPAWN_INTERVAL_TICKS = 3600L; // 鸡每3分钟1只（2026-12-27 1200→3600）
+    private static final long HERD_SPAWN_INTERVAL_TICKS = 1200L;  // 猪/羊/牛每60秒随机补1只（2026-12-27 按用户要求）
+    private static final long CHICKEN_SPAWN_INTERVAL_TICKS = 1800L; // 鸡每90秒1只（2026-12-27 按用户要求）
     private final java.util.Map<String, Long> lastSpawnByType = new HashMap<>();
     /** 动物补充计时：只在有玩家在线时累加（玩家不在线时暂停） */
     private long onlineAnimalTicks = 0;
@@ -1272,9 +1272,10 @@ public final class NukkitBridge extends PluginBase implements Listener {
             }
             return;
         }
-        // 猪/羊/牛：轮流每 90 秒补 1 只（各类型不超 5）。
+        // 猪/羊/牛：每 60 秒随机选一种补 1 只（各类型不超上限）。
         // 首次见到该类型只记时间不刷：否则开局首刷一种后，
         // 其他类型会因"无记录"被当成该立即补，跟着冒出来
+        List<String> herdEligible = new ArrayList<>();
         for (String type : new String[]{"Pig", "Sheep", "Cow"}) {
             List<Entity> list = byType.getOrDefault(type, new ArrayList<>());
             if (list.size() >= ANIMAL_CAP) continue;
@@ -1283,14 +1284,17 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 lastSpawnByType.put(type, now);
                 continue;
             }
-            if (now - last < HERD_SPAWN_INTERVAL_TICKS) continue;
+            if (now - last >= HERD_SPAWN_INTERVAL_TICKS) herdEligible.add(type);
+        }
+        if (!herdEligible.isEmpty()) {
+            String type = herdEligible.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(herdEligible.size()));
+            List<Entity> list = byType.getOrDefault(type, new ArrayList<>());
             if (spawnAnimalSlow(lv, type)) {
                 lastSpawnByType.put(type, now);
                 getLogger().info("[BridgeSync] 慢速补 " + type + " 1 只（当前 " + (list.size() + 1) + "/" + ANIMAL_CAP + "）");
             }
-            break; // 每轮最多补 1 只，避免同一帧连刷
         }
-        // 鸡：每 60 秒补 1 只（首次只记时间，不立即刷）
+        // 鸡：每 90 秒补 1 只（首次只记时间，不立即刷）
         List<Entity> chickens = byType.getOrDefault("Chicken", new ArrayList<>());
         if (chickens.size() < ANIMAL_CAP) {
             Long last = lastSpawnByType.get("Chicken");
@@ -1649,19 +1653,12 @@ public final class NukkitBridge extends PluginBase implements Listener {
         // 玩家的环境伤害（摔落/溺水等）不同步，与原有行为一致
         if (victim instanceof Player && !byEntity) return;
         // 真实镜像生物免疫本地环境伤害（窒息/摔落/溺水等，虚空除外）：
-        // 它们的血量以 Java 端为准，Java 端环境伤害本就不同步；
-        // 本地环境伤害只会造成"卡方块→闷死→掉肉→Java 原体还在→再实体化"的死循环
-        // （2026-12-27 满地猪肉根因）。窒息时顺带把生物挪到表面，别一直卡在方块里。
+        // 血量以 Java 端为准，防止"卡方块→闷死→掉肉→Java 原体还在→再实体化"死循环。
+        // 落点防埋只在实体化那一刻做（spawnReal 里的 unburyY），
+        // 之后一律不管：不挪位置、不干预，只保证不被环境伤害弄死掉肉。
         if (!byEntity && realKeys.containsKey(victim.getId())
                 && e.getCause() != EntityDamageEvent.CAUSE_VOID) {
             e.setCancelled(true);
-            if (e.getCause() == EntityDamageEvent.CAUSE_SUFFOCATION) {
-                double uy = unburyY(victim.getLevel(), victim.getX(), victim.getY(), victim.getZ());
-                if (!Double.isNaN(uy) && uy != victim.getY()) {
-                    victim.setPosition(new Vector3(victim.getX(), uy, victim.getZ()));
-                    getLogger().info("镜像生物 [" + realKeys.get(victim.getId()) + "] 被埋，已挪到表面 y=" + ((int) uy));
-                }
-            }
             return;
         }
         // 原生动物受击逃跑：优先背向攻击者逃约 4 格（真实镜像生物由 Java 端原版 AI 反应）。
