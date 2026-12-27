@@ -1220,9 +1220,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
 
     // ====================== 动物数量管控（每种最多5只，慢速补充）======================
 
-    private static final int ANIMAL_CAP = 5;   // 同种生物上限：猪/羊/牛/鸡各 5 只
-    private static final long HERD_SPAWN_INTERVAL_TICKS = 1800L;  // 猪/羊/牛每90秒1只
-    private static final long CHICKEN_SPAWN_INTERVAL_TICKS = 1200L; // 鸡60秒1只
+    private static final int ANIMAL_CAP = 2;   // 同种生物上限：猪/羊/牛/鸡各 2 只（2026-12-27 生物过多卡死，5→2）
+    private static final long HERD_SPAWN_INTERVAL_TICKS = 3600L;  // 猪/羊/牛每3分钟1只（2026-12-27 1800→3600）
+    private static final long CHICKEN_SPAWN_INTERVAL_TICKS = 3600L; // 鸡每3分钟1只（2026-12-27 1200→3600）
     private final java.util.Map<String, Long> lastSpawnByType = new HashMap<>();
     /** 动物补充计时：只在有玩家在线时累加（玩家不在线时暂停） */
     private long onlineAnimalTicks = 0;
@@ -1422,7 +1422,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
     // ====================== 镜像生物范围清理（蜘蛛等贴图镜像走这里）======================
 
     /** 该维度生物总数上限（真实+贴图镜像），防止进服瞬间存量生物涌上来刷屏 */
-    private static final int MOB_TOTAL_CAP = 30;
+    private static final int MOB_TOTAL_CAP = 8;
 
     /** 统计某维度生物总数：真实镜像实体 + 贴图镜像 */
     private int countMobsInDim(int dim) {
@@ -2714,7 +2714,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private static final int VIEW_RADIUS_CHUNKS = 9;
 
     /** 生物密度上限：附近同类型生物达到该数量时不再实体化（2026-12-26 冒猪事件） */
-    private static final int MOB_DENSITY_CAP = 15;
+    private static final int MOB_DENSITY_CAP = 3;
     /** 密度统计半径（格） */
     private static final double MOB_DENSITY_RADIUS = 16.0;
 
