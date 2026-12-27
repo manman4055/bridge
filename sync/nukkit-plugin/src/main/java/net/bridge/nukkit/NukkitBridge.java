@@ -1648,6 +1648,22 @@ public final class NukkitBridge extends PluginBase implements Listener {
         }
         // 玩家的环境伤害（摔落/溺水等）不同步，与原有行为一致
         if (victim instanceof Player && !byEntity) return;
+        // 真实镜像生物免疫本地环境伤害（窒息/摔落/溺水等，虚空除外）：
+        // 它们的血量以 Java 端为准，Java 端环境伤害本就不同步；
+        // 本地环境伤害只会造成"卡方块→闷死→掉肉→Java 原体还在→再实体化"的死循环
+        // （2026-12-27 满地猪肉根因）。窒息时顺带把生物挪到表面，别一直卡在方块里。
+        if (!byEntity && realKeys.containsKey(victim.getId())
+                && e.getCause() != EntityDamageEvent.CAUSE_VOID) {
+            e.setCancelled(true);
+            if (e.getCause() == EntityDamageEvent.CAUSE_SUFFOCATION) {
+                double uy = unburyY(victim.getLevel(), victim.getX(), victim.getY(), victim.getZ());
+                if (!Double.isNaN(uy) && uy != victim.getY()) {
+                    victim.setPosition(new Vector3(victim.getX(), uy, victim.getZ()));
+                    getLogger().info("镜像生物 [" + realKeys.get(victim.getId()) + "] 被埋，已挪到表面 y=" + ((int) uy));
+                }
+            }
+            return;
+        }
         // 原生动物受击逃跑：优先背向攻击者逃约 4 格（真实镜像生物由 Java 端原版 AI 反应）。
         // 速度放慢到 0.4/步：太快客户端贴图跟不上，表现为"碰撞箱和贴图分家、打不到"
         if (byEntity && (victim instanceof EntityPig || victim instanceof EntitySheep
@@ -1698,6 +1714,16 @@ public final class NukkitBridge extends PluginBase implements Listener {
     @EventHandler
     public void onEntityDeath(EntityDeathEvent e) {
         Entity ent = e.getEntity();
+        // 镜像生物死亡保险：除非基岩玩家亲手击杀，否则清空掉落。
+        // 镜像的血量以 Java 端为准，非玩家击杀（窒息兜底/同步扣血/指令等）
+        // 在本端掉肉会造成"满地捡不起来的猪肉"，Java 端同样清了非玩家掉落。
+        if (realKeys.containsKey(ent.getId())) {
+            boolean byLocalPlayer = false;
+            if (ent.getLastDamageCause() instanceof EntityDamageByEntityEvent) {
+                byLocalPlayer = ((EntityDamageByEntityEvent) ent.getLastDamageCause()).getDamager() instanceof Player;
+            }
+            if (!byLocalPlayer) e.setDrops(new Item[0]);
+        }
         if (ent instanceof BridgeEnderman) {
             // 只在玩家亲手击杀时掉框架；对端同步来的 setHealth(0) 死亡不重复掉
             boolean byPlayer = false;
