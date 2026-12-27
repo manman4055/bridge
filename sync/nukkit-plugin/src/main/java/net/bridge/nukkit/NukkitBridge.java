@@ -577,7 +577,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
                 return;
             }
             priorityChunkKeys.remove(k);
-            if (!chunkSendPaused(nowTick) && nowTick - lastChunkSendTick >= 5 && tryChunkSendSlot(nowTick)) {
+            if (nowTick - lastChunkSendTick >= 5 && tryChunkSendSlot(nowTick)) {
                 return;
             }
             // 超出预算：拦截并排队，稍后由 tick 限速补发（去重防重复排队）
@@ -1819,7 +1819,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
             } else {
                 sendBudget = 2;
             }
-        } else if (!chunkSendPaused(nowTick) && nowTick - lastChunkSendTick >= 5
+        } else if (nowTick - lastChunkSendTick >= 5
                 && (!priorityChunkPk.isEmpty() || !pendingChunkPk.isEmpty())
                 && tryChunkSendSlot(nowTick)) {
             sendBudget = 1;

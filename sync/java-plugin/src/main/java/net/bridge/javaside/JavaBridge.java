@@ -699,6 +699,18 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                 // 对端一个区块都收不到（2026-12-27 单独重启基岩端后全图空白）。
                 // 必须清空，按当前会话重新全量同步。
                 pushedChunks.clear();
+                // 补一次延迟上报：对端握手时本端玩家可能还没登录完（启动竞态，
+                // 2026-12-27 JavaBot 比链路早一秒上线，镜像名单漏人），
+                // 5 秒后再报一次在线玩家，保证基岩端玩家列表完整
+                Bukkit.getScheduler().runTaskLater(this, () -> {
+                    if (link == null || !link.isConnected()) return;
+                    for (Player p : Bukkit.getOnlinePlayers()) {
+                        int dim = dimOf(p.getWorld());
+                        send(SyncMessage.withDim(SyncMessage.playerJoin(p.getUniqueId().toString(), p.getName(),
+                                p.getLocation().getX(), p.getLocation().getY(), p.getLocation().getZ(),
+                                p.getLocation().getYaw(), p.getLocation().getPitch(), (float) p.getHealth()), dim));
+                    }
+                }, 100L);
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     int dim = dimOf(p.getWorld());
                     send(SyncMessage.withDim(SyncMessage.playerJoin(p.getUniqueId().toString(), p.getName(),
