@@ -30,6 +30,7 @@ import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.event.player.PlayerRespawnEvent;
 import cn.nukkit.event.server.DataPacketSendEvent;
 import cn.nukkit.event.server.DataPacketReceiveEvent;
+import cn.nukkit.event.server.QueryRegenerateEvent;
 import cn.nukkit.event.player.PlayerCommandPreprocessEvent;
 import cn.nukkit.item.Item;
 import cn.nukkit.level.Level;
@@ -137,6 +138,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
     /** 玩家上次移动的 tick 与上次参考位置：呆住不动超过 2 秒暂停区块补发 */
     private long lastMoveTick = Long.MIN_VALUE / 2;
     private double lastRefX = Double.NaN, lastRefZ = Double.NaN;
+    /** 上次刷新 MOTD 在线人数的 tick：Nukkit 0.14.3 的 QueryRegenerateEvent 只在启动时算一次，之后永远显示 0 */
+    private int lastQueryCountTick = Integer.MIN_VALUE / 2;
 
     /** 玩家呆住不动超过 2 秒（且开局突发已结束）时暂停区块补发，一动就恢复 */
     private boolean chunkSendPaused(int nowTick) {
@@ -1790,6 +1793,21 @@ public final class NukkitBridge extends PluginBase implements Listener {
         tickMobAI(Server.getInstance().getTick());
         tickMirrorCleanup();
         tickDeferredSpawns();
+        // MOTD 在线人数：Nukkit 0.14.3 的 QueryRegenerateEvent 只在启动时统计一次，
+        // 且 MOTD 字符串也只在启动时拼一次，之后列表页永远显示 0。
+        // 每秒刷新：本端真实玩家 + Java 端镜像玩家（JavaBot 也算真人），再重推一次 MOTD 字符串。
+        int queryTick = Server.getInstance().getTick();
+        if (queryTick - lastQueryCountTick >= 20) {
+            lastQueryCountTick = queryTick;
+            try {
+                QueryRegenerateEvent q = Server.getInstance().getQueryInformation();
+                if (q != null) {
+                    q.setPlayerCount(Server.getInstance().getOnlinePlayers().size() + remotePlayers.size());
+                    Server.getInstance().getNetwork().setName(Server.getInstance().getMotd());
+                }
+            } catch (Throwable ignored) {
+            }
+        }
         // 限速发送区块包：开局前 9 个（3x3）按每 tick 2 个快速发完；
         // 之后每秒最多 3 个（tick 每 5 tick 跑一次，按秒窗口计数），避免进服瞬间
         // 几十个区块包挤在同一帧，客户端主线程解析不过来直接卡死
