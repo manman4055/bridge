@@ -585,12 +585,49 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         }
     }
 
-    /** 下界安全落点：从 y=33 起向上找第一块实心方块 */
+    /** 下界安全落点：从 y=33 起向上找第一块实心方块，且上方两格净空（防头部埋墙窒息） */
     private static int netherGroundY(World w, int x, int z) {
         for (int y = 33; y < 126; y++) {
-            if (w.getBlockAt(x, y, z).getType().isSolid() && !w.getBlockAt(x, y + 1, z).getType().isSolid()) return y + 1;
+            if (w.getBlockAt(x, y, z).getType().isSolid()
+                    && !w.getBlockAt(x, y + 1, z).getType().isSolid()
+                    && !w.getBlockAt(x, y + 2, z).getType().isSolid()) return y + 1;
         }
         return 64;
+    }
+
+    /** 下界传送落点：在 (bx,bz) 附近按距离螺旋搜索一个 2×2 足印全净空
+     *  （脚 y 与头 y+1 四列全空气、至少一列 y-1 实心作支撑）、且不与下界门
+     *  重叠的位置；找不到退回原坐标 y=64。返回 {x, y, z}。 */
+    private int[] netherSafeSpot(World w, int bx, int bz) {
+        int[] anchor = portalAnchors.get(1);
+        for (int r = 0; r <= 8; r++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    int cx = bx + dx, cz = bz + dz;
+                    // 避开下界门（锚点 x±3、z±1 范围），防止落进门里来回弹
+                    if (anchor != null && Math.abs(cx - anchor[0]) <= 3 && Math.abs(cz - anchor[2]) <= 1) continue;
+                    int y = footprintGroundY(w, cx, cz);
+                    if (y > 0) return new int[]{cx, y, cz};
+                }
+            }
+        }
+        return new int[]{bx, 64, bz};
+    }
+
+    /** 2×2 足印四列在 y、y+1 全空气且至少一列 y-1 实心，返回 y；不安全返回 0 */
+    private static int footprintGroundY(World w, int x, int z) {
+        int[][] cols = {{x, z}, {x + 1, z}, {x, z + 1}, {x + 1, z + 1}};
+        for (int y = 33; y < 126; y++) {
+            boolean support = false, clear = true;
+            for (int[] c : cols) {
+                if (w.getBlockAt(c[0], y, c[1]).getType().isSolid()
+                        || w.getBlockAt(c[0], y + 1, c[1]).getType().isSolid()) { clear = false; break; }
+                if (w.getBlockAt(c[0], y - 1, c[1]).getType().isSolid()) support = true;
+            }
+            if (clear && support) return y;
+        }
+        return 0;
     }
 
     // ====================== 末地传送门 ======================
@@ -1066,15 +1103,20 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                     if (m.has("cx") && m.has("cz")) {
                         int rcx = SyncMessage.i(m, "cx"), rcz = SyncMessage.i(m, "cz");
                         int r = Math.min(4, SyncMessage.i(m, "radius"));
+                        // 修复：请求可能来自下界/末地玩家，必须按消息里的 dim 取对应世界，
+                        // 不能写死主世界（否则下界区块永远同步不过去，客户端卡「生成地形」）
+                        int rdim = m.has("dim") ? SyncMessage.dimOf(m) : 0;
+                        World rw = rdim == 1 ? ensureNetherWorld() : (rdim == 2 ? ensureEndWorld() : worldOf(rdim));
+                        if (rw == null) break;
                         // force 缺省 true（兼容旧对端）：true=强制重推（修复存档坏地形），
                         // false=去重补推（单一地形来源的例行补推，避免重复推送风暴）
                         boolean force = !m.has("force") || m.get("force").getAsBoolean();
                         if (force) {
-                            getLogger().info("收到区块强制补推请求 (" + rcx + "," + rcz + ") 半径 " + r);
-                            forcePushChunks(Bukkit.getWorlds().get(0), 0, rcx, rcz, r * 2 + 1);
+                            getLogger().info("收到区块强制补推请求 dim=" + rdim + " (" + rcx + "," + rcz + ") 半径 " + r);
+                            forcePushChunks(rw, rdim, rcx, rcz, r * 2 + 1);
                         } else {
-                            getLogger().info("收到区块补推请求 (" + rcx + "," + rcz + ") 半径 " + r + "（去重）");
-                            queueChunksAround(0, rcx, rcz, r);
+                            getLogger().info("收到区块补推请求 dim=" + rdim + " (" + rcx + "," + rcz + ") 半径 " + r + "（去重）");
+                            queueChunksAround(rdim, rcx, rcz, r);
                         }
                     } else {
                         sendChunksAroundSpawn(Math.min(6, SyncMessage.i(m, "radius")));
@@ -1108,15 +1150,26 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                     }
                 }
                 int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
-                int y = dim == 1 ? netherGroundY(w, bx, bz)
-                        : w.getHighestBlockYAt(bx, bz) + 1;
+                int y;
+                if (dim == 1) {
+                    // 玩家足印跨 2×2 四列，单列检查不够（会埋头窒息）；
+                    // 在落点附近螺旋搜索足印全净空、且不与传送门重叠的安全点
+                    int[] s = netherSafeSpot(w, bx, bz);
+                    bx = s[0]; bz = s[2];
+                    x = bx + 0.5; z = bz + 0.5;
+                    y = s[1];
+                } else {
+                    y = w.getHighestBlockYAt(bx, bz) + 1;
+                }
                 EntityPlayer ep = remotePlayers.get(id);
                 if (ep != null) {
                     Integer prev = remotePlayerDims.get(id);
                     ep.setLocation(x, y, z, 0f, 0f);
                     if (prev == null || prev != dim) mirrorDimSwitch(id, ep, dim);
                 }
-                queueChunksAround(dim, bx >> 4, bz >> 4, 2);
+                // 落点 3×3 区块同步推完再通知传送：消息按序到达，基岩端先有地形，
+                // 玩家不会在旧地形里窒息（此前异步排队导致传送先于地形应用）
+                forcePushChunks(w, dim, (bx >> 4) - 1, (bz >> 4) - 1, 3);
                 send(SyncMessage.dimReady(id, dim, x, y, z));
                 getLogger().info("传送门旅行: " + id + " -> dim" + dim + " (" + bx + "," + y + "," + bz + ")");
                 break;
