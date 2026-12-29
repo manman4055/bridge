@@ -151,11 +151,16 @@ public final class NukkitBridge extends PluginBase implements Listener {
         return nowTick - lastMoveTick > 40;
     }
 
-    /** 限速闸口：每秒最多 2 个区块，放行返回 true */
+    /** 切维度后的加速窗口截止 tick：窗口内区块发送限速放宽到 6 个/秒。
+     *  下界/末地是空白世界，地形全靠同步，2/秒铺满视距要 40 秒以上，
+     *  玩家早就走到未同步区域掉虚空了；窗口结束后回落防手机卡死 */
+    private volatile long dimBoostUntilTick = Long.MIN_VALUE / 2;
+    /** 限速闸口：平时每秒最多 2 个区块，加速窗口内 6 个/秒，放行返回 true */
     private boolean tryChunkSendSlot(int nowTick) {
         int sec = nowTick / 20;
         if (sec != rateWindowSec) { rateWindowSec = sec; rateWindowSent = 0; }
-        if (rateWindowSent >= 2) return false;
+        int budget = nowTick < dimBoostUntilTick ? 6 : 2;
+        if (rateWindowSent >= budget) return false;
         rateWindowSent++;
         lastChunkSendTick = nowTick;
         return true;
@@ -390,11 +395,48 @@ public final class NukkitBridge extends PluginBase implements Listener {
         }
     }
 
-    /** 本地玩家切换维度：通知对端 + 重发镜像 */
+    /** 本地玩家切换维度：通知对端 + 重发镜像 + 开启区块加速窗口 */
     private void onLocalDimChanged(Player p, int dim) {
         send(SyncMessage.playerDim(p.getUniqueId().toString(), dim));
         resendMirrorsTo(p);
+        if (dim != 0) {
+            // 进入空白世界（下界/末地）：20 秒内区块发送放宽到 6 个/秒，
+            // 让玩家周围地形尽快铺满；同时把待发送队列里其他维度的区块
+            // 排后（pickNextChunk 已按维度优先），避免抢额度
+            dimBoostUntilTick = Server.getInstance().getTick() + 400L;
+        }
         getLogger().info(p.getName() + " 切换维度 -> " + (dim == 1 ? "下界" : dim == 2 ? "末地" : "主世界"));
+    }
+
+    /** 玩家所在区块 key（含维度） */
+    private static String chunkKey(int dim, double x, double z) {
+        return dim + ":" + ((int) Math.floor(x) >> 4) + "," + ((int) Math.floor(z) >> 4);
+    }
+
+    /** 防掉虚空：下界/末地是空白世界，地形靠 Java 端渐进同步。玩家走到
+     *  尚未同步的区块时脚下是空气，会直接掉进虚空（日志实证：进下界后
+     *  从 y=58 一路掉到 y=-40 摔出世界）。此地每 tick 检查：玩家所在
+     *  区块尚未同步时，把玩家悬停在进入时的 y 上（保留水平移动），
+     *  地形同步到位后自动恢复重力。 */
+    private final Map<java.util.UUID, Double> voidHoverY = new HashMap<>();
+    private void tickVoidGuard() {
+        for (Player p : Server.getInstance().getOnlinePlayers().values()) {
+            int dim;
+            try { dim = dimOf(p.getLevel()); } catch (Exception ignored) { continue; }
+            if (dim == 0) { voidHoverY.remove(p.getUniqueId()); continue; }
+            if (syncedChunks.contains(chunkKey(dim, p.getX(), p.getZ()))) {
+                voidHoverY.remove(p.getUniqueId());
+                continue;
+            }
+            // 未同步区块：悬停。y<10 说明已经掉进虚空（如重登），拉到 y=45 等地形
+            double hover = Math.max(p.getY(), 45.0);
+            Double prev = voidHoverY.put(p.getUniqueId(), hover);
+            if (prev == null || Math.abs(prev - p.getY()) > 0.01) {
+                p.setMotion(new cn.nukkit.math.Vector3(0, 0, 0));
+                p.teleportImmediate(new cn.nukkit.level.Location(p.getX(), hover, p.getZ(),
+                        p.getYaw(), p.getPitch(), p.getLevel()));
+            }
+        }
     }
 
     private void loadConfig() {
@@ -1940,6 +1982,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
         tickMobAI(Server.getInstance().getTick());
         tickMirrorCleanup();
         tickDeferredSpawns();
+        tickVoidGuard();
         // MOTD 在线人数：Nukkit 0.14.3 的 QueryRegenerateEvent 只在启动时统计一次，
         // 且 MOTD 字符串也只在启动时拼一次，之后列表页永远显示 0。
         // 每秒刷新：本端真实玩家 + Java 端镜像玩家（JavaBot 也算真人），再重推一次 MOTD 字符串。
