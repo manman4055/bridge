@@ -602,6 +602,24 @@ public final class JavaBridge extends JavaPlugin implements Listener {
             Location s = ow.getSpawnLocation();
             int px = s.getBlockX() + 3, pz = s.getBlockZ() + 3;
             int py = ow.getHighestBlockYAt(px, pz) + 1;
+            getLogger().info("建门扫描: px=" + px + " pz=" + pz + " highest+1=" + py);
+            // 基岩 0.14 世界高度 128：门必须建在基岩端可达高度。
+            if (py > 120) py = 120;
+            // 2026-12-30 根因修复：getHighestBlockYAt 返回的是最高方块上一格的空位，
+            // 再 +1 后起点悬在门顶上方一格的空气里——旧扫描脚下碰到空气就断，
+            // 永远穿不到门框，每重启照爬 5 格（实测 87→92）。
+            // 现在空气与旧门框（黑曜石/门方块）一起向下穿，落到第一块非门框实心地面上；
+            // 最低一块门框黑曜石是当年替换掉的地表，其上一格才是原门锚点，回抬 1。
+            boolean skippedFrame = false;
+            while (py > 1) {
+                Material below = ow.getBlockAt(px, py - 1, pz).getType();
+                if (below == Material.AIR || below == Material.OBSIDIAN || below == Material.NETHER_PORTAL) {
+                    if (below != Material.AIR) skippedFrame = true;
+                    py--;
+                } else break;
+            }
+            if (skippedFrame) py++;
+            getLogger().info("建门锚点: " + px + "," + py + "," + pz);
             buildPortal(ow, px, py, pz, 0);
             portalAnchors.put(0, new int[]{px, py, pz});
             // 启动 5 秒后清理主世界锚点附近的历史残留门（等区块加载完）
@@ -644,6 +662,10 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         ne = new org.bukkit.WorldCreator("world_nether").environment(World.Environment.NETHER).createWorld();
         if (ne == null) return null;
         getLogger().info("下界世界按需加载完成（玩家进传送门触发）");
+        // 下界卸载期间 pushedChunks 仍保留上次会话的 dim=1 记录，重新加载后
+        // 补推请求会被去重跳过，客户端收不到下界地形（2026-12-31 用户报告）。
+        // 清掉 dim=1 的记录，让下界区块按当前会话重新推送
+        pushedChunks.removeIf(k -> k.startsWith("1:"));
         buildNetherPortal(ne);
         cleanupStrayPortals(ne, 1);
         netherLastUse = System.currentTimeMillis();
@@ -666,12 +688,26 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         }
     }
 
-    /** 下界安全落点：从 y=33 起向上找第一块实心方块，且上方两格净空（防头部埋墙窒息） */
+    /** 下界安全落点：从 y=33 起向上找第一块实心方块，且上方两格净空（防头部埋墙窒息）。
+     *  2026-12-30：与主世界锚点同款修复——空气与旧门框（黑曜石/门方块）一起向下穿，
+     *  最低一块门框的上面一格即原门锚点（回抬 1），防止每次重启爬高。 */
     private static int netherGroundY(World w, int x, int z) {
         for (int y = 33; y < 126; y++) {
             if (w.getBlockAt(x, y, z).getType().isSolid()
                     && !w.getBlockAt(x, y + 1, z).getType().isSolid()
-                    && !w.getBlockAt(x, y + 2, z).getType().isSolid()) return y + 1;
+                    && !w.getBlockAt(x, y + 2, z).getType().isSolid()) {
+                int py = y + 1;
+                boolean skippedFrame = false;
+                while (py > 1) {
+                    Material below = w.getBlockAt(x, py - 1, z).getType();
+                    if (below == Material.AIR || below == Material.OBSIDIAN || below == Material.NETHER_PORTAL) {
+                        if (below != Material.AIR) skippedFrame = true;
+                        py--;
+                    } else break;
+                }
+                if (skippedFrame) py++;
+                return py;
+            }
         }
         return 64;
     }
@@ -696,17 +732,19 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         return new int[]{bx, 64, bz};
     }
 
-    /** 2×2 足印四列在 y、y+1 全空气且至少一列 y-1 实心，返回 y；不安全返回 0 */
+    /** 2×2 足印四列在 y、y+1 全空气且四列 y-1 全实心，返回 y；不安全返回 0。
+     *  2026-12-30 修复：原来只要求「至少一列」y-1 实心，玩家落点自身列下方可能是
+     *  十几格深的空洞（旁边堡垒墙给了假支撑），进门就往下掉——必须四列全实心。 */
     private static int footprintGroundY(World w, int x, int z) {
         int[][] cols = {{x, z}, {x + 1, z}, {x, z + 1}, {x + 1, z + 1}};
         for (int y = 33; y < 126; y++) {
-            boolean support = false, clear = true;
+            boolean ok = true;
             for (int[] c : cols) {
                 if (w.getBlockAt(c[0], y, c[1]).getType().isSolid()
-                        || w.getBlockAt(c[0], y + 1, c[1]).getType().isSolid()) { clear = false; break; }
-                if (w.getBlockAt(c[0], y - 1, c[1]).getType().isSolid()) support = true;
+                        || w.getBlockAt(c[0], y + 1, c[1]).getType().isSolid()
+                        || !w.getBlockAt(c[0], y - 1, c[1]).getType().isSolid()) { ok = false; break; }
             }
-            if (clear && support) return y;
+            if (ok) return y;
         }
         return 0;
     }
@@ -1293,10 +1331,18 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                     ep.setLocation(x, y, z, 0f, 0f);
                     if (prev == null || prev != dim) mirrorDimSwitch(id, ep, dim);
                 }
-                // 落点 3×3 区块同步推完再通知传送：消息按序到达，基岩端先有地形，
-                // 玩家不会在旧地形里窒息（此前异步排队导致传送先于地形应用）
-                forcePushChunks(w, dim, (bx >> 4) - 1, (bz >> 4) - 1, 3);
+                // 2026-12-30 用户指令：基岩端地狱传送太慢，先只推落点 1 个区块就通知
+                // 传送（传送等待从 9×83KB 降到 1×83KB）。基岩端会在 DIM_READY 里把
+                // 落点区块直发客户端后再传送，不会掉虚空；其余 3×3 在 dimReady 之后
+                // 补推，走基岩端突发队列（2 块/tick）跟上
+                forcePushChunks(w, dim, bx >> 4, bz >> 4, 1);
                 send(SyncMessage.dimReady(id, dim, x, y, z));
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        if (dx == 0 && dz == 0) continue;
+                        pushChunk(w, dim, (bx >> 4) + dx, (bz >> 4) + dz);
+                    }
+                }
                 getLogger().info("传送门旅行: " + id + " -> dim" + dim + " (" + bx + "," + y + "," + bz + ")");
                 break;
             }

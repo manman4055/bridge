@@ -722,10 +722,42 @@ public final class NukkitBridge extends PluginBase implements Listener {
         }
     }
 
+    /** 按维度:区块键从两个待发队列里取出区块包（跨维度传送前直发用），取不到返回 null */
+    private FullChunkDataPacket takeQueuedChunk(String key) {
+        FullChunkDataPacket out = takeFromChunkDeque(priorityChunkPk, key);
+        if (out == null) out = takeFromChunkDeque(pendingChunkPk, key);
+        return out;
+    }
+
+    private FullChunkDataPacket takeFromChunkDeque(java.util.ArrayDeque<Object[]> dq, String key) {
+        java.util.Iterator<Object[]> it = dq.iterator();
+        while (it.hasNext()) {
+            Object[] item = it.next();
+            FullChunkDataPacket pk = (FullChunkDataPacket) item[1];
+            if (((Integer) item[0] + ":" + pk.chunkX + "," + pk.chunkZ).equals(key)) {
+                it.remove();
+                return pk;
+            }
+        }
+        return null;
+    }
+
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
         int dim = dimOf(p.getLevel());
+        if (dim == 1) {
+            // 存档位置在下界（上次退出时人在下界）：0.14 客户端登录时总是主世界
+            // 状态，走"切下界→再切回"会来回切换卡死加载界面。直接放回主世界
+            // 出生点，客户端从头到尾都在主世界，想进下界走门（已验证全通）
+            Level ow = Server.getInstance().getDefaultLevel();
+            Vector3 spawn = ow.getSpawnLocation();
+            p.teleportImmediate(new Location(spawn.getX(), spawn.getY(), spawn.getZ(), 0, 0, ow));
+            p.setDimension();
+            localPlayerDims.put(p.getUniqueId(), 0);
+            dim = 0;
+            getLogger().info("[BridgeSync] 玩家存档在下界，已直接放回主世界出生点（避免维度来回切换卡死）");
+        }
         localPlayerDims.put(p.getUniqueId(), dim);
         send(SyncMessage.withDim(SyncMessage.playerJoin(p.getUniqueId().toString(), p.getName(),
                 p.getX(), p.getY(), p.getZ(), (float) p.getYaw(), (float) p.getPitch(), (float) p.getHealth()), dim));
@@ -769,7 +801,11 @@ public final class NukkitBridge extends PluginBase implements Listener {
         // 靠"当前所在维度"判断会漏掉下界死亡 → 玩家永远卡在下界回不来（2026-12-30 用户报告）
         String pid = p.getUniqueId().toString();
         Integer diedDim = diedDims.remove(pid);
-        if (diedDim == null) diedDim = dimOf(p.getLevel());
+        // 只信死亡时记录的维度：登录流程也会触发 Respawn 事件（0.14 客户端进服
+        // 会发 respawn），此时没有死亡记录却按"当前维度"兜底，会把存档在下界的
+        // 玩家误判成"下界死亡"送回主世界——客户端先收切下界包又被拽回主世界，
+        // 来回切换卡死在加载界面（2026-12-31 用户报告）
+        if (diedDim == null) return;
         if (diedDim != 1) return;
         getServer().getScheduler().scheduleDelayedTask(() -> {
             if (!p.isOnline()) return;
@@ -833,6 +869,11 @@ public final class NukkitBridge extends PluginBase implements Listener {
         // 重置补充计时：下次进服立即补 1 只
         lastSpawnByType.clear();
         onlineAnimalTicks = 0;
+        // 新客户端进来本地没有任何区块，同步记录必须清空按新会话重发；
+        // 否则下界等维度的区块被旧记录拦住，客户端卡在加载界面（2026-12-31 用户报告）
+        syncedChunks.clear();
+        requestedChunks.clear();
+        chunkFailCounts.clear();
         getLogger().info("[BridgeSync] 玩家全部退出，已清理生物/掉落物 " + toRemove.size() + " 个");
     }
 
@@ -1061,21 +1102,51 @@ public final class NukkitBridge extends PluginBase implements Listener {
         if (dim == 2 && endLevel == null) ensureEnd(); // 末地按需加载
         Level target = levelOf(dim);
         if (target == null) return;
+        // 2026-12-30 用户指令：落点区块直发客户端（绕过限速队列），客户端先有脚下
+        // 地形再收到 MOVE 传送包，不会先掉虚空。Java 端 DIM_TRAVEL 现在只先推落点 1 块，
+        // 这里通常能在队列里拿到；拿不到但已同步过就从 Level 重建。
+        // 2026-12-30 修正：直发改到 setDimension() 之后。0.14 的 FullChunkDataPacket
+        // 没有维度字段，客户端按「当前维度」缓存区块——切换维度前直发，真实客户端
+        // 会把下界区块写进主世界缓存，维度切换后卡死在「生成地形」加载界面
+        // （14:18 YUMAN 实证：直发后 89 秒零区块请求；探针无维度状态机测不出）。
+        int ncx = ((int) x) >> 4, ncz = ((int) z) >> 4;
+        String landKey = dim + ":" + ncx + "," + ncz;
+        boolean directSent = false;
+        FullChunkDataPacket landPk = takeQueuedChunk(landKey);
+        if (landPk == null && syncedChunks.contains(landKey)) {
+            BaseFullChunk c = target.getChunk(ncx, ncz, false);
+            if (c != null) {
+                landPk = new FullChunkDataPacket();
+                landPk.chunkX = ncx; landPk.chunkZ = ncz; landPk.order = 0;
+                landPk.data = serializeChunkNative(c);
+            }
+        }
         p.teleportImmediate(new Location(x, y, z, 0, 0, target));
         // teleportImmediate 立即下发 MOVE_PLAYER mode=1（teleport() 会等 3×3 区块
         // 全部走原生通道发完才发位置，而桥推送的区块不进 usedChunks，客户端永远收不到新坐标）
         p.setDimension(); // 发 ChangeDimensionPacket（读取当前 level 的维度）
+        if (landPk != null) {
+            inChunkDrain = true;
+            try {
+                p.batchDataPacket(landPk);
+            } finally {
+                inChunkDrain = false;
+            }
+            pendingChunkPkKeys.remove(landKey);
+            directSent = true;
+            getLogger().info("[BridgeSync] 落点区块 (" + ncx + "," + ncz + ") dim=" + dim + " 切维度后直发");
+        }
         localPlayerDims.put(p.getUniqueId(), dim);
         lastPlayerMove.remove(p.getUniqueId().toString());
         // 换维度重新武装开局突发：客户端在新维度没有任何地形，且加载界面里
         // 玩家无法移动——若沿用「呆住暂停补发」，区块会被无限期扣住，地形
         // 永远发不出去，客户端卡死在加载界面（2026-12-27 地狱一直卡加载地形）
-        initialBurstRemaining = 9;
+        // 落点区块已直发，突发额度相应减 1
+        initialBurstRemaining = directSent ? 8 : 9;
         burstStartTick = Server.getInstance().getTick();
         lastMoveTick = Server.getInstance().getTick();
         lastRefX = Double.NaN; lastRefZ = Double.NaN;
         priorityChunkKeys.clear();
-        int ncx = ((int) x) >> 4, ncz = ((int) z) >> 4;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 2; dz++) {
                 priorityChunkKeys.add(dim + ":" + (ncx + dx) + "," + (ncz + dz));
