@@ -47,6 +47,7 @@ import cn.nukkit.nbt.tag.ListTag;
 import cn.nukkit.network.protocol.AddEntityPacket;
 import cn.nukkit.network.protocol.AddPlayerPacket;
 import cn.nukkit.network.protocol.DataPacket;
+import cn.nukkit.network.protocol.EntityEventPacket;
 import cn.nukkit.network.protocol.FullChunkDataPacket;
 import cn.nukkit.network.protocol.InteractPacket;
 import cn.nukkit.network.protocol.MoveEntityPacket;
@@ -112,6 +113,9 @@ public final class NukkitBridge extends PluginBase implements Listener {
      *  超时未同步则允许重新请求：请求或响应在隧道中丢失时，若永久去重，
      *  该区块在客户端将永远不可见（能交互但无贴图、进不去）。 */
     private final Map<String, Long> requestedChunks = new java.util.concurrent.ConcurrentHashMap<>();
+    /** 区块补推失败计数：连续 2 次未同步后改发 force=true，绕过 Java 端 pushedChunks 去重
+     *  （Java 端标记已推但下界世界未就绪丢弃过区块时，普通请求会被永久去重跳过 → 地形永远不到 → 盘旋） */
+    private final Map<String, Integer> chunkFailCounts = new java.util.concurrent.ConcurrentHashMap<>();
     /** 客户端请求但尚未同步的区块队列：限速向 Java 补齐，让地形线性加载 */
     private final java.util.ArrayDeque<int[]> pendingChunkReqs = new java.util.ArrayDeque<>();
     private final Set<String> pendingChunkReqKeys = new HashSet<>();
@@ -214,6 +218,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
     private final Map<String, double[]> lastPlayerMove = new HashMap<>();
     /** 本地玩家上次所在维度 */
     private final Map<UUID, Integer> localPlayerDims = new HashMap<>();
+    /** 玩家死亡时所在维度：重生事件里 level 可能已切走，不能靠"当前维度"判断（下界死亡卡死修复） */
+    private final Map<String, Integer> diedDims = new HashMap<>();
     /** 本地生物上次广播位置 */
     private final Map<Long, double[]> lastEntityMove = new HashMap<>();
     /** 传送门冷却（uuid -> 下次可触发的 tick） */
@@ -759,15 +765,20 @@ public final class NukkitBridge extends PluginBase implements Listener {
     @EventHandler
     public void onRespawn(PlayerRespawnEvent e) {
         Player p = e.getPlayer();
-        if (dimOf(p.getLevel()) != 1) return;
+        // 用死亡时记录的维度判断：重生事件触发时 level 可能已被原版切走或时序错位，
+        // 靠"当前所在维度"判断会漏掉下界死亡 → 玩家永远卡在下界回不来（2026-12-30 用户报告）
+        String pid = p.getUniqueId().toString();
+        Integer diedDim = diedDims.remove(pid);
+        if (diedDim == null) diedDim = dimOf(p.getLevel());
+        if (diedDim != 1) return;
         getServer().getScheduler().scheduleDelayedTask(() -> {
-            if (!p.isOnline() || dimOf(p.getLevel()) != 1) return;
+            if (!p.isOnline()) return;
             Level ow = Server.getInstance().getDefaultLevel();
             Vector3 spawn = ow.getSpawnLocation();
-            p.teleportImmediate(new Location(spawn.getX(), spawn.getY(), spawn.getZ(), 0, 0, ow));
-            p.setDimension();
-            localPlayerDims.put(p.getUniqueId(), 0);
-            onLocalDimChanged(p, 0);
+            // 走跨维度传送通道（维度包+突发重武装+镜像刷新），裸 teleportImmediate
+            // 不发 ChangeDimensionPacket，客户端会卡在旧维度视图
+            teleportLocalCrossDim(p, 0, spawn.getX(), spawn.getY(), spawn.getZ());
+            getLogger().info("[BridgeSync] 下界死亡玩家 " + p.getName() + " 已送回主世界出生点");
         }, 10);
     }
 
@@ -855,6 +866,8 @@ public final class NukkitBridge extends PluginBase implements Listener {
     @EventHandler
     public void onPlayerDeath(PlayerDeathEvent e) {
         try {
+            // 记录死亡维度，供重生时判断是否需要跨维度送回（下界死亡卡死修复）
+            diedDims.put(e.getEntity().getUniqueId().toString(), dimOf(e.getEntity().getLevel()));
             String text = e.getDeathMessage() != null ? e.getDeathMessage().toString() : e.getEntity().getName() + " died";
             send(SyncMessage.death(text));
         } catch (Exception ignored) {}
@@ -883,6 +896,12 @@ public final class NukkitBridge extends PluginBase implements Listener {
             if (v.eid != pk.target) continue;
             float dmg = attackDamageOf(damager.getInventory().getItemInHand());
             send(SyncMessage.damage(v.uuid.toString(), damager.getUniqueId().toString(), dmg));
+            // 受击动画：镜像不是本端实体，原版不会播受击闪红，手动补发
+            // EntityEventPacket(HURT_ANIMATION)，否则 Java 玩家被打掉血却毫无反馈
+            EntityEventPacket hurt = new EntityEventPacket();
+            hurt.eid = v.eid;
+            hurt.event = EntityEventPacket.HURT_ANIMATION;
+            broadcast(hurt, v.dim);
             getLogger().info("[BridgeSync] PVP " + damager.getName() + " -> Java:" + v.name
                     + " dmg=" + dmg);
             return;
@@ -2171,8 +2190,14 @@ public final class NukkitBridge extends PluginBase implements Listener {
                     Long lastReq = requestedChunks.get(key);
                     if (!syncedChunks.contains(key) && (lastReq == null || now - lastReq >= 100)) {
                         requestedChunks.put(key, now);
+                        // 连续 2 次请求仍未同步：改发 force=true 强制 Java 端重推，
+                        // 绕过其 pushedChunks 去重（该区块可能被"世界未就绪"丢弃过但已标记）
+                        int fails = chunkFailCounts.merge(key, 1, Integer::sum);
+                        boolean force = fails >= 2;
+                        if (force) getLogger().info("[BridgeSync] 区块 " + key + " 连续 " + fails
+                                + " 次未同步，强制重推");
                         send(SyncMessage.withDim(SyncMessage.syncRequest(1,
-                                p.getFloorX() >> 4, p.getFloorZ() >> 4, false), dim2));
+                                p.getFloorX() >> 4, p.getFloorZ() >> 4, force), dim2));
                     }
                 }
                 // 客户端请求的区块限速补齐：每秒最多 4 个，且只补仍在玩家
@@ -2768,6 +2793,7 @@ public final class NukkitBridge extends PluginBase implements Listener {
             pk.chunkX = cx; pk.chunkZ = cz; pk.order = 0; pk.data = serializeChunkNative(chunk);
             // 先标记再广播：本插件发出的区块包在 DataPacketSendEvent 里放行
             syncedChunks.add(dim + ":" + cx + "," + cz);
+            chunkFailCounts.remove(dim + ":" + cx + "," + cz); // 同步成功，重置强制重推计数
             // 地形就位后补生成此前挂起的实体（同线程调度，无并发问题）
             if (!pendingSpawns.isEmpty()) {
                 List<String> ready = new ArrayList<>();

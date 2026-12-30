@@ -40,6 +40,9 @@ import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.world.PortalCreateEvent;
+import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -452,6 +455,79 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         getLogger().info(p.getName() + " 切换维度 -> " + (to == 1 ? "下界" : "主世界"));
     }
 
+    // ====================== 传送门泛滥治理（2026-12-30 用户报告"地狱门多到离谱"）======================
+    // 根因：原版过门逻辑每次穿越都会在落点自动建新门（PortalCreateEvent），
+    // JavaBot/真实 Java 玩家反复过门，几天下来两个世界门泛滥成灾。
+    // 治理：① 拦截一切原版建门；② 接管过门传送（走桥自己的锚点，不触发原版建门）；
+    //      ③ 启动/下界加载时清理锚点附近的原版残留门。
+
+    /** 原版建门一律取消（桥自己建门走 setType，不触发此事件，无冲突） */
+    @EventHandler
+    public void onPortalCreate(PortalCreateEvent e) {
+        e.setCancelled(true);
+        getLogger().info("已拦截原版建门 (" + e.getWorld().getName() + ")，防止传送门泛滥");
+    }
+
+    /** 接管原版过门：取消原版传送与建门，改走桥的锚点传送（与基岩端同一套落点） */
+    @EventHandler
+    public void onPlayerPortal(PlayerPortalEvent e) {
+        e.setCancelled(true);
+        Player p = e.getPlayer();
+        int from = dimOf(e.getFrom().getWorld());
+        int targetDim = from == 0 ? 1 : 0;
+        World w = targetDim == 1 ? ensureNetherWorld() : Bukkit.getWorlds().get(0);
+        if (w == null) return;
+        int[] anchor = portalAnchors.get(targetDim);
+        double tx, ty, tz;
+        if (anchor != null) {
+            tx = anchor[0] + 0.5; ty = anchor[1]; tz = anchor[2] + 0.5;
+        } else {
+            Location s = w.getSpawnLocation();
+            tx = s.getX(); ty = s.getY(); tz = s.getZ();
+        }
+        if (targetDim == 1) {
+            int[] safe = netherSafeSpot(w, (int) tx, (int) tz);
+            tx = safe[0] + 0.5; ty = safe[1]; tz = safe[2] + 0.5;
+        }
+        p.teleport(new Location(w, tx, ty, tz, 0f, 0f));
+        getLogger().info("接管过门: " + p.getName() + " dim" + from + "->" + targetDim
+                + " (" + (int) tx + "," + (int) ty + "," + (int) tz + ")");
+    }
+
+    /** 重生安全落点：重生后若脚/头埋进实体方块，就近挪到净空位置（2026-12-30 用户报告"重生在方块里"） */
+    @EventHandler
+    public void onPlayerRespawn(PlayerRespawnEvent e) {
+        final Player p = e.getPlayer();
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            if (!p.isOnline()) return;
+            World w = p.getWorld();
+            int fx = p.getLocation().getBlockX(), fz = p.getLocation().getBlockZ(), fy = p.getLocation().getBlockY();
+            boolean feetSolid = w.getBlockAt(fx, fy, fz).getType().isSolid();
+            boolean headSolid = w.getBlockAt(fx, fy + 1, fz).getType().isSolid();
+            if (!feetSolid && !headSolid) return;
+            // 螺旋找 2×2 足印全净空的落点（复用下界落点搜索，含支撑检查）
+            for (int r = 0; r <= 6; r++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    for (int dz = -r; dz <= r; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                        int y = footprintGroundY(w, fx + dx, fz + dz);
+                        if (y > 0) {
+                            p.teleport(new Location(w, fx + dx + 0.5, y, fz + dz + 0.5,
+                                    p.getLocation().getYaw(), p.getLocation().getPitch()));
+                            getLogger().info("重生落点被埋 (" + fx + "," + fy + "," + fz
+                                    + ")，已挪到 (" + (fx + dx) + "," + y + "," + (fz + dz) + ")");
+                            return;
+                        }
+                    }
+                }
+            }
+            // 兜底：地表最高点 +1
+            int top = w.getHighestBlockYAt(fx, fz) + 1;
+            p.teleport(new Location(w, fx + 0.5, top, fz + 0.5, p.getLocation().getYaw(), p.getLocation().getPitch()));
+            getLogger().info("重生落点被埋 (" + fx + "," + fy + "," + fz + ")，已挪到地表 y=" + top);
+        }, 2L);
+    }
+
     @EventHandler
     public void onBlockBreak(BlockBreakEvent e) {
         broadcastBlock(e.getBlock(), "break");
@@ -528,12 +604,16 @@ public final class JavaBridge extends JavaPlugin implements Listener {
             int py = ow.getHighestBlockYAt(px, pz) + 1;
             buildPortal(ow, px, py, pz, 0);
             portalAnchors.put(0, new int[]{px, py, pz});
+            // 启动 5 秒后清理主世界锚点附近的历史残留门（等区块加载完）
+            final World fow = ow;
+            Bukkit.getScheduler().runTaskLater(this, () -> cleanupStrayPortals(fow, 0), 100L);
             World ne = worldOf(1);
             if (ne == null) {
                 getLogger().warning("下界未加载（按需加载，玩家踩门时才建）");
                 return;
             }
             buildNetherPortal(ne);
+            cleanupStrayPortals(ne, 1);
             getLogger().info("传送门已就绪: 主世界(" + px + ") / 下界");
         } catch (Exception e) {
             getLogger().warning("建传送门失败: " + e.getMessage());
@@ -565,6 +645,7 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         if (ne == null) return null;
         getLogger().info("下界世界按需加载完成（玩家进传送门触发）");
         buildNetherPortal(ne);
+        cleanupStrayPortals(ne, 1);
         netherLastUse = System.currentTimeMillis();
         return ne;
     }
@@ -725,6 +806,38 @@ public final class JavaBridge extends JavaPlugin implements Listener {
         send(SyncMessage.withDim(SyncMessage.blockChange(x, y, z, state, "java:portal"), dim));
     }
 
+    /** 清理锚点附近的原版残留传送门：扫描锚点周围 5×5 区块内的下界门方块，
+     *  不属于锚点门本体（x+1..x+2, y..y+3, z）的一律拆除并同步基岩端。
+     *  用于治理"地狱门多到离谱"：历史原版建门积累的残留。 */
+    private void cleanupStrayPortals(World w, int dim) {
+        int[] anchor = portalAnchors.get(dim);
+        if (anchor == null) return;
+        int removed = 0;
+        int acx = anchor[0] >> 4, acz = anchor[2] >> 4;
+        for (int dx = -5; dx <= 5; dx++) {
+            for (int dz = -5; dz <= 5; dz++) {
+                int cx = acx + dx, cz = acz + dz;
+                if (!w.isChunkLoaded(cx, cz)) continue;
+                for (int x = cx << 4; x < (cx << 4) + 16; x++) {
+                    for (int z = cz << 4; z < (cz << 4) + 16; z++) {
+                        for (int y = 0; y < 128; y++) {
+                            if (w.getBlockAt(x, y, z).getType() != Material.NETHER_PORTAL) continue;
+                            boolean own = x >= anchor[0] + 1 && x <= anchor[0] + 2
+                                    && y >= anchor[1] && y <= anchor[1] + 3
+                                    && z == anchor[2];
+                            if (own) continue;
+                            w.getBlockAt(x, y, z).setType(Material.AIR, false);
+                            send(SyncMessage.withDim(SyncMessage.blockChange(x, y, z, 0, "java:portal-clean"), dim));
+                            removed++;
+                        }
+                    }
+                }
+            }
+        }
+        if (removed > 0) getLogger().info("清理残留传送门 " + removed + " 格 (dim=" + dim + " 锚点 "
+                + anchor[0] + "," + anchor[1] + "," + anchor[2] + ")");
+    }
+
     @EventHandler
     public void onDamage(EntityDamageByEntityEvent e) {
         org.bukkit.entity.Entity victim = e.getEntity();
@@ -756,6 +869,18 @@ public final class JavaBridge extends JavaPlugin implements Listener {
 
     private void tick() {
         if (link != null && link.isConnected()) {
+            // 下界有人（基岩镜像或 Java 玩家）时刷新使用时间，防止按需卸载把下界拆了：
+            // 卸载后基岩端丢区块 → 客户端无地形反复坠落 → 虚空守卫反复拉起 = 盘旋循环
+            boolean netherInUse = false;
+            for (Integer d : remotePlayerDims.values()) {
+                if (d != null && d == 1) { netherInUse = true; break; }
+            }
+            if (!netherInUse) {
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    if (p.getWorld().getEnvironment() == World.Environment.NETHER) { netherInUse = true; break; }
+                }
+            }
+            if (netherInUse) netherLastUse = System.currentTimeMillis();
             // 玩家位置（含维度）+ 走到新区块时按需推送地形
             for (Player p : Bukkit.getOnlinePlayers()) {
                 Location l = p.getLocation();
@@ -977,6 +1102,7 @@ public final class JavaBridge extends JavaPlugin implements Listener {
                 EntityPlayer ep = remotePlayers.get(id);
                 if (ep != null) {
                     int dim = SyncMessage.dimOf(m);
+                    if (dim == 1) netherLastUse = System.currentTimeMillis();
                     Integer prev = remotePlayerDims.get(id);
                     if (prev == null || prev != dim) {
                         // Bedrock 玩家切换维度：对所有 Java 客户端销毁旧镜像，在目标维度重见
